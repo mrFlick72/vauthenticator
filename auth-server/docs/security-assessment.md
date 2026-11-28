@@ -557,7 +557,7 @@ session callers a `500`).
 - Verify network isolation of the management port (8081/9091) in the actual cluster — it changes blast radius, not the fix.
 - When fixing VA-SEC-01, mirror the existing `permissionValidator` pattern and add characterization tests in
   `src/test/kotlin/com/vauthenticator/server` next to the matching domain.
-- Tests: `./mvnw test`. Security-related tests live under the same domain package names.
+- Tests: `./mvnw test -pl auth-server -am` from the repo root. Security-related tests live under the same domain package names.
 - Dependency CVEs (Jinjava, BouncyCastle, npm packages in both `auth-server/src/main/frontend`
   and `management-ui/src`) are tracked via GitHub Dependabot alerts, not as VA-SEC findings in
   this doc — see issue [#349](https://github.com/mrFlick72/vauthenticator/issues/349) / PR
