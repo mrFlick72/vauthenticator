@@ -29,10 +29,16 @@ class JsonCommunicationRequestReaderTest {
                 id = "0b7c2f1e-6a51-4a7e-9a43-6f1c8a2d9e10",
                 emailType = EMailType.RESET_PASSWORD,
                 destination = "jane.doe@example.com",
-                locale = "en",
+                locale = null,
                 placeholders = mapOf(
+                    "enabled" to true,
+                    "username" to "jane.doe@example.com",
+                    "authorities" to listOf("ROLE_USER"),
+                    "email" to "jane.doe@example.com",
                     "firstName" to "Jane",
                     "lastName" to "Doe",
+                    "birthDate" to "1990-01-01",
+                    "phone" to "+39 333 1234567",
                     "resetPasswordLink" to "https://auth.example.com/reset-password/a-ticket"
                 ),
                 validUntil = Instant.parse("2026-12-05T10:15:30Z")
@@ -41,7 +47,7 @@ class JsonCommunicationRequestReaderTest {
     }
 
     @Test
-    fun `an sms request is read from the contract fixture, with no locale`() {
+    fun `an sms request is read from the contract fixture`() {
         val request = uut.read(fixture("sms-mfa.json"))
 
         assertThat(request).isInstanceOf(SmsRequest::class.java)
@@ -53,11 +59,30 @@ class JsonCommunicationRequestReaderTest {
     }
 
     @Test
+    fun `a locale is accepted and kept`() {
+        val request = uut.read("""{"id":"1","kind":"EMAIL","type":"WELCOME","destination":"jane@example.com","locale":"it"}""")
+
+        assertThat(request.locale).isEqualTo("it")
+    }
+
+    @Test
     fun `a welcome request needs no placeholders and no deadline`() {
         val request = uut.read("""{"id":"1","kind":"EMAIL","type":"WELCOME","destination":"jane@example.com"}""")
 
         assertThat(request.placeholders).isEmpty()
         assertThat(request.validUntil).isNull()
+    }
+
+    @Test
+    fun `placeholders keep their JSON type, so a template can loop over a list`() {
+        val request = uut.read(
+            """{"id":"1","kind":"EMAIL","type":"WELCOME","destination":"jane@example.com",
+               "placeholders":{"enabled":true,"authorities":["ROLE_USER","VAUTHENTICATOR_ADMIN"],"firstName":"Jane"}}"""
+        )
+
+        assertThat(request.placeholders).isEqualTo(
+            mapOf("enabled" to true, "authorities" to listOf("ROLE_USER", "VAUTHENTICATOR_ADMIN"), "firstName" to "Jane")
+        )
     }
 
     @Test

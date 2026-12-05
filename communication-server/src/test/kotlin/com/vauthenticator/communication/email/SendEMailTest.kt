@@ -75,6 +75,24 @@ class SendEMailTest {
     }
 
     @Test
+    fun `a template can use every placeholder type the account sends`() {
+        every { templateRepository.emailTemplateFor(EMailType.WELCOME) } returns EMailTemplate(
+            EMailType.WELCOME,
+            "{% if enabled %}enabled{% endif %}:{% for a in authorities %}{{ a }} {% endfor %}"
+        )
+
+        sendEMail().send(
+            EMailRequest(
+                "1", EMailType.WELCOME, "jane@example.com", null,
+                mapOf("enabled" to true, "authorities" to listOf("ROLE_USER", "VAUTHENTICATOR_ADMIN")), null
+            )
+        )
+
+        assertThat(greenMail.receivedMessages.single().content.toString().trim())
+            .isEqualTo("enabled:ROLE_USER VAUTHENTICATOR_ADMIN")
+    }
+
+    @Test
     fun `a malformed address is an invalid destination`() {
         assertThatThrownBy {
             JavaMailEMailDelivery(javaMail()).deliver(EMail("not an address@@", "no-reply@example.com", "s", "b"))

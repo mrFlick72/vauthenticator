@@ -41,7 +41,7 @@ interface TemplateRepository {
 }
 
 fun interface TemplateRenderer {
-    fun render(template: String, placeholders: Map<String, String>): String
+    fun render(template: String, placeholders: Map<String, Any>): String
 }
 
 class TemplateNotSetUpException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
