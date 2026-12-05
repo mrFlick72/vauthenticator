@@ -1,17 +1,15 @@
 package com.vauthenticator.server.password
 
+import com.vauthenticator.platform.document.domain.DocumentRepository
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.AccountAdministration
-import com.hubspot.jinjava.Jinjava
-import com.vauthenticator.platform.document.domain.DocumentRepository
 import com.vauthenticator.server.account.domain.AccountRepository
-import com.vauthenticator.server.communication.NoReplyEMailConfiguration
-import com.vauthenticator.server.communication.adapter.JinJavaTemplateResolver
-import com.vauthenticator.server.communication.adapter.javamail.JavaEMailSenderService
+import com.vauthenticator.server.communication.communicationRequestIds
+import com.vauthenticator.server.communication.domain.CommunicationRequestEMailSender
+import com.vauthenticator.server.communication.domain.CommunicationRequestSender
 import com.vauthenticator.server.communication.domain.EMailSenderService
 import com.vauthenticator.server.communication.domain.EMailType
-import com.vauthenticator.server.communication.domain.SimpleEMailMessageFactory
 import com.vauthenticator.server.password.adapter.jdbc.JdbcPasswordHistoryRepository
 import com.vauthenticator.server.password.adapter.jdbc.JdbcPasswordLifeCycleRepository
 import com.vauthenticator.server.password.domain.*
@@ -29,16 +27,16 @@ import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordEven
 import com.vauthenticator.server.password.domain.resetpassword.SendResetPasswordMailChallenge
 import com.vauthenticator.server.ticket.domain.TicketCreator
 import com.vauthenticator.server.ticket.domain.TicketRepository
+import java.time.Clock
+import java.time.Duration
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
-import java.time.Clock
 
 @EnableConfigurationProperties(PasswordGeneratorCriteria::class, PasswordPolicyConfigProp::class)
 @Configuration(proxyBeanMethods = false)
@@ -149,22 +147,15 @@ class ResetPasswordConfig {
             ticketRepository
         )
 
+    // the email carries a reset-password Ticket: it is worth sending only while the Ticket lives
     @Bean
     fun resetPasswordMailSender(
-        javaMailSender: JavaMailSender,
-        documentRepository: DocumentRepository,
-        noReplyEMailConfiguration: NoReplyEMailConfiguration
-    ) =
-        JavaEMailSenderService(
-            documentRepository,
-            javaMailSender,
-            JinJavaTemplateResolver(Jinjava()),
-            SimpleEMailMessageFactory(
-                noReplyEMailConfiguration.from,
-                noReplyEMailConfiguration.resetPasswordEMailSubject,
-                EMailType.RESET_PASSWORD
-            )
-        )
+        communicationRequestSender: CommunicationRequestSender,
+        clock: Clock,
+        @Value("\${ticket.ttl.reset-password:15m}") resetPasswordTtl: Duration
+    ): EMailSenderService = CommunicationRequestEMailSender(
+        EMailType.RESET_PASSWORD, communicationRequestSender, clock, communicationRequestIds, resetPasswordTtl
+    )
 
 }
 

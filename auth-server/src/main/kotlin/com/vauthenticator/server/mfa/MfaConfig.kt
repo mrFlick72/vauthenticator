@@ -1,15 +1,14 @@
 package com.vauthenticator.server.mfa
 
+import com.vauthenticator.platform.document.domain.DocumentRepository
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
-import com.hubspot.jinjava.Jinjava
-import com.vauthenticator.platform.document.domain.DocumentRepository
 import com.vauthenticator.server.account.domain.AccountRepository
-import com.vauthenticator.server.communication.NoReplyEMailConfiguration
-import com.vauthenticator.server.communication.adapter.JinJavaTemplateResolver
-import com.vauthenticator.server.communication.adapter.javamail.JavaEMailSenderService
-import com.vauthenticator.server.communication.adapter.sns.SnsSmsSenderService
+import com.vauthenticator.server.communication.communicationRequestIds
 import com.vauthenticator.server.communication.domain.*
+import com.vauthenticator.server.communication.domain.CommunicationRequestEMailSender
+import com.vauthenticator.server.communication.domain.CommunicationRequestSender
+import com.vauthenticator.server.communication.domain.CommunicationRequestSmsSender
 import com.vauthenticator.server.keys.domain.KeyDecrypter
 import com.vauthenticator.server.keys.domain.KeyRepository
 import com.vauthenticator.server.keys.domain.MasterKid
@@ -20,14 +19,14 @@ import com.vauthenticator.server.mfa.adapter.jdbc.JdbcMfaAccountMethodsRepositor
 import com.vauthenticator.server.mfa.domain.*
 import com.vauthenticator.server.ticket.domain.TicketCreator
 import com.vauthenticator.server.ticket.domain.TicketRepository
+import java.time.Clock
+import java.time.Duration
+import java.util.*
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.mail.javamail.JavaMailSender
-import software.amazon.awssdk.services.sns.SnsClient
-import java.util.*
 
 @Configuration(proxyBeanMethods = false)
 class MfaConfig {
@@ -122,33 +121,26 @@ class MfaConfig {
         mfaAccountMethodsRepository: MfaAccountMethodsRepository,
     ) = OtpMfaVerifier(accountRepository, otpMfa, mfaAccountMethodsRepository)
 
+    // an MFA code is worth sending only while it is valid
     @Bean
     fun mfaSmsSender(
-        snsClient: SnsClient,
-        documentRepository: DocumentRepository
-    ) = SnsSmsSenderService(
-        snsClient,
-        documentRepository,
-        JinJavaTemplateResolver(Jinjava()),
-        SimpleSmsMessageFactory(SmsType.MFA)
+        communicationRequestSender: CommunicationRequestSender,
+        clock: Clock,
+        otpConfigurationProperties: OtpConfigurationProperties
+    ): SmsSenderService = CommunicationRequestSmsSender(
+        SmsType.MFA, communicationRequestSender, clock, communicationRequestIds,
+        Duration.ofSeconds(otpConfigurationProperties.timeToLiveInSeconds.toLong())
     )
 
     @Bean
     fun mfaMailSender(
-        javaMailSender: JavaMailSender,
-        documentRepository: DocumentRepository,
-        noReplyEMailConfiguration: NoReplyEMailConfiguration
-    ) =
-        JavaEMailSenderService(
-            documentRepository,
-            javaMailSender,
-            JinJavaTemplateResolver(Jinjava()),
-            SimpleEMailMessageFactory(
-                noReplyEMailConfiguration.from,
-                noReplyEMailConfiguration.mfaEMailSubject,
-                EMailType.MFA
-            )
-        )
+        communicationRequestSender: CommunicationRequestSender,
+        clock: Clock,
+        otpConfigurationProperties: OtpConfigurationProperties
+    ): EMailSenderService = CommunicationRequestEMailSender(
+        EMailType.MFA, communicationRequestSender, clock, communicationRequestIds,
+        Duration.ofSeconds(otpConfigurationProperties.timeToLiveInSeconds.toLong())
+    )
 }
 
 @ConfigurationProperties("mfa.otp")

@@ -288,6 +288,7 @@ sequenceDiagram
     else SMS_MFA_METHOD
         Sender->>Sms: sendFor(account, {phone, mfaCode})
     end
+    Note right of Sender: both publish a Communication Request on Kafka, valid for the code's lifetime;<br/>the communication server renders and delivers it later
     EP-->>Client: 200 OK, or redirect to /mfa-challenge
 ```
 

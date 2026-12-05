@@ -8,11 +8,8 @@ import com.vauthenticator.server.keys.domain.KeyStorage
 import com.vauthenticator.server.management.init.AccountSetUpJob
 import com.vauthenticator.server.management.init.ClientApplicationSetUpJob
 import com.vauthenticator.server.management.init.TenantSetUpEndPoint
-import com.vauthenticator.server.communication.domain.EMailType
-import com.vauthenticator.server.communication.domain.SmsType
 import com.vauthenticator.platform.document.adapter.FileSystemDocumentRepository
 import com.vauthenticator.platform.document.domain.DocumentRepository
-import com.vauthenticator.server.communication.domain.CommunicationDocumentType
 import com.vauthenticator.server.page.domain.PageDocumentType
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -64,17 +61,14 @@ class TenantInitConfigTest {
     }
 
     @Test
-    fun `tenant setup gives a new tenant the default email and sms templates and the default pages`() {
+    fun `tenant setup gives a new tenant the default pages and no templates, which are the communication server's`() {
         SecurityContextHolder.clearContext()
 
         contextRunner.run { context ->
             context.getBean(TenantSetUpEndPoint::class.java).tenantInit()
 
-            EMailType.entries.forEach {
-                assertThat(documentRepository.loadDocument(CommunicationDocumentType.EMAIL.content, it.path).content).isNotEmpty()
-            }
-            SmsType.entries.forEach {
-                assertThat(documentRepository.loadDocument(CommunicationDocumentType.SMS.content, it.path).content).isNotEmpty()
+            listOf("email/templates/welcome.html", "sms/templates/mfa-challenge.txt").forEach {
+                assertThat(documentBasePath.resolve(it)).doesNotExist()
             }
             val pageLocation = context.getBean(PageLocation::class.java)
             Page.entries.forEach {

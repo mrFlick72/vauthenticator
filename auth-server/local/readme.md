@@ -1,6 +1,6 @@
 # Local Tenant Installer
 
-VAuthenticator needs of a lot of infrastructure to run: postgres, redis, kms, sns and an email server. It can be a barrier to adopt VAuthenticator.
+VAuthenticator needs of a lot of infrastructure to run: postgres, redis, kms and Kafka, plus the communication server (`communication-server/`) with its email server and sns. It can be a barrier to adopt VAuthenticator.
 That's way we provide one docker compose with all the needed infrastructure and an actuator endpoint to provision a new tenant, the default credentials are below:
 
 - default admin client application for M2M:
@@ -33,7 +33,7 @@ add on your local hosts file the following configurations
     127.0.0.1   local.management.vauthenticator.com
     ```
 
-### ui, mail and sms template local environment
+### ui local environment
 In order to make simple the ui assets build for local development take in consideration to enable the following spring configuration properties:
 
 ```yaml
@@ -42,9 +42,9 @@ In order to make simple the ui assets build for local development take in consid
     fs-base-path: dist
 ```
 
-The tenant setup (`POST /actuator/tenant-setup`) saves the Default Pages and the default email and SMS templates into this storage, as on any other tenant. The pages are built into the jar by Maven (`frontend-maven-plugin`, Node is installed by the build); `-Dskip.npm` skips them for backend-only runs.
+The tenant setup (`POST /actuator/tenant-setup`) saves the Default Pages into this storage, as on any other tenant. The email and SMS templates are the communication server's: run its tenant setup first (`communication-server/README.md`). The pages are built into the jar by Maven (`frontend-maven-plugin`, Node is installed by the build); `-Dskip.npm` skips them for backend-only runs.
 
-While working on a page, ```build-frontend.sh``` rebuilds the pages through Maven and copies them, with the default templates, into `dist`, without running the tenant setup again.
+While working on a page, ```build-frontend.sh``` rebuilds the pages through Maven and copies them into `dist`, without running the tenant setup again.
 
 ## Installation in a NON AWS Environment 
 
