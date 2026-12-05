@@ -10,14 +10,6 @@ event:
     enable:
       logger-event-consumer: true
 
-no-reply:
-  email:
-    from: "no-reply@local.com"
-    welcomeEMailSubject: "welcome mail"
-    verificationEMailSubject: "verification mail"
-    resetPasswordEMailSubject: "reset password mail"
-    mfaEMailSubject: "mfa code"
-
 mfa:
   otp:
     length: 6
@@ -39,15 +31,9 @@ spring:
     username: postgres
     password: postgres
 
-  mail:
-    host: mail-server
-    port: 1025
-    username: ""
-    password: ""
-    properties:
-      smtp:
-        port: 1025
-        auth: false
+  # emails and SMS are Communication Requests to the communication server
+  kafka:
+    bootstrap-servers: kafka:9092
 
   security:
     oauth2:
@@ -114,6 +100,4 @@ iamUserAwsCredentialsProvider: true
 
 aws:
   kms:
-    endpointOverride: "http://localstack:4566"
-  sns:
     endpointOverride: "http://localstack:4566"

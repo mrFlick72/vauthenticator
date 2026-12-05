@@ -5,7 +5,7 @@ This repository is a monorepo with 7 projects:
 - communication-server -> Kotlin server that renders and sends the emails and SMS other servers request over Kafka
 - management-ui -> React/TypeScript admin UI
 - helm-charts -> Helm chart deployment assets
-- e2e -> Playwright end-to-end tests driving management-ui against auth-server
+- e2e -> Playwright end-to-end tests driving management-ui against auth-server and communication-server
 - website -> Astro public project website served at https://vauthenticator.com
 
 The glossaries are listed in `CONTEXT-MAP.md`; decisions spanning several projects live in the root `docs/adr/`.
@@ -19,7 +19,7 @@ Project boundaries:
 - `communication-server`: the email and SMS templates, their admin API and Default Templates, and the delivery of the Communication Requests it receives on its own Channel (`docs/adr/0002`); it owns the request contract (`communication-server/docs/communication-requests.md`), so a change to it is a cross-project change with the authorization server
 - `management-ui`: standalone React admin UI, nginx local serving config, and UI docs
 - `helm-charts`: Kubernetes/Helm packaging and chart documentation
-- `e2e`: end-to-end test suite, its compose stack and e2e-only configuration; it builds `auth-server` and `management-ui` from the working tree; a fix in their sources surfaced by e2e is a cross-project change and must be called out
+- `e2e`: end-to-end test suite, its compose stack and e2e-only configuration; it builds `auth-server`, `communication-server` and `management-ui` from the working tree; a fix in their sources surfaced by e2e is a cross-project change and must be called out
 - `website`: static public website pages, layouts and website docs; its content describes the other projects but never changes their code
 
 Never mix changes across projects unless explicitly requested. If a contract must change across projects, state that coupling clearly and update the related docs in the same change.

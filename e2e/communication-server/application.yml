@@ -1,0 +1,42 @@
+# communication-server configuration for the e2e stack (e2e/docker-compose.yml): it receives the auth-server's
+# Communication Requests on Kafka and sends the emails to mailhog.
+spring:
+  kafka:
+    bootstrap-servers: kafka:9092
+  mail:
+    host: mail-server
+    port: 1025
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://auth-server:9090/oauth2/jwks
+
+document:
+  engine: file-system
+  fs-base-path: dist
+
+no-reply:
+  email:
+    from: "no-reply@local.com"
+    welcomeEMailSubject: "welcome mail"
+    verificationEMailSubject: "verification mail"
+    resetPasswordEMailSubject: "reset password mail"
+    mfaEMailSubject: "mfa code"
+
+server:
+  port: 9095
+
+management:
+  server:
+    port: 9096
+  endpoints:
+    web:
+      exposure:
+        include: "health,tenant-setup"
+
+iamUserAwsCredentialsProvider: true
+
+aws:
+  sns:
+    endpointOverride: "http://localstack:4566"

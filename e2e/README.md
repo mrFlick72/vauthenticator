@@ -13,7 +13,7 @@ Browser-driven [Playwright](https://playwright.dev) tests that run the managemen
   127.0.0.1   local.management.vauthenticator.com
   ```
 
-- ports `9090`, `9091` and `8085` free (a locally running auth-server or management UI must be stopped;
+- ports `9090`, `9091`, `9095`, `9096` and `8085` free (a locally running auth-server or management UI must be stopped;
   the infrastructure containers of `auth-server/local` can keep running, the e2e stack does not publish their ports)
 
 ## Run
@@ -22,9 +22,11 @@ Browser-driven [Playwright](https://playwright.dev) tests that run the managemen
 ./run.sh
 ```
 
-`run.sh` builds auth-server and management-ui from the working tree, starts a fresh stack from
-`docker-compose.yml` (postgres, redis, localstack, mailhog, auth-server, management-ui), provisions the
-default tenant via `POST :9091/actuator/tenant-setup`, runs the suite and tears the stack down.
+`run.sh` builds auth-server, communication-server and management-ui from the working tree, starts a fresh stack
+from `docker-compose.yml` (postgres, redis, localstack, mailhog, kafka, communication-server, auth-server,
+management-ui), provisions the default tenant via `POST :9096/actuator/tenant-setup` (communication-server, first:
+the auth-server's first accounts are sent welcome emails) then `POST :9091/actuator/tenant-setup`, runs the suite
+and tears the stack down.
 Extra arguments are passed to `playwright test`.
 
 While writing tests keep the stack up and re-run only Playwright:
@@ -38,7 +40,7 @@ docker compose down -v       # when done
 ## Layout
 
 - `docker-compose.yml`: the e2e stack; postgres has no volume and loads `auth-server/src/main/resources/data/schema.sql` at start
-- `auth-server/application.yml`: auth-server configuration for the stack, mounted as `config/application.yml`
+- `auth-server/application.yml` and `communication-server/application.yml`: each server's configuration for the stack, mounted as `config/application.yml`
 - `management-ui.env`: runtime configuration for the management UI container
 - `tests/admin-login.setup.ts`: logs in as the seeded `admin@email.com` and saves the browser storage state
 - `pages/`: page objects, one per management UI or auth-server screen; they own locators and actions, specs own assertions
@@ -46,9 +48,9 @@ docker compose down -v       # when done
 - `support/`: test data builders (`aClientApplication()`, `anAccount()`), `AdminApi` (auth-server calls with the
   seeded m2m `admin` client, used to arrange data and prove a result) and logins as a test account from a fresh browser
 - `tests/*.spec.ts`: scenarios, written against the page objects, one file per management UI section
-- `.documents/` (gitignored): the stack's document storage, created empty by `run.sh`; the tenant setup saves the
-  Default Pages (login page...) and the default email and SMS templates into it, so every run proves the jar seeds a
-  new tenant, and the template scenarios save templates there without touching the working tree
+- `.documents/` and `.communication-documents/` (gitignored): each server's document storage, created empty by
+  `run.sh`; the tenant setups save the Default Pages (login page...) and the Default Templates into them, so every run
+  proves the jars seed a new tenant, and the template scenarios save templates there without touching the working tree
 
 ## Login and storage state
 

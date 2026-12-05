@@ -23,6 +23,51 @@ services:
   mail-server:
     image: mailhog/mailhog
 
+  # a single-node KRaft broker, plain text: the chart's default Kafka is the secured one
+  kafka:
+    image: apache/kafka:4.0.0
+    environment:
+      - KAFKA_NODE_ID=1
+      - KAFKA_PROCESS_ROLES=broker,controller
+      - KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
+      - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      - KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+      - KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  communication-server:
+    build:
+      context: ../communication-server
+      dockerfile: application.Dockerfile
+    depends_on:
+      kafka:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      mail-server:
+        condition: service_started
+    environment:
+      # dummy credentials for the env-var AWS credentials provider; no e2e scenario sends an SMS
+      - AWS_ACCESS_KEY_ID=e2e
+      - AWS_SECRET_ACCESS_KEY=e2e
+      - AWS_REGION=eu-central-1
+    volumes:
+      - ./communication-server/application.yml:/usr/local/vauthenticator-communication/config/application.yml:ro
+      # its own document storage, created empty by run.sh: its tenant setup saves the Default Templates into it
+      - ./.communication-documents:/usr/local/vauthenticator-communication/dist
+    ports:
+      - "9095:9095"
+      - "9096:9096"
+
   auth-server:
     build:
       context: ../auth-server
@@ -34,19 +79,18 @@ services:
         condition: service_started
       localstack:
         condition: service_started
-      mail-server:
-        condition: service_started
+      kafka:
+        condition: service_healthy
     environment:
       # dummy credentials for the env-var AWS credentials provider; nothing in the
-      # e2e scenarios calls AWS, localstack only backs the SNS endpoint override
+      # e2e scenarios calls AWS, localstack only backs the KMS endpoint override
       - AWS_ACCESS_KEY_ID=e2e
       - AWS_SECRET_ACCESS_KEY=e2e
       - AWS_REGION=eu-central-1
     volumes:
       # Spring Boot picks up ./config/application.yml relative to the working directory
       - ./auth-server/application.yml:/usr/local/vauthenticator/config/application.yml:ro
-      # the document storage, created empty by run.sh: the tenant setup saves the Default Pages (login page...)
-      # and the default email/SMS templates into it, and the template scenarios save templates there
+      # the document storage, created empty by run.sh: the tenant setup saves the Default Pages (login page...) into it
       - ./.documents:/usr/local/vauthenticator/dist
     ports:
       - "9090:9090"
