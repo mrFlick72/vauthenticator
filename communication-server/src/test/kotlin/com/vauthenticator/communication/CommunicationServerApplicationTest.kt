@@ -36,7 +36,8 @@ import java.time.Instant
         "no-reply.email.from=no-reply@example.com",
         "no-reply.email.mfaEMailSubject=your code",
         "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://127.0.0.1:1/jwks",
-        "document.engine=file-system"
+        "document.engine=file-system",
+        "communication.cors.allowed-origins=http://management.example.com"
     ]
 )
 @EmbeddedKafka(partitions = 1)
@@ -104,6 +105,33 @@ class CommunicationServerApplicationTest {
     @Test
     fun `the tenant setup is reachable only on the management port`() {
         assertThat(post(apiPort, "/actuator/tenant-setup").statusCode()).isEqualTo(404)
+    }
+
+    private fun preflight(origin: String) = http.send(
+        HttpRequest.newBuilder(URI("http://127.0.0.1:$apiPort/api/email-template"))
+            .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+            .header("Origin", origin)
+            .header("Access-Control-Request-Method", "PUT")
+            .header("Access-Control-Request-Headers", "authorization,content-type")
+            .build(),
+        HttpResponse.BodyHandlers.ofString()
+    )
+
+    @Test
+    fun `the management UI's origin may call the template API from the browser`() {
+        val response = preflight("http://management.example.com")
+
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(response.headers().firstValue("Access-Control-Allow-Origin")).hasValue("http://management.example.com")
+        assertThat(response.headers().firstValue("Access-Control-Allow-Credentials")).hasValue("true")
+    }
+
+    @Test
+    fun `any other origin may not`() {
+        val response = preflight("http://evil.example.com")
+
+        assertThat(response.statusCode()).isEqualTo(403)
+        assertThat(response.headers().firstValue("Access-Control-Allow-Origin")).isEmpty()
     }
 
     @Test

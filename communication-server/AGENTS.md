@@ -49,6 +49,8 @@ Main entry point: `src/main/kotlin/com/vauthenticator/communication/Communicatio
 - Keep the storage layout and configuration keys of the authorization server it took them from: Document Types
   `email` and `sms`, paths `templates/<file>`, `no-reply.email.*`, the AWS credential switches and `aws.<client>.endpointOverride`.
   Operators copy their templates and settings over as they are.
+- Browser pages call the template API cross-origin (the management UI): `communication.cors.allowed-origins` lists
+  the origins allowed, on `/api/**` only; with none, no other origin can call it from a browser.
 - The template API is JWT only and stateless. `TemplatePermissions` checks the use case's scope in the controller;
   an Administrator (`admin:full-access` scope or the `VAUTHENTICATOR_ADMIN` authority) passes. Cover a handler with a
   standalone MockMvc test including "no bearer JWT, even a session administrator → 401".

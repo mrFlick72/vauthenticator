@@ -1,5 +1,5 @@
 import {APIRequestContext, expect} from '@playwright/test';
-import {AUTH_SERVER_URL} from '../playwright.config';
+import {AUTH_SERVER_URL, COMMUNICATION_SERVER_URL} from '../playwright.config';
 
 // the m2m "admin" client application seeded by the tenant-setup actuator endpoint
 const ADMIN_CLIENT_ID = 'admin';
@@ -20,7 +20,7 @@ export type SignatureKey = {
     ttl: number;
 };
 
-// arranges and inspects data through the auth-server api, so a scenario drives only the screen it covers
+// arranges and inspects data through the auth-server api (and the communication server's template api), so a scenario drives only the screen it covers
 export class AdminApi {
     private constructor(private readonly request: APIRequestContext, private readonly token: string) {
     }
@@ -59,13 +59,13 @@ export class AdminApi {
     }
 
     async template(kind: TemplateKind, type: string): Promise<string> {
-        const response = await this.request.get(`${AUTH_SERVER_URL}/api/${kind}-template/${type}`, {headers: this.headers});
+        const response = await this.request.get(`${COMMUNICATION_SERVER_URL}/api/${kind}-template/${type}`, {headers: this.headers});
         expect(response.ok()).toBe(true);
         return (await response.json()).body;
     }
 
     async saveTemplate(kind: TemplateKind, type: string, body: string) {
-        const response = await this.request.put(`${AUTH_SERVER_URL}/api/${kind}-template`, {
+        const response = await this.request.put(`${COMMUNICATION_SERVER_URL}/api/${kind}-template`, {
             headers: this.headers,
             data: {[kind === 'email' ? 'emailType' : 'smsType']: type, body},
         });

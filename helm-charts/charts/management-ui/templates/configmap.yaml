@@ -8,3 +8,4 @@ data:
   CLIENT_APPLICATION_ID: {{ required "application.clientApplicationId must be set" .Values.application.clientApplicationId | quote }}
   REDIRECT_URI: {{ required "application.redirectUri must be set" .Values.application.redirectUri | quote }}
   API_BASE_URL: {{ required "application.apiBaseUrl must be set" .Values.application.apiBaseUrl | quote }}
+  COMMUNICATION_BASE_URL: {{ required "application.communicationBaseUrl must be set" .Values.application.communicationBaseUrl | quote }}

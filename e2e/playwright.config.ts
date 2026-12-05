@@ -3,6 +3,8 @@ import {defineConfig, devices} from '@playwright/test';
 export const ADMIN_STORAGE_STATE = '.auth/admin.json';
 // the browser and the seeded client applications reach the auth-server through this host, see README.md
 export const AUTH_SERVER_URL = 'http://local.api.vauthenticator.com:9090';
+// the communication server, which serves the email and SMS template API
+export const COMMUNICATION_SERVER_URL = 'http://local.api.vauthenticator.com:9095';
 // must match the redirect uri registered for the seeded management ui client application
 export const MANAGEMENT_UI_URL = 'http://local.management.vauthenticator.com:8085';
 

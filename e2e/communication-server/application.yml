@@ -12,6 +12,11 @@ spring:
         jwt:
           jwk-set-uri: http://auth-server:9090/oauth2/jwks
 
+# the management UI calls the template API from the browser
+communication:
+  cors:
+    allowed-origins: http://local.management.vauthenticator.com:8085
+
 document:
   engine: file-system
   fs-base-path: dist
