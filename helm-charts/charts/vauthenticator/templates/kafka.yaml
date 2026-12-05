@@ -1,0 +1,129 @@
+{{- if include "vauthenticator.kafka.inNamespace" . }}
+{{- $name := include "vauthenticator.kafka.name" . }}
+{{- $k := .Values.kafka.inNamespace }}
+{{- $config := include "vauthenticator.kafka.config" . }}
+# A single-node KRaft broker on the official apache/kafka image, secured by default: clients connect only on the
+# CLIENT listener, over TLS, authenticated by SASL PLAIN, and reach only what an ACL grants them.
+{{ $config }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vauthenticator.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: client
+      port: 9092
+      targetPort: 9092
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vauthenticator.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ $name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+      annotations:
+        checksum/config: {{ $config | sha256sum }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: kafka
+          image: "{{ $k.image.repository }}:{{ $k.image.tag }}"
+          imagePullPolicy: {{ $k.image.pullPolicy }}
+          command: ["sh", "/etc/kafka-config/start.sh"]
+          ports:
+            - name: client
+              containerPort: 9092
+          env:
+            - name: KAFKA_HEAP_OPTS
+              value: {{ $k.heapOpts | quote }}
+            - name: CLUSTER_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $name }}-cluster
+                  key: cluster-id
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vauthenticator.kafka.usersSecretName" . }}
+                  key: admin-password
+            - name: AUTH_SERVER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vauthenticator.kafka.usersSecretName" . }}
+                  key: {{ .Values.kafka.users.authServer.username }}-password
+            - name: COMMUNICATION_SERVER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vauthenticator.kafka.usersSecretName" . }}
+                  key: {{ .Values.kafka.users.communicationServer.username }}-password
+          readinessProbe:
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            {{- toYaml $k.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/kafka/data
+            - name: config
+              mountPath: /etc/kafka-config
+            - name: tls
+              mountPath: /etc/kafka-tls
+              readOnly: true
+            - name: runtime
+              mountPath: /var/run/kafka
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $name }}-config
+        - name: tls
+          secret:
+            secretName: {{ include "vauthenticator.kafka.tlsSecretName" . }}
+        - name: runtime
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with $k.persistence.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $k.persistence.size }}
+{{- end }}

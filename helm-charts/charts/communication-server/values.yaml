@@ -1,0 +1,133 @@
+imagePullSecrets: []
+
+replicaCount: 1
+
+image:
+  repository: mrflick72/vauthenticator-communication-k8s
+  pullPolicy: Always
+  tag: "latest"
+
+resources:
+  requests:
+    cpu: "250m"
+    memory: "256Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+
+# Only the API port is exposed: the management UI calls the template API from the browser. The management port,
+# with the Tenant Setup, stays inside the cluster (see README.md).
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  host: "*"
+  annotations: { }
+  tls: { }
+  enabled: true
+  class: nginx
+
+gateway:
+  enabled: false
+
+# Gateway API routing, as in the other charts: ingress.enabled and httpRoute.enabled are mutually exclusive.
+httpRoute:
+  enabled: false
+  gatewayClassName: traefik
+  gatewayPort: 8443
+  hostnames: [ ]
+  tls: [ ]
+  annotations: { }
+  rules: [ ]
+
+pod:
+  probes:
+    liveness:
+      initialDelaySeconds: 20
+      periodSeconds: 30
+    readiness:
+      initialDelaySeconds: 20
+      periodSeconds: 30
+  podAnnotations: { }
+
+labels: { }
+
+selectorLabels:
+  app: vauthenticator-communication
+
+aws:
+  region: xxxxxxxxx
+  iamUser:
+    accessKey: xxxxxxxxx
+    secretKey: xxxxxxxxx
+    enabled: false
+  eks:
+    serviceAccount:
+      enabled: false
+      iamRole:
+        arn: arn:aws:iam::ACCOUNT_ID:role/IAM_ROLE_NAME
+
+# Kafka, installed by the vauthenticator chart's release in the same namespace by default (install it first). The
+# names are that release's defaults; change them together with its kafka.* values, or for an external Kafka.
+kafka:
+  bootstrapServers: vauthenticator-kafka:9092
+  requestChannel: communication-requests
+  consumerGroup: vauthenticator-communication
+  username: communicationserver
+  # the Secret and key holding this server's Kafka password
+  passwordSecret:
+    name: vauthenticator-kafka-users
+    key: communicationserver-password
+  # the Secret whose `ca.crt` signs the broker's certificate
+  caSecret:
+    name: vauthenticator-kafka-tls
+    key: ca.crt
+
+application:
+  server:
+    port: 8080
+
+  # the authorization server that issues the admin tokens the template API accepts
+  authServer:
+    # its JWKS, reached inside the cluster
+    jwkSetUri: http://vauthenticator:8080/oauth2/jwks
+
+  # the browser origins allowed to call the template API: the management UI's
+  cors:
+    allowedOrigins: [ ]
+
+  documentRepository:
+    engine: s3
+    # its own location, not the authorization server's (docs/adr/0002): copy the email/ and sms/ folders over on upgrade
+    bucketName: ""
+    fsBasePath: /var/lib/vauthenticator-communication/documents
+    fileSystem:
+      existingClaim: ""
+
+  emailProvider:
+    host: localhost
+    port: 587
+    username: ""
+    password: ""
+    properties: { }
+
+  email:
+    from: ""
+    welcomeEMailSubject: ""
+    verificationEMailSubject: ""
+    resetPasswordEMailSubject: ""
+    mfaEMailSubject: ""
+
+  # retries before a request is set aside on <requestChannel>-dead-letter
+  messaging:
+    retry:
+      maxRetries: 5
+      initialInterval: 1s
+      maxInterval: 10s
+
+  aws:
+    s3:
+      endpointOverride:
+    sns:
+      endpointOverride:

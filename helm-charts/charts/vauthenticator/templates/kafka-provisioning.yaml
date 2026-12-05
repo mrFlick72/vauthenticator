@@ -1,0 +1,95 @@
+{{- if include "vauthenticator.kafka.inNamespace" . }}
+{{- $name := include "vauthenticator.kafka.name" . }}
+{{- $k := .Values.kafka.inNamespace }}
+{{- $requests := .Values.kafka.requestChannel }}
+{{- $deadLetter := printf "%s-dead-letter" .Values.kafka.requestChannel }}
+{{- $authServer := .Values.kafka.users.authServer.username }}
+{{- $communicationServer := .Values.kafka.users.communicationServer.username }}
+# Creates the Communication Request topics and grants each server only what it needs (docs/adr/0002): the
+# authorization server writes the request topic; the communication server reads it, in its consumer group, and
+# writes only its dead-letter topic. Idempotent: it runs on every install and upgrade.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}-provisioning
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vauthenticator.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: provisioning
+          image: "{{ $k.image.repository }}:{{ $k.image.tag }}"
+          imagePullPolicy: {{ $k.image.pullPolicy }}
+          env:
+            - name: KAFKA_HEAP_OPTS
+              value: "-Xmx128m -Xms128m"
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vauthenticator.kafka.usersSecretName" . }}
+                  key: admin-password
+          command:
+            - sh
+            - -ec
+            - |
+              cat > /tmp/admin.properties <<EOF
+              security.protocol=SASL_SSL
+              sasl.mechanism=PLAIN
+              sasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required username="admin" password="${ADMIN_PASSWORD}";
+              ssl.truststore.type=PEM
+              ssl.truststore.location=/etc/kafka-tls/ca.crt
+              EOF
+              bin=/opt/kafka/bin
+              bootstrap={{ include "vauthenticator.kafka.host" . }}:9092
+              cfg="--bootstrap-server $bootstrap --command-config /tmp/admin.properties"
+
+              echo "waiting for kafka"
+              for i in $(seq 1 60); do
+                $bin/kafka-broker-api-versions.sh $cfg > /dev/null 2>&1 && break
+                sleep 5
+              done
+
+              $bin/kafka-topics.sh $cfg --create --if-not-exists --topic {{ $requests }} \
+                --partitions {{ $k.topics.partitions }} --replication-factor 1 \
+                --config retention.ms={{ $k.topics.requestRetentionMs | int64 }}
+              $bin/kafka-topics.sh $cfg --create --if-not-exists --topic {{ $deadLetter }} \
+                --partitions {{ $k.topics.partitions }} --replication-factor 1 \
+                --config retention.ms={{ $k.topics.deadLetterRetentionMs | int64 }}
+              # retention changed in values reaches topics created by an earlier release
+              $bin/kafka-configs.sh $cfg --alter --entity-type topics --entity-name {{ $requests }} \
+                --add-config retention.ms={{ $k.topics.requestRetentionMs | int64 }}
+              $bin/kafka-configs.sh $cfg --alter --entity-type topics --entity-name {{ $deadLetter }} \
+                --add-config retention.ms={{ $k.topics.deadLetterRetentionMs | int64 }}
+
+              $bin/kafka-acls.sh $cfg --add --allow-principal User:{{ $authServer }} \
+                --operation Write --operation Describe --topic {{ $requests }}
+              $bin/kafka-acls.sh $cfg --add --allow-principal User:{{ $communicationServer }} \
+                --operation Read --operation Describe --topic {{ $requests }}
+              $bin/kafka-acls.sh $cfg --add --allow-principal User:{{ $communicationServer }} \
+                --operation Read --group {{ .Values.kafka.communicationServerGroup }}
+              $bin/kafka-acls.sh $cfg --add --allow-principal User:{{ $communicationServer }} \
+                --operation Write --operation Describe --topic {{ $deadLetter }}
+              echo "kafka provisioned"
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/kafka-tls
+              readOnly: true
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ include "vauthenticator.kafka.tlsSecretName" . }}
+{{- end }}

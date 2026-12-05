@@ -39,6 +39,12 @@ spec:
         - name: application-config
           configMap:
             name: application-config
+        - name: kafka-ca
+          secret:
+            secretName: {{ include "vauthenticator.kafka.tlsSecretName" . }}
+            items:
+              - key: ca.crt
+                path: ca.crt
         {{- if eq .Values.application.documentRepository.engine "file-system" }}
         {{- if not (hasPrefix "/" .Values.application.documentRepository.fsBasePath) }}
         {{- fail "application.documentRepository.fsBasePath must be an absolute path when the engine is file-system" }}
@@ -59,6 +65,9 @@ spec:
             - name: application-config
               subPath: application.yml
               mountPath: /usr/local/onlyone-portal/config/application.yml
+            - name: kafka-ca
+              mountPath: /usr/local/onlyone-portal/kafka-ca
+              readOnly: true
             {{- if eq .Values.application.documentRepository.engine "file-system" }}
             - name: document-store
               mountPath: {{ .Values.application.documentRepository.fsBasePath }}
@@ -93,3 +102,8 @@ spec:
               value: {{ .Values.aws.region }}
             - name: spring.config.additional-location
               value: /usr/local/onlyone-portal/config/
+            - name: KAFKA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vauthenticator.kafka.usersSecretName" . }}
+                  key: {{ .Values.kafka.users.authServer.username }}-password

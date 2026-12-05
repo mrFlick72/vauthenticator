@@ -3,6 +3,54 @@ in-namespace:
     enabled: true
   db:
     enabled: true
+  # a single-node Kafka for the Communication Requests (docs/adr/0002), secured by default: TLS, SASL and ACLs.
+  # Disable it to use an external Kafka through kafka.bootstrapServers.
+  kafka:
+    enabled: true
+
+# Kafka carries the Communication Requests from the authorization server to the communication server, installed
+# by the communication-server chart. The secret names and usernames below are what that chart's release reads.
+kafka:
+  # empty: the in-namespace Kafka. Set it, with users.secretName and tls.caSecretName, for an external one.
+  bootstrapServers: ""
+  requestChannel: communication-requests
+  # the communication server's consumer group, which the ACLs grant
+  communicationServerGroup: vauthenticator-communication
+  users:
+    # the Secret holding one `<username>-password` key per user; empty: vauthenticator-kafka-users
+    secretName: ""
+    authServer:
+      username: authserver
+    communicationServer:
+      username: communicationserver
+  tls:
+    # the Secret whose `ca.crt` the clients trust; empty: vauthenticator-kafka-tls
+    caSecretName: ""
+  inNamespace:
+    image:
+      repository: apache/kafka
+      tag: "4.0.0"
+      pullPolicy: IfNotPresent
+    clusterDomain: cluster.local
+    heapOpts: "-Xmx512m -Xms512m"
+    resources:
+      requests:
+        cpu: "250m"
+        memory: "768Mi"
+      limits:
+        cpu: "1"
+        memory: "1Gi"
+    persistence:
+      size: 8Gi
+      storageClass: ""
+    tls:
+      # the generated CA and broker certificate, kept across upgrades
+      validityDays: 3650
+    topics:
+      partitions: 3
+      # short retention: a request carries codes and links (docs/adr/0002)
+      requestRetentionMs: 3600000
+      deadLetterRetentionMs: 86400000
 
 postgresql:
   primary:
@@ -166,20 +214,6 @@ application:
 
   baseUrl: http://application-example-host.com
 
-  emailProvider:
-    host: localhost
-    port: 587
-    username: ""
-    password: ""
-    properties: { }
-
-  email:
-    from: ""
-    welcomeEMailSubject: ""
-    verificationEMailSubject: ""
-    resetPasswordEMailSubject: ""
-    mfaEMailSubject: ""
-
   role:
     protectedFromDelete: ROLE_USER,VAUTHENTICATOR_ADMIN
 
@@ -209,9 +243,6 @@ application:
     fileSystem:
       existingClaim: ""
     documentType:
-      email:
-        cacheName:
-        cacheTtl: 1m
       staticAsset:
         cacheName:
         cacheTtl: 1m
@@ -248,8 +279,6 @@ application:
     s3:
       endpointOverride:
     kms:
-      endpointOverride:
-    sns:
       endpointOverride:
     lambda:
       endpointOverride:
