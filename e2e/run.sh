@@ -19,15 +19,18 @@ compose() {
   docker compose -f "$E2E_DIR/docker-compose.yml" "$@"
 }
 
-echo "==> building auth-server"
-# the jar carries the Default Pages, built by Maven; built from the root aggregator with the platform modules it needs
-(cd "$ROOT_DIR" && ./mvnw -q clean package -DskipTests -pl auth-server -am)
+echo "==> building auth-server and communication-server"
+# the auth-server jar carries the Default Pages, built by Maven; built from the root aggregator with the platform modules they need
+(cd "$ROOT_DIR" && ./mvnw -q clean package -DskipTests -pl auth-server,communication-server -am)
 
-# the document storage starts empty: the tenant setup below saves the Default Pages and the default email/SMS
-# templates into it, as on a real new tenant. The container user is not the host user, hence the open permissions
-rm -rf "$E2E_DIR/.documents"
-mkdir -p "$E2E_DIR/.documents"
-chmod -R a+rwX "$E2E_DIR/.documents"
+# each server's document storage starts empty: the tenant setups below save the Default Templates
+# (communication-server) and the Default Pages (auth-server) into them, as on a real new tenant.
+# The container user is not the host user, hence the open permissions
+for documents in .documents .communication-documents; do
+  rm -rf "${E2E_DIR:?}/$documents"
+  mkdir -p "$E2E_DIR/$documents"
+  chmod -R a+rwX "$E2E_DIR/$documents"
+done
 
 echo "==> building management-ui"
 (cd "$ROOT_DIR/management-ui" && bash production-build.sh)
@@ -39,20 +42,25 @@ if [[ "$KEEP" == false ]]; then
 fi
 compose up -d --build
 
-echo "==> waiting for auth-server"
-for _ in $(seq 1 90); do
-  if curl -fs http://localhost:9091/actuator/health > /dev/null; then
-    break
-  fi
-  sleep 2
-done
-curl -fs http://localhost:9091/actuator/health > /dev/null || {
-  compose logs auth-server
-  echo "auth-server did not become healthy" >&2
+wait_for() {
+  local service="$1" health="$2"
+  echo "==> waiting for $service"
+  for _ in $(seq 1 90); do
+    if curl -fs "$health" > /dev/null; then
+      return 0
+    fi
+    sleep 2
+  done
+  compose logs "$service"
+  echo "$service did not become healthy" >&2
   exit 1
 }
+wait_for communication-server http://localhost:9096/actuator/health
+wait_for auth-server http://localhost:9091/actuator/health
 
 echo "==> provisioning the default tenant"
+# the communication server's setup first: the auth-server's creates the first accounts, which are sent welcome emails
+curl -fs -X POST http://localhost:9096/actuator/tenant-setup
 curl -fs -X POST http://localhost:9091/actuator/tenant-setup
 
 echo "==> running playwright"

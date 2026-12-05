@@ -34,7 +34,8 @@ class JsonCommunicationRequestReader : CommunicationRequestReader {
 
         val id = json.id.required("id")
         val destination = json.destination.required("destination")
-        val placeholders = json.placeholders.orEmpty()
+        // a JSON null is no value at all
+        val placeholders = json.placeholders.orEmpty().filterValues { it != null }.mapValues { it.value!! }
 
         return when (json.kind.required("kind")) {
             "EMAIL" -> {
@@ -60,8 +61,8 @@ class JsonCommunicationRequestReader : CommunicationRequestReader {
         enumValues<E>().firstOrNull { it.name == name }
             ?: throw InvalidCommunicationRequestException("unknown type for ${E::class.simpleName}")
 
-    private fun requirePlaceholders(required: Set<String>, placeholders: Map<String, String>) {
-        val missing = required.filter { placeholders[it].isNullOrBlank() }
+    private fun requirePlaceholders(required: Set<String>, placeholders: Map<String, Any>) {
+        val missing = required.filter { placeholders[it].let { value -> value == null || (value is String && value.isBlank()) } }
         if (missing.isNotEmpty()) {
             throw InvalidCommunicationRequestException("missing placeholders: ${missing.sorted()}")
         }
@@ -74,6 +75,6 @@ private data class CommunicationRequestJson(
     val type: String? = null,
     val destination: String? = null,
     val locale: String? = null,
-    val placeholders: Map<String, String>? = null,
+    val placeholders: Map<String, Any?>? = null,
     val validUntil: Instant? = null
 )

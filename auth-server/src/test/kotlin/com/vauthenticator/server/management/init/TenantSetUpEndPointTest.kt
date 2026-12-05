@@ -2,7 +2,7 @@ package com.vauthenticator.server.management.init
 
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.junit5.MockKExtension
-import io.mockk.verifyOrder
+import io.mockk.verify
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 
@@ -19,26 +19,19 @@ class TenantSetUpEndPointTest {
     lateinit var keySetUpJob: KeySetUpJob
 
     @RelaxedMockK
-    lateinit var communicationTemplateSetUpJob: CommunicationTemplateSetUpJob
-
-    @RelaxedMockK
     lateinit var defaultPageSetUpJob: DefaultPageSetUpJob
 
     @Test
-    fun `tenant setup saves the default templates before the first accounts, whose welcome email needs them`() {
-        val uut = TenantSetUpEndPoint(
-            accountSetUpJob,
-            clientApplicationSetUpJob,
-            keySetUpJob,
-            communicationTemplateSetUpJob,
-            defaultPageSetUpJob
-        )
+    fun `tenant setup bootstraps the pages, the first accounts and client apps, and the keys`() {
+        val uut = TenantSetUpEndPoint(accountSetUpJob, clientApplicationSetUpJob, keySetUpJob, defaultPageSetUpJob)
 
         uut.tenantInit()
 
-        verifyOrder {
-            communicationTemplateSetUpJob.execute()
+        verify {
+            defaultPageSetUpJob.execute()
             accountSetUpJob.execute()
+            clientApplicationSetUpJob.execute()
+            keySetUpJob.execute()
         }
     }
 }

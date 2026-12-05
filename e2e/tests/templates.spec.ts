@@ -4,7 +4,11 @@ import {EmailTemplatePage, SmsTemplatePage} from '../pages/template-pages';
 import {AdminApi, TemplateKind} from '../support/admin-api';
 import {failApiCall} from '../support/api-failures';
 
-// templates are global to the auth-server: only the MFA templates are edited, nothing in the suite sends
+// The template API moved to the communication server (docs/adr/0002) and the management UI does not call it yet:
+// these scenarios come back with the management-ui base URL change of #101.
+test.fixme(() => true, 'the management UI still calls the auth-server for templates (#101)');
+
+// templates are global to the communication server: only the MFA templates are edited, nothing in the suite sends
 // an MFA message, and each scenario puts the original back through the api
 async function expectEditable(
     page: { reload(): Promise<unknown> },

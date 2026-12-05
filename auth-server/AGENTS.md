@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This repository contains the VAuthenticator authorization server. It is a Spring Boot 4 application written in Kotlin that provides OAuth2 Authorization Server and OpenID Connect capabilities, plus account lifecycle, MFA, password flows, role/group management, communication templates, and a small React/TypeScript frontend asset bundle for user-facing pages.
+This repository contains the VAuthenticator authorization server. It is a Spring Boot 4 application written in Kotlin that provides OAuth2 Authorization Server and OpenID Connect capabilities, plus account lifecycle, MFA, password flows, role/group management, and a small React/TypeScript frontend asset bundle for user-facing pages.
 
 The main application entry point is [src/main/kotlin/com/vauthenticator/server/VAuthenticatorApplication.kt](src/main/kotlin/com/vauthenticator/server/VAuthenticatorApplication.kt).
 
@@ -19,9 +19,10 @@ As additional capability I would suggest to use the context7 MCP server to gain 
 - Persistence: PostgreSQL (DynamoDB was removed in 0.10, ADR 0012)
 - Cache/session: Redis, Spring Session
 - Key management: AWS KMS or plain Java crypto depending on profile
-- Templating: Thymeleaf for pages, Jinjava for communication templates
+- Templating: Thymeleaf for pages
+- Messaging: Kafka (`spring-boot-starter-kafka`, `spring.kafka.*`) through the platform's `MessagePublisher`, for Communication Requests to the communication server
 - Frontend assets: React 19, TypeScript, webpack, MUI
-- Testing: JUnit 5, Spring Boot Test, MockK, GreenMail, Jacoco
+- Testing: JUnit 5, Spring Boot Test, MockK, Jacoco
 
 ## Architecture decisions and conventions
 
@@ -35,8 +36,6 @@ As additional capability I would suggest to use the context7 MCP server to gain 
 - `src/test/kotlin/com/vauthenticator/server`: tests
 - `src/main/resources`: Spring config, SQL schema, i18n messages, HTML templates
 - `src/main/frontend`: React/TypeScript source of the Default Pages and webpack config; Maven builds them (`frontend-maven-plugin`, pinned Node) into the jar under `pages/default` (`target/classes/pages/default`); `-Dskip.npm` skips them
-- `src/main/resources/communication/default/email`: Default Templates for every Email Type, shipped in the jar; `POST /actuator/tenant-setup` saves them into the document store, replacing existing ones (new tenant only); `local/build-frontend.sh` also copies them into the local filesystem store
-- `src/main/resources/communication/default/sms`: Default Templates for every SMS Type (today the MFA challenge text), same flows as the email templates
 - `docs`: focused feature docs for profiles, management endpoints, MFA, the login workflow, password lifecycle, the Failed-Login Lock, events, and lambda integration
 - `local`: local development compose files, sample config, helper script, and HTTP requests
 - `iac/terraform`: infrastructure-as-code assets
@@ -46,7 +45,7 @@ As additional capability I would suggest to use the context7 MCP server to gain 
 The backend is organized by domain-oriented packages. The important ones are:
 
 - `account`: account CRUD, signup, welcome/verification flows, account repositories and web controllers
-- `communication`: email/SMS abstractions and template resolution
+- `communication`: asking the communication server for emails and SMS. The use cases call `EMailSenderService` / `SmsSenderService`; `CommunicationRequestEMailSender` / `CommunicationRequestSmsSender` turn a call into a `CommunicationRequest` (every account value the templates had, `messageContextFrom`, with the use case's values on top; the destination is the `email` or `phone` among them; valid for the lifetime of the code or Ticket it carries) and `MessagingCommunicationRequestSender` publishes it as JSON on `communication.request-channel`. The contract is the communication server's (`communication-server/docs/communication-requests.md`); `CommunicationRequestContractTest` compares what this server publishes with that project's own examples, so change both together. Nothing comes back: the auth-server never learns whether a message was delivered
 - `events`: the in-process event pipeline (`EventsDispatcher` → `ConsumingEventsCollector` → `EventConsumer`s) that every domain event and wrapped Spring authentication event goes through; each event carries the request context (IP, user agent, SHA-256 session reference), see `docs/events.md` and ADR 0016. The pipeline, `VAuthenticatorEvent`, `RequestContext`, `EventConsumerConfig`, the publishing dispatcher and the event logger come from the platform (`com.vauthenticator.platform.events`); the event subclasses (typed `Email`/`ClientAppId` constructors, extending `VAuthenticatorEvent` directly), their consumers, `SpringEventEventsDispatcher` (listens for Spring Security authentication events, decides which client app each is for and hands it to the dispatcher) stay here; the dispatcher, the collector and the event logger are the platform's `PublishingEventsDispatcher<VAuthenticatorEvent>`, `ConsumingEventsCollector<VAuthenticatorEvent>` and `LoggingEventConsumer<VAuthenticatorEvent>`, declared in `EventsConfig`. A payload that must never be logged implements the platform's `SensitivePayload`, as `Password` does
 - `keys`: signing/encryption key generation, storage, and rotation
 - `login`: login page, Spring Security user details, the login workflow (`login/workflow`, see `docs/login-workflow.md`), and the Failed-Login Lock (`login/failedloginlock`, see `docs/failed-login-lock.md`)
@@ -59,7 +58,7 @@ The backend is organized by domain-oriented packages. The important ones are:
 - `ticket`: ticket creation and storage used by multi-step flows; a ticket expires on read after a lifetime per purpose (`ticket.ttl.*`, ADR 0014)
 - `page`: the `Page` enum (one entry per webpack entry, checked by `PageTest`) used by the page controllers for `assetBundle`, and `PageLocation`, the storage path pages are served from and seeded to
 - `web`: shared MVC/web helpers, error pages, static assets, CORS configuration
-- Document storage (S3 or file system, `document.*` keys) comes from the platform (`platform/platform`, `com.vauthenticator.platform.document`). The auth server keeps its own Document Types and caches: `CommunicationDocumentType` and `CommunicationDocumentCacheConfig` in `communication`, `PageDocumentType` and the static-asset cache in `PageConfig`. Its `S3Client` bean (`AwsConfig`) is the one the platform uses when `document.engine=s3`
+- Document storage (S3 or file system, `document.*` keys) comes from the platform (`platform/platform`, `com.vauthenticator.platform.document`). The auth server keeps its own Document Types and caches: `PageDocumentType` and the static-asset cache in `PageConfig`; the email and SMS templates are the communication server's Documents. Its `S3Client` bean (`AwsConfig`) is the one the platform uses when `document.engine=s3`
 - `config`: Spring configuration for auth server, AWS, security, time, and the opt-in Redis cache regions (`CacheConfig`, on top of the platform's `com.vauthenticator.platform.cache`); each domain's beans live in a config class in its own package (for example `AccountConfig`, `RoleRepositoryConfig`)
 
 The package structure generally follows `api`, `domain`, `adapter`, and `web` subpackages where applicable.
@@ -91,7 +90,7 @@ When KMS is not enabled, the application expects a master-key storage configurat
 
 ## Local Development
 
-The local environment depends on multiple services: PostgreSQL, LocalStack (KMS and SNS emulation), Redis, and an email server. See `local/readme.md` and `local/docker-compose.yml`.
+The local environment depends on multiple services: PostgreSQL, LocalStack (KMS emulation), Redis and Kafka, plus the communication server for emails and SMS. See `local/readme.md` and `local/docker-compose.yml`.
 
 Local hostnames expected by the project:
 
@@ -100,7 +99,7 @@ Local hostnames expected by the project:
 
 Useful local endpoint:
 
-- `POST /actuator/tenant-setup` provisions a default local tenant, including the Default Templates and the Default Pages (run it on a new tenant only, see `docs/management.md`)
+- `POST /actuator/tenant-setup` provisions a default local tenant, including the Default Pages (run it on a new tenant only, after the communication server's own tenant setup, see `docs/management.md`)
 
 The local docs also describe default admin/client credentials and the frontend/document filesystem mode:
 
@@ -148,7 +147,6 @@ Documented MFA endpoints (see `docs/mfa.md`):
 - `PUT /api/mfa/device`
 - `DELETE /api/mfa/enrollment/{mfaDeviceId}` (revoke a device; rules in ADR 0009)
 - `PUT /api/mfa/challenge` (also used by the login MFA page via the session)
-- `GET /api/sms-template/{smsType}` / `PUT /api/sms-template` (MFA SMS text, scopes `admin:sms-template-reader` / `admin:sms-template-writer`; mirrors `/api/email-template`)
 
 Documented password lifecycle endpoints (scope `admin:password-lifecycle-editor`, see `docs/password-lifecycle.md`):
 
@@ -167,7 +165,7 @@ Lambda-based token customization is supported when `vauthenticator.lambda.aws.en
 - Keep changes within the existing domain package boundaries. If a feature belongs to account, MFA, password, or OAuth concerns, extend that domain rather than adding generic helpers at the root.
 - Prefer existing package patterns: `api` for HTTP endpoints, `domain` for business logic and contracts, `adapter` for integrations, `web` for MVC/page concerns.
 - Check both backend and frontend paths when changing user flows like login, signup, password reset, MFA, or error pages.
-- If a change affects templates or frontend bundles, verify whether frontend assets or communication templates must be rebuilt or copied for the local filesystem-based setup.
+- If a change affects frontend bundles, verify whether frontend assets must be rebuilt or copied for the local filesystem-based setup. Email and SMS templates live in the communication server.
 - Be careful with profile-specific behavior. Key management has both an AWS KMS and a plain-Java implementation; persistence is PostgreSQL only.
 - The account, role and client-application Redis caches are opt-in (`vauthenticator.cache.<region>.enabled`) and wired by the `*RepositoryConfig` classes. Any code that writes account tables without going through `CachedAccountRepository` must evict the account cache (a decorator such as `AccountCacheEvictingFailedLoginLockRepository`) and have a test that a cached account reflects the write. See ADR 0012.
 - Write client-controlled text (a typed username, a client id, a request header) to logs through `String.escapedForLog()` (the platform `com.vauthenticator.platform.extensions`, `LogExt.kt`), never raw, so it cannot forge or disguise log lines. Events carry the request context (IP, user agent, SHA-256 session reference) of the request they are created in; never log a raw session id (ADR 0016).

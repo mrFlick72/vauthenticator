@@ -65,10 +65,6 @@ class TenantInitConfig {
     )
 
     @Bean
-    fun communicationTemplateSetUpJob(documentRepository: DocumentRepository) =
-        CommunicationTemplateSetUpJob(documentRepository)
-
-    @Bean
     fun defaultPageSetUpJob(documentRepository: DocumentRepository, pageLocation: PageLocation) =
         DefaultPageSetUpJob(documentRepository, pageLocation)
 
@@ -77,14 +73,12 @@ class TenantInitConfig {
         accountSetUpJob: AccountSetUpJob,
         clientApplicationSetUpJob: ClientApplicationSetUpJob,
         keySetUpJob: KeySetUpJob,
-        communicationTemplateSetUpJob: CommunicationTemplateSetUpJob,
         defaultPageSetUpJob: DefaultPageSetUpJob
     ) =
         TenantSetUpEndPoint(
             accountSetUpJob,
             clientApplicationSetUpJob,
             keySetUpJob,
-            communicationTemplateSetUpJob,
             defaultPageSetUpJob
         )
 

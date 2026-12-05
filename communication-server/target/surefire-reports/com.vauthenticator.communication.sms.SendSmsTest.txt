@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.vauthenticator.communication.sms.SendSmsTest
--------------------------------------------------------------------------------
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.236 s -- in com.vauthenticator.communication.sms.SendSmsTest

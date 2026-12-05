@@ -220,37 +220,18 @@ Sends an MFA challenge code to the account's default enrolled device, or to a sp
 
 *Response Status:* ```200 OK```
 
-### SMS Challenge Text
+### Challenge Delivery
 
-The SMS a challenge sends is rendered from the MFA SMS template, the same way an email challenge is rendered from the MFA email template. The template is a Jinjava text with the account fields (```firstName```, ```lastName```, ```email```, ...) plus ```phone``` and ```mfaCode``` in context, for example:
+A challenge is not sent by this server: it publishes a Communication Request (an `MFA` email to the email channel, or
+an `MFA` SMS to the phone channel) to the communication server, which renders it from its MFA template and delivers
+it. The request carries the account values the templates use (`firstName`, `lastName`, `email`, ...), `phone` or
+`email` set to the device's channel, and `mfaCode`; it is valid for `mfa.otp.timeToLiveInSeconds`, after which the
+communication server drops it instead of sending a code that no longer works.
 
-```
-Your VAuthenticator verification code is {{ mfaCode }}
-```
-
-The template is stored in the document store at ```sms/templates/mfa-challenge.txt```. **An SMS challenge fails until that template exists**, as an email challenge fails without its email template. The default template ships in the jar (```src/main/resources/communication/default/sms/mfa-challenge.txt```) and ```POST /actuator/tenant-setup``` saves it; ```local/build-frontend.sh``` also copies it into the local file-system store. A tenant set up before then must save the template through ```PUT /api/sms-template``` (see ```docs/management.md```).
-
-The template is read and replaced through the SMS template API:
-
-*URI:* ```Get /api/sms-template/{smsType}``` (```smsType```: ```MFA```)
-
-*Scope:* ```admin:sms-template-reader```
-
-*Response Body:*
-
-```json
-{ "smsType": "MFA", "body": "Your VAuthenticator verification code is {{ mfaCode }}" }
-```
-
-*URI:* ```Put /api/sms-template```
-
-*Scope:* ```admin:sms-template-writer```
-
-*Request:* the same body as the ```GET``` response.
-
-*Response Status:* ```204 No Content```
-
-Both endpoints accept a bearer JWT only, as the email template endpoints do: a browser session gets ```401```, a JWT without the scope gets ```403```, and ```admin:full-access``` covers both. Like ```admin:email-template-writer```, ```admin:sms-template-writer``` lets its holder write Jinjava templates, so grant it only to trusted admin clients.
+`PUT /api/mfa/challenge` answers once the request is accepted by Kafka, not once the code is delivered: a template
+that is not set up or a refused number is set aside by the communication server, and the account holder asks for a
+new challenge. The templates, their API (`/api/email-template`, `/api/sms-template`, same scopes) and the contract
+are documented in `communication-server/README.md` and `communication-server/docs/communication-requests.md`.
 
 ### Verification
 

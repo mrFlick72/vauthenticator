@@ -4,8 +4,14 @@
   "type": "MFA",
   "destination": "+39 333 1234567",
   "placeholders": {
+    "enabled": true,
+    "username": "jane.doe@example.com",
+    "authorities": ["ROLE_USER"],
+    "email": "jane.doe@example.com",
     "firstName": "Jane",
     "lastName": "Doe",
+    "birthDate": "1990-01-01",
+    "phone": "+39 333 1234567",
     "mfaCode": "123456"
   },
   "validUntil": "2026-12-05T10:15:30Z"

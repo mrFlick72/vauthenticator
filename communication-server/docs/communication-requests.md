@@ -19,7 +19,7 @@ contract. JSON examples a producer's contract test can mirror are in
 | `kind`         | yes      | `EMAIL` or `SMS`                                                                              |
 | `type`         | yes      | an Email Type or an SMS Type (below)                                                          |
 | `destination`  | yes      | the email address or the phone number                                                        |
-| `placeholders` | per type | string to string; every value the template may use                                           |
+| `placeholders` | per type | name to JSON value (string, boolean, number, or a list of them); every value the template may use |
 | `validUntil`   | no       | ISO-8601 instant; past it the request is dropped, never delivered                             |
 | `locale`       | no       | reserved for localized templates; accepted and not used yet                                  |
 
@@ -27,8 +27,11 @@ Unknown fields are ignored, so a producer may send a newer contract's fields wit
 
 ## Types and their placeholders
 
-The destination is always available to a template, as `email` for an email and `phone` for an SMS. The Default
-Templates also use `firstName` and `lastName`; a producer sends them for every type.
+The destination is available to a template as `email` for an email and `phone` for an SMS, unless the request
+sends its own value under that name. The authorization server sends the account holder's values with every
+request, as the templates had them before the split: `username`, `email`, `firstName`, `lastName`, `birthDate`
+(ISO-8601 date, or empty), `phone` (or empty), `enabled` (boolean) and `authorities` (list of strings), then the
+type's own values. For an MFA challenge `email` or `phone` is the MFA channel the code goes to.
 
 | Kind    | Type                 | Required placeholders   | Default Template uses                                   |
 |---------|----------------------|-------------------------|---------------------------------------------------------|
@@ -38,7 +41,8 @@ Templates also use `firstName` and `lastName`; a producer sends them for every t
 | `EMAIL` | `MFA`                | `mfaCode`               | `firstName`, `lastName`, `mfaCode`                      |
 | `SMS`   | `MFA`                | `mfaCode`               | `mfaCode`                                               |
 
-A required placeholder that is missing or blank makes the request undeliverable.
+A required placeholder that is missing, null or a blank string makes the request undeliverable. A JSON `null` is
+no value: the placeholder is left out.
 
 ## What happens to a request
 

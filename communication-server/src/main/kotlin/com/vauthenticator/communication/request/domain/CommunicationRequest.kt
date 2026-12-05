@@ -13,7 +13,7 @@ sealed interface CommunicationRequest {
     val id: String
     val destination: String
     val locale: String?
-    val placeholders: Map<String, String>
+    val placeholders: Map<String, Any>
     val validUntil: Instant?
 
     fun typeName(): String
@@ -26,7 +26,7 @@ data class EMailRequest(
     val emailType: EMailType,
     override val destination: String,
     override val locale: String?,
-    override val placeholders: Map<String, String>,
+    override val placeholders: Map<String, Any>,
     override val validUntil: Instant?
 ) : CommunicationRequest {
     override fun typeName() = "EMAIL/$emailType"
@@ -37,7 +37,7 @@ data class SmsRequest(
     val smsType: SmsType,
     override val destination: String,
     override val locale: String?,
-    override val placeholders: Map<String, String>,
+    override val placeholders: Map<String, Any>,
     override val validUntil: Instant?
 ) : CommunicationRequest {
     override fun typeName() = "SMS/$smsType"
