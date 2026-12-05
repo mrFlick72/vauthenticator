@@ -4,6 +4,7 @@ import com.vauthenticator.platform.document.adapter.DocumentUtils.initDocumentTe
 import com.vauthenticator.platform.document.adapter.DocumentUtils.s3Client
 import com.vauthenticator.platform.document.adapter.FileUtils.loadFileFor
 import com.vauthenticator.platform.document.domain.Document
+import com.vauthenticator.platform.document.domain.DocumentNotFoundException
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import software.amazon.awssdk.services.s3.S3Client
@@ -48,5 +49,16 @@ internal class S3DocumentRepositoryTest {
         val actual =
             documentRepository.loadDocument("mail", "templates/index.html")
         Assertions.assertEquals(actual, document)
+    }
+
+    @Test
+    fun `loading a missing document fails as not found`() {
+        val s3Client: S3Client = s3Client()
+        initDocumentTests(s3Client)
+        val documentRepository = S3DocumentRepository(s3Client, documentBucket)
+
+        Assertions.assertThrows(DocumentNotFoundException::class.java) {
+            documentRepository.loadDocument("sms", "templates/missing.txt")
+        }
     }
 }

@@ -1,14 +1,16 @@
 package com.vauthenticator.platform.document.adapter
 
 import com.vauthenticator.platform.document.domain.Document
+import com.vauthenticator.platform.document.domain.DocumentNotFoundException
 import com.vauthenticator.platform.document.domain.DocumentRepository
+import java.io.IOException
 import software.amazon.awssdk.core.ResponseInputStream
 import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.GetObjectRequest
 import software.amazon.awssdk.services.s3.model.GetObjectResponse
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
-import java.io.IOException
 
 
 class S3DocumentRepository(private val s3Client: S3Client, private val buketName: String) :
@@ -16,7 +18,11 @@ class S3DocumentRepository(private val s3Client: S3Client, private val buketName
 
     override fun loadDocument(type: String, path: String): Document {
         val request = GetObjectRequest.builder().bucket(buketName).key(documentKeyFor(type, path)).build()
-        val response = s3Client.getObject(request)
+        val response = try {
+            s3Client.getObject(request)
+        } catch (e: NoSuchKeyException) {
+            throw DocumentNotFoundException(type, path, e)
+        }
         return Document(
             response.response().contentType(),
             path,
