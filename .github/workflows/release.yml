@@ -45,7 +45,7 @@ jobs:
           git config user.name "$GITHUB_ACTOR"
           git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
 
-          # auth-server and platform version management: one version for the whole reactor, set at the root
+          # platform, auth-server and communication-server version management: one version for the whole reactor, set at the root
           mvn versions:set -DnewVersion="$RELEASE_VERSION" -DprocessAllModules=true -DgroupId='*' -DartifactId='*' -DoldVersion='*' -DgenerateBackupPoms=false
 
 
@@ -81,6 +81,17 @@ jobs:
           docker build -t mrflick72/vauthenticator-k8s:$RELEASE_VERSION -f application.Dockerfile .
           ./check-jdk-floor.sh mrflick72/vauthenticator-k8s:$RELEASE_VERSION 25.0.5.1
           docker push mrflick72/vauthenticator-k8s:$RELEASE_VERSION
+
+      - name: Build and push communication-server docker image
+        env:
+          RELEASE_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          cd communication-server
+
+          docker login -u ${{ secrets.DOCKER_HUB_USERNAME }} -p ${{ secrets.DOCKER_HUB_PASSWORD }}
+          docker build -t mrflick72/vauthenticator-communication-k8s:$RELEASE_VERSION -f application.Dockerfile .
+          ../auth-server/check-jdk-floor.sh mrflick72/vauthenticator-communication-k8s:$RELEASE_VERSION 25.0.5.1
+          docker push mrflick72/vauthenticator-communication-k8s:$RELEASE_VERSION
 
       - name: Build and push management-ui docker image
         env:

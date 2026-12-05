@@ -1,7 +1,8 @@
-This repository is a monorepo with 6 projects:
+This repository is a monorepo with 7 projects:
 
 - platform -> the starting point of every VAuthenticator application: the shared parent POM and the jar of mechanisms the servers are built on
 - auth-server -> Kotlin OAuth2/OIDC Authorization Server
+- communication-server -> Kotlin server that renders and sends the emails and SMS other servers request over Kafka
 - management-ui -> React/TypeScript admin UI
 - helm-charts -> Helm chart deployment assets
 - e2e -> Playwright end-to-end tests driving management-ui against auth-server
@@ -13,8 +14,9 @@ Always use the closest AGENTS.md file. Root instructions apply only when a subtr
 
 Project boundaries:
 
-- `platform`: `vauthenticator-platform-parent` (build conventions and managed versions) and `vauthenticator-platform` (the shared mechanisms: Document storage, then cache, events, i18n, extensions); it holds mechanisms, never a server's concepts, and never imports a server. The root `pom.xml` aggregates it with `auth-server`, so a platform change is built and tested against the servers in the same change (`docs/adr/0001`)
+- `platform`: `vauthenticator-platform-parent` (build conventions and managed versions) and `vauthenticator-platform` (the shared mechanisms: Document storage, then cache, events, i18n, extensions); it holds mechanisms, never a server's concepts, and never imports a server. The root `pom.xml` aggregates it with `auth-server` and `communication-server`, so a platform change is built and tested against the servers in the same change (`docs/adr/0001`)
 - `auth-server`: backend authorization server, local auth-server assets, and auth-server docs
+- `communication-server`: the email and SMS templates, their admin API and Default Templates, and the delivery of the Communication Requests it receives on its own Channel (`docs/adr/0002`); it owns the request contract (`communication-server/docs/communication-requests.md`), so a change to it is a cross-project change with the authorization server
 - `management-ui`: standalone React admin UI, nginx local serving config, and UI docs
 - `helm-charts`: Kubernetes/Helm packaging and chart documentation
 - `e2e`: end-to-end test suite, its compose stack and e2e-only configuration; it builds `auth-server` and `management-ui` from the working tree; a fix in their sources surfaced by e2e is a cross-project change and must be called out

@@ -2,10 +2,10 @@ package com.vauthenticator.platform.document.adapter
 
 import com.vauthenticator.platform.document.adapter.FileUtils.loadFileFor
 import com.vauthenticator.platform.document.domain.Document
+import com.vauthenticator.platform.document.domain.DocumentNotFoundException
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 
 internal class FileSystemDocumentRepositoryTest {
@@ -31,10 +31,10 @@ internal class FileSystemDocumentRepositoryTest {
     }
 
     @Test
-    fun `loading a missing document fails`(@TempDir basePath: Path) {
+    fun `loading a missing document fails as not found`(@TempDir basePath: Path) {
         val uut = FileSystemDocumentRepository(basePath.toString())
 
-        Assertions.assertThrows(NoSuchFileException::class.java) {
+        Assertions.assertThrows(DocumentNotFoundException::class.java) {
             uut.loadDocument("sms", "templates/mfa-challenge.txt")
         }
     }
