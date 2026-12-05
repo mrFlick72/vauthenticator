@@ -43,5 +43,5 @@ jobs:
 
           echo "$DOCKER_TAG"
           docker build -t mrflick72/vauthenticator-communication-k8s:$DOCKER_TAG -f application.Dockerfile .
-          ../auth-server/check-jdk-floor.sh mrflick72/vauthenticator-communication-k8s:$DOCKER_TAG 25.0.5.1
+          "$GITHUB_WORKSPACE/.github/scripts/check-jdk-floor.sh" mrflick72/vauthenticator-communication-k8s:$DOCKER_TAG
           docker push mrflick72/vauthenticator-communication-k8s:$DOCKER_TAG
