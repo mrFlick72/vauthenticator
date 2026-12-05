@@ -35,10 +35,11 @@ jobs:
           java-version: 25
           distribution: 'corretto'
 
-      # the root aggregator builds the platform, auth-server and communication-server in one reactor (docs/adr/0001)
+      # auth-server with the platform it is built on, from the root aggregator (docs/adr/0001); the communication
+      # server has its own workflow, so a platform change is built and tested against both servers
       - name: Build
         run: |
-          mvn install -q
+          mvn install -q -pl auth-server -am
 
       - name: docker push
         run: |
@@ -55,22 +56,5 @@ jobs:
           
           echo "$DOCKER_TAG"
           docker build -t mrflick72/vauthenticator-k8s:$DOCKER_TAG -f application.Dockerfile .
-          ./check-jdk-floor.sh mrflick72/vauthenticator-k8s:$DOCKER_TAG 25.0.5.1
+          "$GITHUB_WORKSPACE/.github/scripts/check-jdk-floor.sh" mrflick72/vauthenticator-k8s:$DOCKER_TAG
           docker push mrflick72/vauthenticator-k8s:$DOCKER_TAG
-
-      - name: docker push communication-server
-        run: |
-          cd communication-server
-
-          docker login -u ${{ secrets.DOCKER_HUB_USERNAME }} -p ${{ secrets.DOCKER_HUB_PASSWORD }}
-
-          if [[ ${GITHUB_REF##*/} == 'main' ]]
-          then
-            DOCKER_TAG="latest"
-          else
-            DOCKER_TAG="${GITHUB_REF##*/}"
-          fi
-
-          docker build -t mrflick72/vauthenticator-communication-k8s:$DOCKER_TAG -f application.Dockerfile .
-          ../auth-server/check-jdk-floor.sh mrflick72/vauthenticator-communication-k8s:$DOCKER_TAG 25.0.5.1
-          docker push mrflick72/vauthenticator-communication-k8s:$DOCKER_TAG

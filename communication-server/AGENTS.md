@@ -65,5 +65,5 @@ From the repo root:
 No test needs external infrastructure.
 
 The image (`application.Dockerfile`, `mrflick72/vauthenticator-communication-k8s`) is built and pushed by the root
-workflows `auth-server-build.yml` and `release.yml`, which also check it against the JDK floor with
-`auth-server/check-jdk-floor.sh`: raise the floor for both images together.
+workflows `communication-server-build.yml` (every push: build, test, image) and `release.yml`, which also check it against the JDK floor with
+the root `.github/scripts/check-jdk-floor.sh`, whose single floor covers every server image.
