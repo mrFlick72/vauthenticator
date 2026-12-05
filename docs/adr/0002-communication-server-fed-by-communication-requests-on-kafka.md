@@ -13,11 +13,13 @@ A Communication Request carries everything needed to render and deliver it — t
 Placeholder values (links included: only the authorization server knows its front-channel URL and the
 Ticket), a unique id, and a deadline taken from the lifetime of the code or Ticket it carries — so the
 communication server holds no account data. Past its deadline a request is dropped, never delivered.
-Delivery is retried with backoff, then the request is parked on a dead-letter topic; the account holder's
-remedy is to ask again. Secrets in Placeholder values are protected by the channel, not encrypted: Kafka
-runs with TLS, SASL and per-server ACLs (the authorization server only produces, the communication server
-only consumes) and short retention, the dead-letter topic included, and the chart's default Kafka ships
-secured. The messaging port is a platform mechanism every future server can use; Kafka is its only adapter
+Delivery is retried in place with backoff, then the request is parked on a dead-letter topic; a request
+that can never be delivered (its template is not set up, its destination is invalid) is parked at once, so it
+never delays the requests behind it. The account holder's remedy is to ask again. Secrets in Placeholder
+values are protected by the channel, not encrypted: Kafka runs with TLS, SASL and per-server ACLs (the
+authorization server only writes the requests topic; the communication server reads it and writes only its
+dead-letter topic) and short retention, the dead-letter topic included. The chart creates both topics, since a
+secured broker does not create them on first use, and its default Kafka ships secured. The messaging port is a platform mechanism every future server can use; Kafka is its only adapter
 and ships by default in the chart, the local compose stack and e2e.
 
 **Considered options:**
