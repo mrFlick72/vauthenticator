@@ -13,3 +13,18 @@ _Avoid_: asset, blob, resource (for the stored file as a whole)
 **Document Type**:
 The kind of a **Document**, which the server that owns it names and the platform only uses to keep kinds apart. The platform knows no document type of its own.
 _Avoid_: category, folder
+
+### Messaging
+
+**Channel**:
+A named stream of messages one server sends to another, such as the Communication Requests the communication server receives. A channel belongs to the server that consumes it: that server decides what a message on it must contain, the way a server owns its own API, and any server may send to it by following that contract. It is the one thing servers share, and only by name and contract: the platform knows no channel of its own and no message type.
+_Avoid_: topic, queue (how a broker keeps a channel, not what it is)
+
+**Permanent Failure**:
+A message the consuming server can never handle, however often it is retried, such as one whose template has not been set up or whose destination is invalid. It is set aside at once, without retries, so it never delays the messages behind it; any other failure is retried for a while before the message is set aside.
+_Avoid_: poison message, fatal error
+
+**Dead Letter**:
+Where a message is set aside when its consuming server gives up on it: a **Permanent Failure** at once, any other failure once its retries run out. It is kept, not handled, and is as sensitive as the channel it came from.
+_Avoid_: error queue, DLQ (as a domain term)
+

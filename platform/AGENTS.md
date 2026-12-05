@@ -29,6 +29,19 @@ vocabulary is in `CONTEXT.md`.
     id: auth-server ADR 0016). A server defines its event subclasses on top of `VAuthenticatorEvent` (typed constructor
     arguments, plain-string state), binds the contracts, the dispatcher, the collector and the logger to it and declares
     them as beans (auth-server `EventsConfig`). A payload that must never be written, such as a password, implements `SensitivePayload`
+  - `messaging`: sending messages between servers over a Channel (`domain`: `MessagePublisher`, `MessageSubscription`,
+    `MessageHandler`, `ReceivedMessage`, `PermanentFailure`; `adapter`: `KafkaMessagePublisher`, `KafkaMessageSubscriptions`;
+    `autoconfigure`: `MessagingAutoConfiguration`, `MessagingProperties`). Kafka is the only adapter, on top of Spring Boot's
+    Kafka auto-configuration: `spring-kafka` is `optional`, and a server that sends or receives messages brings
+    `spring-boot-starter-kafka`; without it the auto-configuration is off. Connection, TLS and SASL stay under Boot's
+    `spring.kafka.*`; the platform adds `messaging.publish-timeout` and `messaging.retry.*`. A Channel is a Kafka topic of the
+    same name; it belongs to the server that consumes it, which also owns the payload's shape (a string, usually JSON the
+    server serializes itself): the platform knows no channel and no message type. `publish` waits for the broker to accept
+    the message and throws `MessagePublishingException` otherwise. A server receives a Channel by declaring a
+    `MessageSubscription` bean, and then needs `spring.kafka.consumer.group-id`. A failed message is retried in place with
+    exponential backoff, then set aside on the `<channel>-dead-letter` topic; a `PermanentFailure` goes there at once, so
+    it never holds up the messages behind it. Payloads may carry secrets and are never logged: `ReceivedMessage` masks its
+    payload, the producer listener logs no contents and `KafkaUtils`' producer-record formatter prints topic and partition only
   - `i18n`: `I18nMessageRepository` reads the messages and errors of a scope (a key prefix) from the server's
     `i18n/messages_<lang>.properties` bundle, falling back to `i18n/messages.properties`; `I18nMessages`. The scopes,
     the bundles and how messages reach a page stay in the server (auth-server `I18nScope`, `I18nMessageInjector`)
@@ -61,5 +74,5 @@ From the repo root (the Maven wrapper is there):
 - `./mvnw test -pl platform/platform -am` for the platform only
 
 `S3DocumentRepositoryTest` expects LocalStack on `localhost:4566` and `RedisCacheOperationTest` Redis on `localhost:6379`, like the auth-server tests: CI provides it as a job
-service; locally use `auth-server/src/test/resources/docker-compose.yml`. `DocumentAutoConfigurationTest` needs no
-infrastructure.
+service; locally use `auth-server/src/test/resources/docker-compose.yml`. `DocumentAutoConfigurationTest`, `MessagingAutoConfigurationTest` and
+`KafkaMessagingTest` (an embedded Kafka broker) need no infrastructure.
