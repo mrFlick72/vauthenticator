@@ -1,0 +1,113 @@
+package com.vauthenticator.communication
+
+import com.icegreen.greenmail.junit5.GreenMailExtension
+import com.icegreen.greenmail.util.ServerSetupTest
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
+import org.junit.jupiter.api.io.TempDir
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.web.server.LocalManagementPort
+import org.springframework.boot.test.web.server.LocalServerPort
+import org.springframework.kafka.core.KafkaTemplate
+import org.springframework.kafka.test.context.EmbeddedKafka
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.file.Path
+import java.time.Instant
+
+/**
+ * The whole server: a Communication Request sent on the request Channel comes out as an email rendered from the
+ * Default Template the Tenant Setup saved.
+ */
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = [
+        "spring.kafka.bootstrap-servers=\${spring.embedded.kafka.brokers}",
+        "management.server.port=0",
+        "management.endpoints.web.exposure.include=tenant-setup,health",
+        "spring.mail.host=127.0.0.1",
+        "spring.mail.port=3025",
+        "no-reply.email.from=no-reply@example.com",
+        "no-reply.email.mfaEMailSubject=your code",
+        "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://127.0.0.1:1/jwks",
+        "document.engine=file-system"
+    ]
+)
+@EmbeddedKafka(partitions = 1)
+class CommunicationServerApplicationTest {
+
+    companion object {
+        @TempDir
+        @JvmStatic
+        lateinit var storage: Path
+
+        init {
+            // the SNS client needs a region to be built; nothing is sent to SNS here
+            System.setProperty("aws.region", "eu-central-1")
+        }
+
+        @JvmStatic
+        @DynamicPropertySource
+        fun documents(registry: DynamicPropertyRegistry) {
+            registry.add("document.fs-base-path") { storage.toString() }
+        }
+    }
+
+    @RegisterExtension
+    val greenMail: GreenMailExtension = GreenMailExtension(ServerSetupTest.SMTP).withPerMethodLifecycle(true)
+
+    @LocalServerPort
+    var apiPort: Int = 0
+
+    @LocalManagementPort
+    var managementPort: Int = 0
+
+    @Autowired
+    lateinit var kafkaTemplate: KafkaTemplate<String, String>
+
+    private val http = HttpClient.newHttpClient()
+
+    private fun post(port: Int, path: String) = http.send(
+        HttpRequest.newBuilder(URI("http://127.0.0.1:$port$path")).POST(HttpRequest.BodyPublishers.noBody()).build(),
+        HttpResponse.BodyHandlers.ofString()
+    )
+
+    private fun get(port: Int, path: String) = http.send(
+        HttpRequest.newBuilder(URI("http://127.0.0.1:$port$path")).GET().build(),
+        HttpResponse.BodyHandlers.ofString()
+    )
+
+    @Test
+    fun `a communication request on the channel is delivered as an email`() {
+        assertThat(post(managementPort, "/actuator/tenant-setup").statusCode()).isEqualTo(204)
+
+        kafkaTemplate.send(
+            "communication-requests", "request-1",
+            """{"id":"request-1","kind":"EMAIL","type":"MFA","destination":"jane@example.com",
+               "placeholders":{"firstName":"Jane","lastName":"Doe","mfaCode":"123456"},
+               "validUntil":"${Instant.now().plusSeconds(300)}"}"""
+        ).get()
+
+        assertThat(greenMail.waitForIncomingEmail(20_000, 1)).isTrue()
+        val mail = greenMail.receivedMessages.single()
+        assertThat(mail.allRecipients.single().toString()).isEqualTo("jane@example.com")
+        assertThat(mail.subject).isEqualTo("your code")
+        assertThat(mail.content.toString()).contains("Hi Jane Doe your mfa code is 123456")
+    }
+
+    @Test
+    fun `the tenant setup is reachable only on the management port`() {
+        assertThat(post(apiPort, "/actuator/tenant-setup").statusCode()).isEqualTo(404)
+    }
+
+    @Test
+    fun `the template API refuses a caller without a bearer token`() {
+        assertThat(get(apiPort, "/api/email-template/MFA").statusCode()).isEqualTo(401)
+    }
+}
