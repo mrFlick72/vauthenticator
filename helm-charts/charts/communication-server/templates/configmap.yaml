@@ -1,0 +1,89 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "communication-server.name" . }}-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "communication-server.labels" . | nindent 4 }}
+data:
+  application.yml: |
+    spring:
+      kafka:
+        bootstrap-servers: {{ required "kafka.bootstrapServers must be set" .Values.kafka.bootstrapServers }}
+        consumer:
+          group-id: {{ .Values.kafka.consumerGroup }}
+        properties:
+          security.protocol: SASL_SSL
+          sasl.mechanism: PLAIN
+          sasl.jaas.config: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="{{ .Values.kafka.username }}" password="${KAFKA_PASSWORD}";'
+        ssl:
+          trust-store-type: PEM
+          trust-store-location: file:/usr/local/vauthenticator-communication/kafka-ca/ca.crt
+      mail:
+        host: {{ .Values.application.emailProvider.host }}
+        port: {{ .Values.application.emailProvider.port }}
+        username: {{ .Values.application.emailProvider.username | quote }}
+        password: {{ .Values.application.emailProvider.password | quote }}
+        properties:
+        {{- toYaml .Values.application.emailProvider.properties | nindent 10 }}
+      security:
+        oauth2:
+          resourceserver:
+            jwt:
+              jwk-set-uri: {{ required "application.authServer.jwkSetUri must be set" .Values.application.authServer.jwkSetUri }}
+
+    communication:
+      request-channel: {{ .Values.kafka.requestChannel }}
+      cors:
+        allowed-origins:
+        {{- toYaml .Values.application.cors.allowedOrigins | nindent 10 }}
+
+    messaging:
+      retry:
+        max-retries: {{ .Values.application.messaging.retry.maxRetries }}
+        initial-interval: {{ .Values.application.messaging.retry.initialInterval }}
+        max-interval: {{ .Values.application.messaging.retry.maxInterval }}
+
+    document:
+      engine: {{ .Values.application.documentRepository.engine }}
+      {{- if eq .Values.application.documentRepository.engine "s3" }}
+      bucket-name: {{ required "application.documentRepository.bucketName must be set when the engine is s3" .Values.application.documentRepository.bucketName }}
+      {{- else }}
+      fs-base-path: {{ .Values.application.documentRepository.fsBasePath }}
+      {{- end }}
+
+    no-reply:
+      email:
+        from: {{ .Values.application.email.from | quote }}
+        welcomeEMailSubject: {{ .Values.application.email.welcomeEMailSubject | quote }}
+        verificationEMailSubject: {{ .Values.application.email.verificationEMailSubject | quote }}
+        resetPasswordEMailSubject: {{ .Values.application.email.resetPasswordEMailSubject | quote }}
+        mfaEMailSubject: {{ .Values.application.email.mfaEMailSubject | quote }}
+
+    aws:
+      s3:
+        endpointOverride: {{ .Values.application.aws.s3.endpointOverride }}
+      sns:
+        endpointOverride: {{ .Values.application.aws.sns.endpointOverride }}
+
+    server:
+      port: {{ .Values.application.server.port }}
+      forward-headers-strategy: framework
+
+    # the actuator, with the Tenant Setup, on a port the Service does not expose
+    management:
+      server:
+        port: 8081
+      endpoints:
+        web:
+          exposure:
+            include: "health,prometheus,tenant-setup"
+      endpoint:
+        health:
+          show-details: ALWAYS
+    {{- if .Values.aws.iamUser.enabled }}
+    iamUserAwsCredentialsProvider: true
+    {{- end }}
+    {{- if .Values.aws.eks.serviceAccount.enabled }}
+    iamServiceAccountAwsCredentialsProvider: true
+    {{- end }}

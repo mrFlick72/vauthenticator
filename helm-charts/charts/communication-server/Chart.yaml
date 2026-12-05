@@ -1,0 +1,8 @@
+apiVersion: v2
+name: communication-server
+description: A Helm chart for the VAuthenticator communication server, which renders and sends the emails and SMS the authorization server requests over Kafka
+type: application
+
+# Set by .github/workflows/release.yml at release time, like the other charts: do not bump by hand.
+version: "0.10"
+appVersion: "0.10"

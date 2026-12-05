@@ -17,7 +17,8 @@ The relevant skill if available for this project is: $helm-chart-patterns
 
 ## Repository Layout
 
-This directory holds two independent charts.
+This directory holds three charts: `vauthenticator` and `communication-server` are installed together (the second
+reads the Kafka Secrets the first creates), `management-ui` is independent.
 
 - `README.md`: chart repository usage
 - `charts/README.md`: values and chart configuration documentation for `charts/vauthenticator`
@@ -26,13 +27,21 @@ This directory holds two independent charts.
 - `charts/vauthenticator/templates`: rendered Kubernetes resources, including the workload `ConfigMap` in `configmap.yaml` and the `Deployment` in `deployment.yaml`
 - `charts/management-ui/Chart.yaml`, `charts/management-ui/values.yaml`, `charts/management-ui/templates`: the `management-ui` chart
 - `charts/management-ui/README.md`: values and chart configuration documentation for `charts/management-ui`
+- `charts/communication-server/Chart.yaml`, `values.yaml`, `templates`, `README.md`: the communication server
 
 ## Workloads
 
 `charts/vauthenticator` renders:
 
 - `application`: the VAuthenticator authorization server
-- optional in-namespace Redis subchart
+- optional in-namespace Redis and PostgreSQL subcharts
+- optional in-namespace Kafka (`in-namespace.kafka.enabled`, default on): our own templates on the official
+  `apache/kafka` image (`templates/kafka*.yaml`, `_kafka.tpl`), not a subchart: a single KRaft node secured by default
+  (TLS + SASL PLAIN + ACLs, root `docs/adr/0002`) and a hook Job that creates the topics and ACLs
+
+`charts/communication-server` renders the communication server (Deployment, API-only Service, optional
+Ingress/HTTPRoute, IRSA service account). It connects to the vauthenticator release's Kafka by the fixed names
+`vauthenticator-kafka`, `vauthenticator-kafka-users` and `vauthenticator-kafka-tls`: install it after that release, in the same namespace.
 
 `charts/management-ui` renders the management UI static React SPA (Deployment + ClusterIP
 Service + optional Ingress/HTTPRoute — see `charts/management-ui/README.md`). The image is an
@@ -51,6 +60,10 @@ From `helm-charts`:
 - `helm template vauthenticator charts/vauthenticator --set ingress.host=localhost --set application.datasource.url=jdbc:postgresql://localhost:5432/`
 - `helm lint charts/management-ui --set application.idpBaseUrl=http://localhost --set application.clientApplicationId=vauthenticator-management-ui --set application.redirectUri=http://localhost/callback --set application.apiBaseUrl=http://localhost/api`
 - `helm template management-ui charts/management-ui --set application.idpBaseUrl=http://localhost --set application.clientApplicationId=vauthenticator-management-ui --set application.redirectUri=http://localhost/callback --set application.apiBaseUrl=http://localhost/api`
+- `helm lint charts/communication-server --set application.documentRepository.bucketName=templates`
+
+Lint and template do not exercise TLS, SASL or ACLs: a Kafka change is verified by installing both charts in a cluster
+(kind works), running both Tenant Setups and checking a welcome email arrives and an unauthorized principal is refused.
 
 ## Conventions For Changes
 
@@ -58,6 +71,11 @@ From `helm-charts`:
 - Do not bump `Chart.yaml` `version` or `appVersion` by hand: `.github/workflows/release.yml` sets both charts to the release version.
 - Release notes, including chart upgrade notes, go in the general changelog (`changelog/<version>.md` at the repo root), written at release time. Record an upgrade note in the PR description and its issue meanwhile.
 - Do not put secrets directly in default values; document secret integration or value overrides instead.
+- Generated secrets (Kafka passwords, CA, cluster id) are read back with `lookup` so they survive `helm upgrade`; a new
+  cluster id would make the broker refuse its data, a new CA would break every client. Keep that when touching them.
+- The Kafka Secret and Service names are a contract with the communication-server chart: change both charts together.
+- Template-only changes to the broker must restart it: its checksum hashes the rendered ConfigMap
+  (`vauthenticator.kafka.config`). Numbers Kafka reads as LONG go through `int64` (Helm prints large numbers as floats).
 - Preserve existing value names unless the migration is explicitly requested. Some keys, such as `lables`, are misspelled but part of the current chart API.
 - Use helpers from `_helpers.tpl` for names, labels, and selector labels.
 - Quote strings that may be parsed ambiguously by YAML, and use `toYaml` plus `nindent` for nested maps.
