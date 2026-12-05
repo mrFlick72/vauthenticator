@@ -27,6 +27,8 @@ spring:
 
 communication:
   request-channel: communication-requests  # default
+  cors:
+    allowed-origins: https://management.example.com  # the management UI, which calls the template API from the browser
 
 document:                                 # where the templates are stored (platform Document storage)
   engine: s3                              # or file-system with fs-base-path

@@ -101,11 +101,14 @@ production and Helm. Values come from `local/.env` (copy `local/.env.example`):
 - `CLIENT_APPLICATION_ID`
 - `IDP_BASE_URL`
 - `API_BASE_URL`
+- `COMMUNICATION_BASE_URL`: the communication server, which serves the email and SMS template API
+  (`/api/email-template`, `/api/sms-template`); it must list the UI's origin in `communication.cors.allowed-origins`
 
 Local defaults point to:
 
 - management UI: `http://local.management.vauthenticator.com:8085`
 - auth server/API: `http://local.api.vauthenticator.com:9090`
+- communication server (templates): `http://local.api.vauthenticator.com:9095`
 
 ## Production Image
 
@@ -114,7 +117,7 @@ The root `Dockerfile` builds the SPA (`npm run production-build`) and copies it 
 rendered at container start via the official nginx image's envsubst-on-templates
 mechanism. A second startup step, `docker/40-generate-app-config.sh` (installed into
 `/docker-entrypoint.d/`, the base image's own extension hook), runs `envsubst` over
-`docker/config.json.template` to produce `/usr/share/nginx/html/config.json` from the four
+`docker/config.json.template` to produce `/usr/share/nginx/html/config.json` from the five
 env vars above — sourced from a ConfigMap in the `helm-charts/charts/management-ui` chart
 via `envFrom`. `GET /config.json` is served with `Cache-Control: no-store` so a redeploy's
 new values are never served stale. See `helm-charts/charts/management-ui/README.md` for

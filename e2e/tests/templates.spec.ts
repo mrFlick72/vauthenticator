@@ -4,10 +4,6 @@ import {EmailTemplatePage, SmsTemplatePage} from '../pages/template-pages';
 import {AdminApi, TemplateKind} from '../support/admin-api';
 import {failApiCall} from '../support/api-failures';
 
-// The template API moved to the communication server (docs/adr/0002) and the management UI does not call it yet:
-// these scenarios come back with the management-ui base URL change of #101.
-test.fixme(() => true, 'the management UI still calls the auth-server for templates (#101)');
-
 // templates are global to the communication server: only the MFA templates are edited, nothing in the suite sends
 // an MFA message, and each scenario puts the original back through the api
 async function expectEditable(
@@ -108,7 +104,7 @@ test('edit the MFA SMS template', async ({page, request}) => {
     await expectEditable(page, await AdminApi.create(request), 'sms', await home.openSmsTemplates());
 });
 
-// the stubbed answers reach no template on the auth-server
+// the stubbed answers reach no template on the communication server
 test.describe('api failures', () => {
     test('an email template that fails to load shows why instead of the editor', async ({page}) => {
         const home = new AdminHomePage(page);

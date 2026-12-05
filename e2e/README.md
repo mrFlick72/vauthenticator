@@ -45,7 +45,7 @@ docker compose down -v       # when done
 - `tests/admin-login.setup.ts`: logs in as the seeded `admin@email.com` and saves the browser storage state
 - `pages/`: page objects, one per management UI or auth-server screen; they own locators and actions, specs own assertions
 - `pages/components/`: page objects for the shared management UI components (table, select, confirmation dialog, header)
-- `support/`: test data builders (`aClientApplication()`, `anAccount()`), `AdminApi` (auth-server calls with the
+- `support/`: test data builders (`aClientApplication()`, `anAccount()`), `AdminApi` (auth-server calls, and the communication server's template api, with the
   seeded m2m `admin` client, used to arrange data and prove a result) and logins as a test account from a fresh browser
 - `tests/*.spec.ts`: scenarios, written against the page objects, one file per management UI section
 - `.documents/` and `.communication-documents/` (gitignored): each server's document storage, created empty by
@@ -67,7 +67,8 @@ Some management UI screens change state that every scenario shares:
 
 - signature keys: `tests/keys.spec.ts` runs in its own `keys` project, after the `chromium` project and serially,
   and only rotates or deletes keys it created
-- email and SMS templates: only the `MFA` templates are edited, and the original is put back through the api
+- email and SMS templates: only the `MFA` templates are edited, and the original is put back through the communication
+  server's template api (`AdminApi`, `COMMUNICATION_SERVER_URL`)
 - accounts: scenarios sign up accounts of their own and never edit the admin; bulk password lifecycle rules use a
   pattern on a domain unique to the scenario
 

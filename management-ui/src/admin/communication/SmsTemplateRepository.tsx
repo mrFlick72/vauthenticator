@@ -1,4 +1,4 @@
-import { getIdpBaseUrl } from "../../config/ConfigLoader"
+import { getCommunicationBaseUrl } from "../../config/ConfigLoader"
 import { ApiSubject, ensureOk, jsonOf } from "../../utils/ApiError"
 
 export const SMS_TEMPLATES: ApiSubject = { managed: "SMS templates", missing: "SMS template" }
@@ -13,7 +13,7 @@ interface SmsTemplateRequest {
 }
 
 export async function saveSmsTemplateFor(smsTemplate: SmsTemplateRequest): Promise<void> {
-    const baseUrl = await getIdpBaseUrl()
+    const baseUrl = await getCommunicationBaseUrl()
 
     const response = await fetch(`${baseUrl}/api/sms-template`,
         {
@@ -30,7 +30,7 @@ export async function saveSmsTemplateFor(smsTemplate: SmsTemplateRequest): Promi
 }
 
 export async function getSmsTemplateFor(smsType: string): Promise<SmsTemplate> {
-    const baseUrl = await getIdpBaseUrl()
+    const baseUrl = await getCommunicationBaseUrl()
 
     const response = await fetch(`${baseUrl}/api/sms-template/${smsType}`,
         {

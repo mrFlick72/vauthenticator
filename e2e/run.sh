@@ -27,7 +27,9 @@ echo "==> building auth-server and communication-server"
 # (communication-server) and the Default Pages (auth-server) into them, as on a real new tenant.
 # The container user is not the host user, hence the open permissions
 for documents in .documents .communication-documents; do
-  rm -rf "${E2E_DIR:?}/$documents"
+  # what a previous run's containers wrote belongs to their user: delete it from a container when the host cannot
+  rm -rf "${E2E_DIR:?}/$documents" 2>/dev/null \
+    || docker run --rm -v "$E2E_DIR:/e2e" alpine rm -rf "/e2e/$documents"
   mkdir -p "$E2E_DIR/$documents"
   chmod -R a+rwX "$E2E_DIR/$documents"
 done

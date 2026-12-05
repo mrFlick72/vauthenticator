@@ -1,4 +1,4 @@
-import { getIdpBaseUrl } from "../../config/ConfigLoader"
+import { getCommunicationBaseUrl } from "../../config/ConfigLoader"
 import { ApiSubject, ensureOk, jsonOf } from "../../utils/ApiError"
 
 export const EMAIL_TEMPLATES: ApiSubject = { managed: "email templates", missing: "email template" }
@@ -13,7 +13,7 @@ interface MailTemplateRequest {
 }
 
 export async function saveMailTemplateFor(mailTemplate: MailTemplateRequest): Promise<void> {
-    const baseUrl = await getIdpBaseUrl()
+    const baseUrl = await getCommunicationBaseUrl()
 
     const response = await fetch(`${baseUrl}/api/email-template`,
         {
@@ -30,7 +30,7 @@ export async function saveMailTemplateFor(mailTemplate: MailTemplateRequest): Pr
 }
 
 export async function getMailTemplateFor(mailType: string): Promise<MailTemplate> {
-    const baseUrl = await getIdpBaseUrl()
+    const baseUrl = await getCommunicationBaseUrl()
 
     const response = await fetch(`${baseUrl}/api/email-template/${mailType}`,
         {

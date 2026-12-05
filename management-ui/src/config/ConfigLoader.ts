@@ -4,6 +4,7 @@ type ApplicationConfig = {
     clientApplicationId: string,
     idpBaseUrl: string
     apiBaseUrl: string
+    communicationBaseUrl: string
 }
 
 type ApplicationConfigResponse = {
@@ -11,6 +12,7 @@ type ApplicationConfigResponse = {
     clientApplicationId: string,
     idpBaseUrl: string
     apiBaseUrl: string
+    communicationBaseUrl: string
 }
 
 const appConfigStorageKey = "appConfig"
@@ -29,6 +31,7 @@ const toApplicationConfig = (configData: ApplicationConfigResponse): Application
     clientApplicationId: configData.clientApplicationId,
     idpBaseUrl: configData.idpBaseUrl,
     apiBaseUrl: configData.apiBaseUrl,
+    communicationBaseUrl: configData.communicationBaseUrl,
 })
 
 const loadApplicationConfigFromCache = (): ApplicationConfig | null => {
@@ -108,4 +111,10 @@ export async function getIdpBaseUrl() {
 export async function getApiBaseUrl() {
     const appConfig = await applicationConfigLoader()
     return appConfig.apiBaseUrl;
+}
+
+// the email and SMS templates are the communication server's (docs/adr/0002)
+export async function getCommunicationBaseUrl() {
+    const appConfig = await applicationConfigLoader()
+    return appConfig.communicationBaseUrl;
 }
