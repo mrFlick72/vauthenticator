@@ -7,12 +7,14 @@ import com.vauthenticator.platform.messaging.domain.MessagePublisher
 import com.vauthenticator.platform.messaging.domain.MessageSubscription
 import com.vauthenticator.platform.messaging.domain.PermanentFailure
 import org.apache.kafka.clients.consumer.ConsumerConfig
+import org.apache.kafka.clients.producer.ProducerConfig
 import org.apache.kafka.common.TopicPartition
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.boot.kafka.autoconfigure.DefaultKafkaProducerFactoryCustomizer
 import org.springframework.context.annotation.Bean
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
 import org.springframework.kafka.core.KafkaTemplate
@@ -34,7 +36,7 @@ private const val GROUP_ID_KEY = "spring.kafka.consumer.group-id"
  * and producer listener.
  */
 @AutoConfiguration(beforeName = ["org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration"])
-@ConditionalOnClass(KafkaTemplate::class)
+@ConditionalOnClass(KafkaTemplate::class, DefaultKafkaProducerFactoryCustomizer::class)
 @EnableConfigurationProperties(MessagingProperties::class)
 class MessagingAutoConfiguration {
 
@@ -47,6 +49,13 @@ class MessagingAutoConfiguration {
     @ConditionalOnMissingBean(ProducerListener::class)
     fun kafkaProducerListener(): ProducerListener<Any, Any> =
         LoggingProducerListener<Any, Any>().apply { setIncludeContents(false) }
+
+    /** Without it, publishing to an unreachable broker blocks for the producer's default minute, not the publish timeout. */
+    @Bean
+    fun messagingProducerFactoryCustomizer(properties: MessagingProperties) =
+        DefaultKafkaProducerFactoryCustomizer { factory ->
+            factory.updateConfigs(mapOf(ProducerConfig.MAX_BLOCK_MS_CONFIG to properties.publishTimeout.toMillis()))
+        }
 
     @Bean
     @ConditionalOnMissingBean(MessagePublisher::class)

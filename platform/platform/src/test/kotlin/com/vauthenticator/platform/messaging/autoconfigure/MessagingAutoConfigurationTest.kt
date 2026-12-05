@@ -36,6 +36,33 @@ class MessagingAutoConfigurationTest {
     }
 
     @Test
+    fun `a server receiving messages without Kafka stops the startup`() {
+        ApplicationContextRunner()
+            .withConfiguration(
+                AutoConfigurations.of(
+                    MessagingAutoConfiguration::class.java,
+                    MessagingRequirementsAutoConfiguration::class.java
+                )
+            )
+            .withClassLoader(FilteredClassLoader(KafkaTemplate::class.java))
+            .withBean(MessageSubscription::class.java, { MessageSubscription("a-channel", MessageHandler { }) })
+            .run { context ->
+                assertThat(context).hasFailed()
+                assertThat(context.startupFailure)
+                    .isInstanceOf(MessagingConfigurationException::class.java)
+                    .hasMessageContaining("add spring-boot-starter-kafka")
+            }
+    }
+
+    @Test
+    fun `a server without Kafka and without subscriptions starts`() {
+        ApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(MessagingRequirementsAutoConfiguration::class.java))
+            .withClassLoader(FilteredClassLoader(KafkaTemplate::class.java))
+            .run { context -> assertThat(context).hasNotFailed() }
+    }
+
+    @Test
     fun `a server with Kafka publishes through Kafka`() {
         contextRunner.run { context ->
             assertThat(context).hasNotFailed()

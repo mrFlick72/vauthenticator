@@ -3,6 +3,7 @@ package com.vauthenticator.platform.messaging.adapter
 import com.vauthenticator.platform.messaging.autoconfigure.MessagingAutoConfiguration
 import com.vauthenticator.platform.messaging.domain.MessageHandler
 import com.vauthenticator.platform.messaging.domain.MessagePublisher
+import com.vauthenticator.platform.messaging.domain.MessagePublishingException
 import com.vauthenticator.platform.messaging.domain.MessageSubscription
 import com.vauthenticator.platform.messaging.domain.PermanentFailure
 import com.vauthenticator.platform.messaging.domain.ReceivedMessage
@@ -10,6 +11,7 @@ import org.apache.kafka.clients.consumer.ConsumerConfig
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.common.serialization.StringDeserializer
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -129,6 +131,23 @@ class KafkaMessagingTest {
             }
         assertThat(output).contains(channel) // the capture sees this run's logs
         assertThat(output).doesNotContain(SECRET)
+    }
+
+    @Test
+    fun `publishing to an unreachable broker fails within the publish timeout`() {
+        ApplicationContextRunner()
+            .withConfiguration(
+                AutoConfigurations.of(MessagingAutoConfiguration::class.java, KafkaAutoConfiguration::class.java)
+            )
+            .withPropertyValues("spring.kafka.bootstrap-servers=127.0.0.1:1", "messaging.publish-timeout=1s")
+            .run { context ->
+                val publisher = context.getBean(MessagePublisher::class.java)
+                val start = System.nanoTime()
+
+                assertThatThrownBy { publisher.publish(newChannel(), "a-key", SECRET) }
+                    .isInstanceOf(MessagePublishingException::class.java)
+                assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(5))
+            }
     }
 
     @Test

@@ -31,13 +31,15 @@ vocabulary is in `CONTEXT.md`.
     them as beans (auth-server `EventsConfig`). A payload that must never be written, such as a password, implements `SensitivePayload`
   - `messaging`: sending messages between servers over a Channel (`domain`: `MessagePublisher`, `MessageSubscription`,
     `MessageHandler`, `ReceivedMessage`, `PermanentFailure`; `adapter`: `KafkaMessagePublisher`, `KafkaMessageSubscriptions`;
-    `autoconfigure`: `MessagingAutoConfiguration`, `MessagingProperties`). Kafka is the only adapter, on top of Spring Boot's
+    `autoconfigure`: `MessagingAutoConfiguration`, `MessagingRequirementsAutoConfiguration`, `MessagingProperties`). Kafka is the only adapter, on top of Spring Boot's
     Kafka auto-configuration: `spring-kafka` is `optional`, and a server that sends or receives messages brings
-    `spring-boot-starter-kafka`; without it the auto-configuration is off. Connection, TLS and SASL stay under Boot's
+    `spring-boot-starter-kafka`; without it the auto-configuration is off, and a server that declares a `MessageSubscription`
+    anyway fails at startup (`MessagingRequirementsAutoConfiguration`) instead of silently receiving nothing. Connection, TLS and SASL stay under Boot's
     `spring.kafka.*`; the platform adds `messaging.publish-timeout` and `messaging.retry.*`. A Channel is a Kafka topic of the
     same name; it belongs to the server that consumes it, which also owns the payload's shape (a string, usually JSON the
     server serializes itself): the platform knows no channel and no message type. `publish` waits for the broker to accept
-    the message and throws `MessagePublishingException` otherwise. A server receives a Channel by declaring a
+    the message and throws `MessagePublishingException` otherwise, within `messaging.publish-timeout`: the platform sets the
+    producer's `max.block.ms` to it, so an unreachable broker fails a publish in seconds, not the producer's default minute. A server receives a Channel by declaring a
     `MessageSubscription` bean, and then needs `spring.kafka.consumer.group-id`. A failed message is retried in place with
     exponential backoff, then set aside on the `<channel>-dead-letter` topic; a `PermanentFailure` goes there at once, so
     it never holds up the messages behind it. Payloads may carry secrets and are never logged: `ReceivedMessage` masks its
@@ -63,6 +65,10 @@ vocabulary is in `CONTEXT.md`.
 - Infrastructure clients come from the server: Document storage uses the server's `S3Client` bean. Integration SDKs are
   `optional` dependencies, loaded only by the code path that needs them, so a server that does not use them does not
   carry them.
+- Keep the `messaging.*` keys (`publish-timeout`, `retry.max-retries`, `retry.initial-interval`, `retry.multiplier`,
+  `retry.max-interval`) and the `<channel>-dead-letter` topic name stable: the Helm chart renders the keys and creates the
+  topics (a secured broker does not create them on first use), and a consuming server needs write access to its Channel's
+  dead-letter topic. Renaming one is a breaking change with an upgrade note.
 - Keep the `document.*` keys stable: `engine` (`s3` or `file-system`), `bucket-name`, `fs-base-path`. They are rendered
   by the Helm chart; renaming one is a breaking configuration change with an upgrade note.
 
