@@ -100,30 +100,7 @@ _Avoid_: token (a separate OAuth2 concept), link (the ticket is what the link ca
 
 ### Communication
 
-**Communication Request**:
-The authorization server asking for one email or SMS of a given **Email Type** or **SMS Type** to be sent to one destination (an email address or a phone number). It carries everything needed to render and deliver it — the destination, the locale and the values of its **Placeholders** — so the sender needs no account data of its own. Rendering and delivery happen elsewhere and later: making the request does not mean the message was delivered, and the authorization server never learns whether it was. A request that carries something with a lifetime — a code, or a link carrying a **Ticket** — is valid only as long as what it carries; past that deadline it is never delivered, so a late code or a dead link never reaches the account holder. The account holder's remedy for a message that never arrives is to ask for it again.
-_Avoid_: message (the transport's unit), notification
-
-**Email Type**:
-The purpose an email is sent for — welcome, email verification, password reset, or the MFA challenge; each type has exactly one **Email Template**.
-
-**Email Template**:
-The admin-editable document an email of a given **Email Type** is rendered from. It is stored and edited as exact text: what an admin saves is what is rendered, character for character.
-_Avoid_: email body, mail content
-
-**Placeholder**:
-A marked spot in an **Email Template** or **SMS Template** that is filled with per-message values (the account holder's name, a code, a link) when the message is rendered. Placeholder syntax belongs to the rendering engine, which may change; outside rendering, a placeholder is just part of the template's text.
-
-**SMS Type**:
-The purpose an SMS is sent for; each type has exactly one **SMS Template**. Today the only type is the MFA challenge; more purposes may be added later.
-
-**SMS Template**:
-The admin-editable text an SMS of a given **SMS Type** is rendered from. It mirrors the **Email Template** of an **Email Type**: an SMS whose template has not been set up cannot be sent.
-_Avoid_: SMS message (for the template)
-
-**Default Template**:
-The **Email Template** or **SMS Template** text that ships with the communication server for each **Email Type** and **SMS Type**. It is only a starting point: a tenant gets it once, through the **Tenant Setup**, and admins change it from there.
-_Avoid_: fallback template, built-in template
+Emails and SMS belong to the communication server, which owns the channel the authorization server sends them on: **Communication Request**, **Email Type**, **Email Template**, **SMS Type**, **SMS Template**, **Placeholder** and **Default Template** are defined in `communication-server/CONTEXT.md`. The authorization server only asks for a message to be sent, and never learns whether it was.
 
 ### Pages
 
@@ -138,7 +115,7 @@ _Avoid_: built-in page, fallback page
 ### Tenant
 
 **Tenant Setup**:
-The one-time bootstrap that makes a new tenant usable. Every server a tenant uses has its own setup and bootstraps only what it owns: the authorization server's provides the first administrators, the signing keys and the **Default Page** of every **Page**; the communication server's provides the **Default Template** of every **Email Type** and **SMS Type**. A tenant is set up once each server's setup has run. It is meant for a new tenant only: run again, it puts the defaults back, replacing an admin's edits. A tenant that existed before a template was added gets that template from an admin saving it, not from running the setup again.
+The one-time bootstrap that makes a new tenant usable. Every server a tenant uses has its own setup and bootstraps only what it owns: the authorization server's provides the first administrators, the signing keys and the **Default Page** of every **Page**; the communication server's provides the **Default Template** of every **Email Type** and **SMS Type**. A tenant is set up once each server's setup has run; the communication server's runs first, since the first accounts are sent welcome emails. It is meant for a new tenant only: run again, it puts the defaults back, replacing an admin's edits. A tenant that existed before a template was added gets that template from an admin saving it, not from running the setup again.
 _Avoid_: tenant init, provisioning
 
 ### Roles

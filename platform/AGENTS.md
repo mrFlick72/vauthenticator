@@ -13,7 +13,7 @@ vocabulary is in `CONTEXT.md`.
   uses (`dependencyManagement`: the AWS SDK BOM, MockK, ArchUnit, `vauthenticator-platform`). It never decides what a server contains:
   web, security, Thymeleaf, Node and `spring-boot-maven-plugin` stay in the server's own POM.
 - `vauthenticator-platform`: the shared mechanisms, one package per feature under `com.vauthenticator.platform`:
-  - `document`: Document storage (`domain`: `Document`, `DocumentRepository`; `adapter`: `S3DocumentRepository`,
+  - `document`: Document storage (`domain`: `Document`, `DocumentRepository`, `DocumentNotFoundException` (both engines report a missing Document with it); `adapter`: `S3DocumentRepository`,
     `FileSystemDocumentRepository`; `autoconfigure`: `DocumentAutoConfiguration`, `DocumentProperties`)
   - `cache`: `CacheOperation` and its Redis implementation `RedisCacheOperation` (one hash per key, a TTL per region,
     `evictAll` by region prefix), `CacheContentConverter`. Spring Data Redis is `optional`: the server brings it and its

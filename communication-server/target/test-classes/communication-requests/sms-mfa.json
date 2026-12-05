@@ -1,0 +1,12 @@
+{
+  "id": "5d0f7a44-2f1b-4c8e-8a0e-1b9d3c7e2a61",
+  "kind": "SMS",
+  "type": "MFA",
+  "destination": "+39 333 1234567",
+  "placeholders": {
+    "firstName": "Jane",
+    "lastName": "Doe",
+    "mfaCode": "123456"
+  },
+  "validUntil": "2026-12-05T10:15:30Z"
+}
