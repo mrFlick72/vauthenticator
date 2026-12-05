@@ -1,1 +1,3 @@
 com.vauthenticator.platform.document.autoconfigure.DocumentAutoConfiguration
+com.vauthenticator.platform.messaging.autoconfigure.MessagingAutoConfiguration
+com.vauthenticator.platform.messaging.autoconfigure.MessagingRequirementsAutoConfiguration

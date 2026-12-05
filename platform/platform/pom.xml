@@ -51,6 +51,23 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- messaging: a server sending or receiving messages brings spring-boot-starter-kafka (connection, TLS and SASL from spring.kafka.*) -->
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-kafka</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Document storage, only for document.engine=s3: a server using S3 brings the SDK and an S3Client bean itself -->
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
