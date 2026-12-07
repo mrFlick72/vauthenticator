@@ -1,0 +1,5 @@
+The communication server is installed. On a new tenant, run its Tenant Setup before the authorization server's
+(the first accounts are sent welcome emails, which need the templates):
+
+  kubectl -n {{ .Release.Namespace }} port-forward deploy/{{ include "communication-server.name" . }} 8081:8081
+  curl -X POST http://localhost:8081/actuator/tenant-setup

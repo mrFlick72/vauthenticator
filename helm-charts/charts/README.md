@@ -79,6 +79,66 @@ PostgreSQL database (roles, groups, group-to-role mappings, etc.). It is rendere
 into a `vauthenticator-postgres-initdb` ConfigMap and consumed by the PostgreSQL
 subchart's `primary.initdb.scriptsConfigMap` on first startup.
 
+## Kafka
+
+The authorization server sends every email and SMS as a Communication Request on Kafka; the communication server,
+installed by the `communication-server` chart, receives them (root `docs/adr/0002`). By default this chart runs a
+single-node Kafka in the namespace, on the official `apache/kafka` image, secured by default:
+
+- clients reach only the `CLIENT` listener (port 9092), over TLS with a CA and certificate the chart generates, and
+  authenticate with SASL PLAIN; the broker's own controller and inter-broker listeners bind to localhost only
+- one user per server (`authserver`, `communicationserver`) plus `admin`, with generated passwords in the Secret
+  `vauthenticator-kafka-users`, one `<username>-password` key each
+- ACLs: `authserver` writes `communication-requests`; `communicationserver` reads it in the
+  `vauthenticator-communication` group and writes `communication-requests-dead-letter`; nothing else is allowed,
+  and topics are never created on first use
+- a post-install/post-upgrade Job creates both topics (short retention: they carry codes and links) and the ACLs
+
+```yaml
+in-namespace:
+  kafka:
+    enabled: true
+kafka:
+  bootstrapServers: ""          # empty: the in-namespace Kafka
+  requestChannel: communication-requests
+  communicationServerGroup: vauthenticator-communication
+  users:
+    secretName: ""              # empty: vauthenticator-kafka-users
+    authServer:
+      username: authserver
+    communicationServer:
+      username: communicationserver
+  tls:
+    caSecretName: ""            # empty: vauthenticator-kafka-tls
+  inNamespace:
+    image:
+      repository: apache/kafka
+      tag: "4.0.0"
+    heapOpts: "-Xmx512m -Xms512m"
+    persistence:
+      size: 8Gi
+    tls:
+      validityDays: 3650
+    topics:
+      partitions: 3
+      requestRetentionMs: 3600000     # 1h
+      deadLetterRetentionMs: 86400000 # 24h
+```
+
+**Install order:** install this chart first, then the `communication-server` chart in the same namespace: it reads
+`vauthenticator-kafka-users` (its password) and `vauthenticator-kafka-tls` (`ca.crt`) and connects to
+`vauthenticator-kafka:9092`. On a new tenant, run the communication server's Tenant Setup before this chart's.
+
+**Generated values survive upgrades:** the passwords, the CA and certificate and the Kafka cluster id are generated
+once and read back with `lookup` on every upgrade. `lookup` sees no cluster under `helm template` or a GitOps
+renderer such as Argo CD, which would then generate new ones on every render: there, create the Secrets
+`vauthenticator-kafka-users`, `vauthenticator-kafka-tls` (`ca.crt`, `tls.crt`, `tls.key`) and
+`vauthenticator-kafka-cluster` (`cluster-id`) yourself, or use an external Kafka.
+
+**External Kafka:** set `in-namespace.kafka.enabled: false`, `kafka.bootstrapServers`, and point
+`kafka.users.secretName` and `kafka.tls.caSecretName` at Secrets with the same keys. The broker must offer SASL PLAIN
+over TLS on that address and grant the same ACLs; create the two topics yourself.
+
 ## AWS
 
 ```yaml
@@ -289,8 +349,6 @@ application:
       endpointOverride:
     kms:
       endpointOverride:
-    sns:
-      endpointOverride:
     lambda:
       endpointOverride:
 ```
@@ -338,27 +396,6 @@ application:
 | Key | Description | Default |
 | --- | --- | --- |
 | `application.password.lifeCycle.cron` | Spring cron expression (six fields, seconds first) for the password lifecycle job. | `"0 0 * * * *"` |
-
-### Email
-
-```yaml
-application:
-  emailProvider:
-    enabled: false
-    host: localhost
-    port: 587
-    username: ""
-    password: ""
-    properties: {}
-  email:
-    from: ""
-    welcomeEMailSubject: ""
-    verificationEMailSubject: ""
-    resetPasswordEMailSubject: ""
-    mfaEMailSubject: ""
-```
-
-`emailProvider` controls Spring mail configuration. The `email` block provides default sender and subject values used by communication flows when email is enabled.
 
 ### Roles and Caches
 
@@ -439,9 +476,6 @@ application:
     bucketName: test
     fsBasePath: dist
     documentType:
-      email:
-        cacheName:
-        cacheTtl: 1m
       staticAsset:
         cacheName:
         cacheTtl: 1m
@@ -459,7 +493,7 @@ application:
     enableLoggerConsumer: false
 ```
 
-With `documentRepository.engine: file-system`, the chart mounts a volume at `documentRepository.fsBasePath`, which must then be an absolute path (the chart fails to render otherwise). The container runs as a non-root user that cannot create directories outside a mounted volume, and `POST /actuator/tenant-setup` writes the Default Templates and Default Pages there.
+With `documentRepository.engine: file-system`, the chart mounts a volume at `documentRepository.fsBasePath`, which must then be an absolute path (the chart fails to render otherwise). The container runs as a non-root user that cannot create directories outside a mounted volume, and `POST /actuator/tenant-setup` writes the Default Pages there. The email and SMS templates are the communication server's, in its own storage (`communication-server/README.md`).
 
 | Key | Description | Default |
 | --- | --- | --- |

@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "communication-server.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "communication-server.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "communication-server.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.pod.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- with .Values.labels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- include "communication-server.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.aws.eks.serviceAccount.enabled }}
+      serviceAccountName: {{ include "communication-server.name" . }}
+      {{- end }}
+      volumes:
+        - name: application-config
+          configMap:
+            name: {{ include "communication-server.name" . }}-config
+        - name: kafka-ca
+          secret:
+            secretName: {{ .Values.kafka.caSecret.name }}
+            items:
+              - key: {{ .Values.kafka.caSecret.key }}
+                path: ca.crt
+        {{- if eq .Values.application.documentRepository.engine "file-system" }}
+        {{- if not (hasPrefix "/" .Values.application.documentRepository.fsBasePath) }}
+        {{- fail "application.documentRepository.fsBasePath must be an absolute path when the engine is file-system" }}
+        {{- end }}
+        - name: document-store
+          {{- with .Values.application.documentRepository.fileSystem.existingClaim }}
+          persistentVolumeClaim:
+            claimName: {{ . }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- end }}
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          volumeMounts:
+            - name: application-config
+              subPath: application.yml
+              mountPath: /usr/local/vauthenticator-communication/config/application.yml
+            - name: kafka-ca
+              mountPath: /usr/local/vauthenticator-communication/kafka-ca
+              readOnly: true
+            {{- if eq .Values.application.documentRepository.engine "file-system" }}
+            - name: document-store
+              mountPath: {{ .Values.application.documentRepository.fsBasePath }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.application.server.port }}
+            - name: management
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: {{ .Values.pod.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.pod.probes.liveness.periodSeconds }}
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: {{ .Values.pod.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.pod.probes.readiness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          env:
+            {{- if .Values.aws.iamUser.enabled }}
+            - name: AWS_ACCESS_KEY_ID
+              value: {{ .Values.aws.iamUser.accessKey }}
+            - name: AWS_SECRET_ACCESS_KEY
+              value: {{ .Values.aws.iamUser.secretKey }}
+            {{- end }}
+            - name: AWS_REGION
+              value: {{ .Values.aws.region }}
+            - name: KAFKA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.kafka.passwordSecret.name }}
+                  key: {{ .Values.kafka.passwordSecret.key }}

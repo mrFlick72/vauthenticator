@@ -10,8 +10,6 @@ data:
         endpointOverride: {{ .Values.application.aws.s3.endpointOverride }}
       kms:
         endpointOverride: {{ .Values.application.aws.kms.endpointOverride }}
-      sns:
-        endpointOverride: {{ .Values.application.aws.sns.endpointOverride }}
       lambda:
         endpointOverride: {{ .Values.application.aws.lambda.endpointOverride }}
 
@@ -53,22 +51,14 @@ data:
       fs-base-path: {{ .Values.application.documentRepository.fsBasePath }}
       bucket-name: {{ .Values.application.documentRepository.bucketName }}
       document-type:
-        mail:
-          cache:
-            name: {{ .Values.application.documentRepository.documentType.email.cacheName }}
-            ttl: {{ .Values.application.documentRepository.documentType.email.cacheTtl }}
         static-asset:
           cache:
             name: {{ .Values.application.documentRepository.documentType.staticAsset.cacheName }}
             ttl: {{ .Values.application.documentRepository.documentType.staticAsset.cacheTtl }}
 
-    no-reply:
-      email:
-        from: {{ .Values.application.email.from }}
-        welcomeEMailSubject: {{ .Values.application.email.welcomeEMailSubject }}
-        verificationEMailSubject: {{ .Values.application.email.verificationEMailSubject }}
-        resetPasswordEMailSubject: {{ .Values.application.email.resetPasswordEMailSubject }}
-        mfaEMailSubject: {{ .Values.application.email.mfaEMailSubject }}
+    # emails and SMS are Communication Requests to the communication server (docs/adr/0002)
+    communication:
+      request-channel: {{ .Values.kafka.requestChannel }}
 
     event:
       consumer:
@@ -100,13 +90,15 @@ data:
 
       main:
         lazy-initialization: false
-      mail:
-        host: {{ .Values.application.emailProvider.host }}
-        port: {{ .Values.application.emailProvider.port }}
-        username: {{ .Values.application.emailProvider.username }}
-        password: {{ .Values.application.emailProvider.password }}
+      kafka:
+        bootstrap-servers: {{ include "vauthenticator.kafka.bootstrapServers" . }}
         properties:
-        {{- toYaml .Values.application.emailProvider.properties | nindent 10 }}
+          security.protocol: SASL_SSL
+          sasl.mechanism: PLAIN
+          sasl.jaas.config: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="{{ .Values.kafka.users.authServer.username }}" password="${KAFKA_PASSWORD}";'
+        ssl:
+          trust-store-type: PEM
+          trust-store-location: file:/usr/local/onlyone-portal/kafka-ca/ca.crt
 
       security:
         oauth2:

@@ -62,6 +62,7 @@ jobs:
           }
           set_chart_version helm-charts/charts/vauthenticator/Chart.yaml
           set_chart_version helm-charts/charts/management-ui/Chart.yaml
+          set_chart_version helm-charts/charts/communication-server/Chart.yaml
 
           if git diff --quiet; then
             echo "No version changes to commit (already at $RELEASE_VERSION)."
