@@ -293,3 +293,23 @@ application:
       enabled: false
       functionName: vauthenticator-token-enhancer
       functionResultCacheTtl: 10s
+
+  # what POST /actuator/tenant-setup creates: the first Administrator and the management UI client app.
+  # An empty value is not rendered: the server's default (in comments) applies.
+  tenantSetup:
+    adminAccount:
+      email: ""              # admin@email.com; also the username
+      firstName: ""          # Admin
+      lastName: ""           # empty
+      birthDate: ""          # not set; yyyy-MM-dd
+      phone: ""              # not set; e.g. "+39 333 1234567"
+      locale: ""             # not set; a language tag, e.g. it-IT
+      # the Secret, created by you before installing, holding the password; empty name: secret!
+      passwordSecret:
+        name: ""
+        key: password
+    managementUi:
+      redirectUri: ""            # http://local.management.vauthenticator.com:8085/callback
+      allowedOrigin: ""          # http://local.management.vauthenticator.com:8085
+      postLogoutRedirectUri: ""  # http://local.management.vauthenticator.com:8085/secure/admin/index
+      logoutUri: ""              # http://local.management.vauthenticator.com:8085/logout

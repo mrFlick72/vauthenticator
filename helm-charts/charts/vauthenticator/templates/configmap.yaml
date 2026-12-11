@@ -80,6 +80,36 @@ data:
         reset-password: {{ .Values.application.ticket.ttl.resetPassword }}
         email-verification: {{ .Values.application.ticket.ttl.emailVerification }}
 
+    {{- /* only the values set: the server's defaults apply to the others; the password comes from a Secret (deployment.yaml) */}}
+    {{- $tenantSetUp := .Values.application.tenantSetup }}
+    {{- $adminAccount := dict }}
+    {{- range $key, $value := dict "email" $tenantSetUp.adminAccount.email "first-name" $tenantSetUp.adminAccount.firstName "last-name" $tenantSetUp.adminAccount.lastName "birth-date" $tenantSetUp.adminAccount.birthDate "phone" $tenantSetUp.adminAccount.phone "locale" $tenantSetUp.adminAccount.locale }}
+    {{- if $value }}{{- $_ := set $adminAccount $key $value }}{{- end }}
+    {{- end }}
+    {{- if $tenantSetUp.adminAccount.passwordSecret.name }}
+    {{- $_ := set $adminAccount "password" "${TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD}" }}
+    {{- end }}
+    {{- $managementUi := dict }}
+    {{- range $key, $value := dict "redirect-uri" $tenantSetUp.managementUi.redirectUri "allowed-origin" $tenantSetUp.managementUi.allowedOrigin "post-logout-redirect-uri" $tenantSetUp.managementUi.postLogoutRedirectUri "logout-uri" $tenantSetUp.managementUi.logoutUri }}
+    {{- if $value }}{{- $_ := set $managementUi $key $value }}{{- end }}
+    {{- end }}
+    {{- if or $adminAccount $managementUi }}
+
+    tenant-setup:
+      {{- if $adminAccount }}
+      admin-account:
+        {{- range $key, $value := $adminAccount }}
+        {{ $key }}: {{ $value | quote }}
+        {{- end }}
+      {{- end }}
+      {{- if $managementUi }}
+      management-ui:
+        {{- range $key, $value := $managementUi }}
+        {{ $key }}: {{ $value | quote }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+
     spring:
       profiles:
         active: {{ .Values.application.profiles }}
