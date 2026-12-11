@@ -46,14 +46,23 @@ class TenantInitConfig {
         eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>
     ) = AccountSetUpJob(
         roleRepository,
-        SignUpUse(passwordPolicy, accountRepository, AccountAdministration(TenantSetUpAdministration), passwordEncoder, eventsDispatcher)
+        SignUpUse(passwordPolicy, accountRepository, AccountAdministration(TenantSetUpAdministration), passwordEncoder, eventsDispatcher),
+        AdminAccount("admin@email.com", "secret!", "Admin", "", null, null, null)
     )
 
     @Bean
     fun clientApplicationSetUpJob(
         clientApplicationRepository: ClientApplicationRepository,
         passwordEncoder: VAuthenticatorPasswordEncoder
-    ) = ClientApplicationSetUpJob(clientApplicationRepository, passwordEncoder)
+    ) = ClientApplicationSetUpJob(
+        clientApplicationRepository, passwordEncoder,
+        ManagementUiUris(
+            "http://local.management.vauthenticator.com:8085/callback",
+            "http://local.management.vauthenticator.com:8085",
+            "http://local.management.vauthenticator.com:8085/secure/admin/index",
+            "http://local.management.vauthenticator.com:8085/logout"
+        )
+    )
 
     @Bean
     fun keySetUpJob(
