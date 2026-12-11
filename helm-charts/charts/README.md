@@ -429,7 +429,7 @@ application:
 | `application.tenantSetup.adminAccount.phone` | Phone, quoted, e.g. `"+39 333 1234567"`; an unquoted number fails the render. | not set |
 | `application.tenantSetup.adminAccount.locale` | A language tag, e.g. `it-IT`. | not set |
 | `application.tenantSetup.adminAccount.passwordSecret.name` | The Secret holding the password, created before installing; the Deployment passes it as `TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD`, which the ConfigMap sets as `tenant-setup.admin-account.password`. Takes over `password`. | `secret!` |
-| `application.tenantSetup.adminAccount.password` | The password in plain text, quoted, used when no Secret is named; it is written into the ConfigMap, so prefer the Secret outside test installs. | `secret!` |
+| `application.tenantSetup.adminAccount.password` | The password, quoted, used when no Secret is named: the chart keeps it in its own Secret `<chart name>-tenant-setup-admin` (`vauthenticator-tenant-setup-admin`), never in the ConfigMap. It is still stored in the Helm release, like every value. | `secret!` |
 | `application.tenantSetup.adminAccount.passwordSecret.key` | The key of the password in that Secret; empty means `password`. | `password` |
 | `application.tenantSetup.managementUi.redirectUri` | The management UI's OAuth2 callback. | `http://local.management.vauthenticator.com:8085/callback` |
 | `application.tenantSetup.managementUi.allowedOrigin` | The management UI's origin, for CORS. | `http://local.management.vauthenticator.com:8085` |

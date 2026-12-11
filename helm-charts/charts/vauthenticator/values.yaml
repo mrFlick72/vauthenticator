@@ -305,7 +305,7 @@ application:
       phone: ""              # not set; quoted, e.g. "+39 333 1234567"
       locale: ""             # not set; a language tag, e.g. it-IT
       # the password: from passwordSecret when its name is set (a Secret created by you before installing), else
-      # from password, written in plain text into the ConfigMap; both empty: secret!
+      # from password, quoted, which the chart keeps in its own Secret <name>-tenant-setup-admin; both empty: secret!
       password: ""
       passwordSecret:
         name: ""

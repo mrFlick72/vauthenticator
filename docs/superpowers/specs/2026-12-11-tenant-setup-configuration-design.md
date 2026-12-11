@@ -60,8 +60,9 @@ other host cannot log in.
 - The ConfigMap's `application.yml` renders the non-empty ones under `tenant-setup:`; the Deployment sets
   `TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD` from `secretKeyRef` when `passwordSecret.name` is set, and the ConfigMap then
   renders `tenant-setup.admin-account.password: ${TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD}` (as `KAFKA_PASSWORD` is wired).
-- `adminAccount.password`: a plain-text fallback, quoted, used only when no Secret is named (added on request for test
-  installs); it lands in the ConfigMap. Its default stays empty (helm-charts AGENTS.md: no secrets in default values).
+- `adminAccount.password`: a fallback, quoted, used only when no Secret is named (added on request for test installs).
+  The chart keeps it in its own Secret `<chart name>-tenant-setup-admin`, read through the same env var: the ConfigMap
+  never holds a password. Its default stays empty (helm-charts AGENTS.md: no secrets in default values).
 
 ## Docs
 

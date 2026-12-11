@@ -107,13 +107,11 @@ spec:
                 secretKeyRef:
                   name: {{ include "vauthenticator.kafka.usersSecretName" . }}
                   key: {{ .Values.kafka.users.authServer.username }}-password
-            {{- with .Values.application.tenantSetup.adminAccount.passwordSecret }}
-            {{- if .name }}
+            {{- with include "vauthenticator.tenantSetup.adminPasswordSecretName" . }}
             # the first Administrator's password, read by the ConfigMap's tenant-setup.admin-account.password
             - name: TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ .name }}
-                  key: {{ .key | default "password" }}
-            {{- end }}
+                  name: {{ . }}
+                  key: {{ include "vauthenticator.tenantSetup.adminPasswordSecretKey" $ }}
             {{- end }}
