@@ -30,6 +30,12 @@ spec:
       {{- if .Values.aws.eks.serviceAccount.enabled }}
       serviceAccountName: {{ include "communication-server.name" . }}
       {{- end }}
+      {{- with .Values.pod.dnsConfig }}
+      dnsConfig:
+        options:
+          - name: ndots
+            value: {{ .ndots | quote }}
+      {{- end }}
       volumes:
         - name: application-config
           configMap:

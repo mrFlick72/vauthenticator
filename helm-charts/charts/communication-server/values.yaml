@@ -50,6 +50,8 @@ pod:
       initialDelaySeconds: 20
       periodSeconds: 30
   podAnnotations: { }
+  # e.g. ndots: "1", so that external names (SES, S3) are not first tried against the search domains
+  dnsConfig: { }
 
 labels: { }
 
