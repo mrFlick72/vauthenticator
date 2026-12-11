@@ -397,6 +397,62 @@ application:
 | --- | --- | --- |
 | `application.password.lifeCycle.cron` | Spring cron expression (six fields, seconds first) for the password lifecycle job. | `"0 0 * * * *"` |
 
+### Tenant Setup
+
+`POST /actuator/tenant-setup` (management port 8081, not exposed by the Service) creates the first Administrator and
+the management UI client app (`vauthenticator-management-ui`). Set them here to fit the installation; an empty value
+is not rendered and the server's local default applies (`auth-server/docs/management.md`).
+
+```yaml
+application:
+  tenantSetup:
+    adminAccount:
+      email: ops@acme.io
+      firstName: Ops
+      lastName: Team
+      passwordSecret:
+        name: vauthenticator-admin
+        key: password
+    managementUi:
+      redirectUri: https://management.acme.io/callback
+      allowedOrigin: https://management.acme.io
+      postLogoutRedirectUri: https://management.acme.io/secure/admin/index
+      logoutUri: https://management.acme.io/logout
+```
+
+| Key | Description | Default (empty) |
+| --- | --- | --- |
+| `application.tenantSetup.adminAccount.email` | The first Administrator's email, also its username. | `admin@email.com` |
+| `application.tenantSetup.adminAccount.firstName` | First name. | `Admin` |
+| `application.tenantSetup.adminAccount.lastName` | Last name. | empty |
+| `application.tenantSetup.adminAccount.birthDate` | Birth date, `yyyy-MM-dd`. | not set |
+| `application.tenantSetup.adminAccount.phone` | Phone, quoted, e.g. `"+39 333 1234567"`; an unquoted number fails the render. | not set |
+| `application.tenantSetup.adminAccount.locale` | A language tag, e.g. `it-IT`. | not set |
+| `application.tenantSetup.adminAccount.passwordSecret.name` | The Secret holding the password, created before installing; the Deployment passes it as `TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD`, which the ConfigMap sets as `tenant-setup.admin-account.password`. Takes over `password`. | `secret!` |
+| `application.tenantSetup.adminAccount.password` | The password, quoted, used when no Secret is named: the chart keeps it in its own Secret `<chart name>-tenant-setup-admin` (`vauthenticator-tenant-setup-admin`), never in the ConfigMap. It is still stored in the Helm release, like every value. | `secret!` |
+| `application.tenantSetup.adminAccount.passwordSecret.key` | The key of the password in that Secret; empty means `password`. | `password` |
+| `application.tenantSetup.managementUi.redirectUri` | The management UI's OAuth2 callback. | `http://local.management.vauthenticator.com:8085/callback` |
+| `application.tenantSetup.managementUi.allowedOrigin` | The management UI's origin, for CORS. | `http://local.management.vauthenticator.com:8085` |
+| `application.tenantSetup.managementUi.postLogoutRedirectUri` | Where the management UI lands after logout. | `http://local.management.vauthenticator.com:8085/secure/admin/index` |
+| `application.tenantSetup.managementUi.logoutUri` | The management UI's logout URI. | `http://local.management.vauthenticator.com:8085/logout` |
+
+Each value falls back on its own default: an email with neither a password Secret nor a `password` creates that
+account with `secret!`, and the install notes warn about it.
+When you name a Secret, create it before installing, or the pod does not start:
+
+```shell
+kubectl -n <namespace> create secret generic vauthenticator-admin --from-literal=password='<password>'
+```
+
+The password policy applies to it, as on signup. Do not use `${` in it: Spring resolves `${...}` in the value as a
+placeholder, so the account would get a different password. A birth date, phone or locale that does not parse stops the server at
+startup, naming the property. Then, on a new tenant, after the communication server's Tenant Setup:
+
+```shell
+kubectl -n <namespace> port-forward deploy/vauthenticator 8081:8081
+curl -X POST http://localhost:8081/actuator/tenant-setup
+```
+
 ### Roles and Caches
 
 ```yaml

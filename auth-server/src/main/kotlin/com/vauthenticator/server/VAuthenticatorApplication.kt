@@ -1,6 +1,7 @@
 package com.vauthenticator.server
 
 import com.vauthenticator.platform.events.EventConsumerConfig
+import com.vauthenticator.server.management.init.TenantSetUpProperties
 import com.vauthenticator.server.mfa.OtpConfigurationProperties
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.context.properties.EnableConfigurationProperties
@@ -11,6 +12,7 @@ import org.springframework.scheduling.annotation.EnableScheduling
 @SpringBootApplication
 @EnableConfigurationProperties(
     OtpConfigurationProperties::class,
+    TenantSetUpProperties::class,
     EventConsumerConfig::class
 )
 class VAuthenticatorApplication
