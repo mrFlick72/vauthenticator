@@ -442,7 +442,8 @@ Create the Secret before installing, or the pod does not start:
 kubectl -n <namespace> create secret generic vauthenticator-admin --from-literal=password='<password>'
 ```
 
-The password policy applies to it, as on signup. A birth date, phone or locale that does not parse stops the server at
+The password policy applies to it, as on signup. Do not use `${` in it: Spring resolves `${...}` in the value as a
+placeholder, so the account would get a different password. A birth date, phone or locale that does not parse stops the server at
 startup, naming the property. Then, on a new tenant, after the communication server's Tenant Setup:
 
 ```shell

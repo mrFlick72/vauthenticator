@@ -27,7 +27,7 @@ The first Administrator and the management UI client app (`vauthenticator-manage
 | Property | Default | Notes |
 |---|---|---|
 | `tenant-setup.admin-account.email` | `admin@email.com` | also the username |
-| `tenant-setup.admin-account.password` | `secret!` | the password policy applies, as on signup: a password it rejects fails the setup |
+| `tenant-setup.admin-account.password` | `secret!` | the password policy applies, as on signup: a password it rejects fails the setup. Do not use `${` in it: Spring resolves `${...}` as a placeholder |
 | `tenant-setup.admin-account.first-name` | `Admin` | |
 | `tenant-setup.admin-account.last-name` | empty | |
 | `tenant-setup.admin-account.birth-date` | not set | `yyyy-MM-dd` |
