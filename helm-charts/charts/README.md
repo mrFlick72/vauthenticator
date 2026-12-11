@@ -428,16 +428,17 @@ application:
 | `application.tenantSetup.adminAccount.birthDate` | Birth date, `yyyy-MM-dd`. | not set |
 | `application.tenantSetup.adminAccount.phone` | Phone, quoted, e.g. `"+39 333 1234567"`; an unquoted number fails the render. | not set |
 | `application.tenantSetup.adminAccount.locale` | A language tag, e.g. `it-IT`. | not set |
-| `application.tenantSetup.adminAccount.passwordSecret.name` | The Secret holding the password, created before installing; the Deployment passes it as `TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD`, which the ConfigMap sets as `tenant-setup.admin-account.password`. | `secret!` |
+| `application.tenantSetup.adminAccount.passwordSecret.name` | The Secret holding the password, created before installing; the Deployment passes it as `TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD`, which the ConfigMap sets as `tenant-setup.admin-account.password`. Takes over `password`. | `secret!` |
+| `application.tenantSetup.adminAccount.password` | The password in plain text, quoted, used when no Secret is named; it is written into the ConfigMap, so prefer the Secret outside test installs. | `secret!` |
 | `application.tenantSetup.adminAccount.passwordSecret.key` | The key of the password in that Secret; empty means `password`. | `password` |
 | `application.tenantSetup.managementUi.redirectUri` | The management UI's OAuth2 callback. | `http://local.management.vauthenticator.com:8085/callback` |
 | `application.tenantSetup.managementUi.allowedOrigin` | The management UI's origin, for CORS. | `http://local.management.vauthenticator.com:8085` |
 | `application.tenantSetup.managementUi.postLogoutRedirectUri` | Where the management UI lands after logout. | `http://local.management.vauthenticator.com:8085/secure/admin/index` |
 | `application.tenantSetup.managementUi.logoutUri` | The management UI's logout URI. | `http://local.management.vauthenticator.com:8085/logout` |
 
-Each value falls back on its own default: an email with no password Secret creates that account with `secret!`, and
-the install notes warn about it.
-Create the Secret before installing, or the pod does not start:
+Each value falls back on its own default: an email with neither a password Secret nor a `password` creates that
+account with `secret!`, and the install notes warn about it.
+When you name a Secret, create it before installing, or the pod does not start:
 
 ```shell
 kubectl -n <namespace> create secret generic vauthenticator-admin --from-literal=password='<password>'

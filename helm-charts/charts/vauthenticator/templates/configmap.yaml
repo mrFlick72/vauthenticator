@@ -92,8 +92,14 @@ data:
     {{- range $key, $value := dict "email" $tenantSetUp.adminAccount.email "first-name" $tenantSetUp.adminAccount.firstName "last-name" $tenantSetUp.adminAccount.lastName "birth-date" $tenantSetUp.adminAccount.birthDate "phone" $tenantSetUp.adminAccount.phone "locale" $tenantSetUp.adminAccount.locale }}
     {{- if $value }}{{- $_ := set $adminAccount $key $value }}{{- end }}
     {{- end }}
+    {{- /* the password: from the Secret when one is named, else the plain value, else the server default */}}
     {{- if $tenantSetUp.adminAccount.passwordSecret.name }}
     {{- $_ := set $adminAccount "password" "${TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD}" }}
+    {{- else if $tenantSetUp.adminAccount.password }}
+    {{- if not (kindIs "string" $tenantSetUp.adminAccount.password) }}
+    {{- fail "application.tenantSetup.adminAccount.password must be a quoted string: YAML reads an unquoted number as a number" }}
+    {{- end }}
+    {{- $_ := set $adminAccount "password" $tenantSetUp.adminAccount.password }}
     {{- end }}
     {{- $managementUi := dict }}
     {{- range $key, $value := dict "redirect-uri" $tenantSetUp.managementUi.redirectUri "allowed-origin" $tenantSetUp.managementUi.allowedOrigin "post-logout-redirect-uri" $tenantSetUp.managementUi.postLogoutRedirectUri "logout-uri" $tenantSetUp.managementUi.logoutUri }}
