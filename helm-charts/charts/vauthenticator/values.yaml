@@ -99,6 +99,11 @@ pod:
       initialDelaySeconds: 10
       periodSeconds: 30
   podAnnotations: { }
+  # Pod DNS ndots option (see README.md): kept low so external hostnames (AWS endpoints such as S3, SES, DynamoDB)
+  # resolve as absolute names instead of first being tried against inherited search domains, which misresolve on
+  # networks whose resolver answers unknown names under its search domain instead of returning NXDOMAIN
+  dnsConfig:
+    ndots: "1"
 
 
 
