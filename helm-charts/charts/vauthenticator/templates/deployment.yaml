@@ -114,6 +114,6 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: {{ .name }}
-                  key: {{ .key }}
+                  key: {{ .key | default "password" }}
             {{- end }}
             {{- end }}

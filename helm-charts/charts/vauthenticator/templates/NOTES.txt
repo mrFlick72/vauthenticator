@@ -3,3 +3,8 @@ it creates the first Administrator and the management UI client app from applica
 
   kubectl -n {{ .Release.Namespace }} port-forward deploy/{{ include "vauthenticator.name" . }} 8081:8081
   curl -X POST http://localhost:8081/actuator/tenant-setup
+{{- if not .Values.application.tenantSetup.adminAccount.passwordSecret.name }}
+
+WARNING: application.tenantSetup.adminAccount.passwordSecret.name is not set, so the first Administrator gets the
+well-known default password secret!. Set it to a Secret you created before running the Tenant Setup on a real tenant.
+{{- end }}

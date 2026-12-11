@@ -302,7 +302,7 @@ application:
       firstName: ""          # Admin
       lastName: ""           # empty
       birthDate: ""          # not set; yyyy-MM-dd
-      phone: ""              # not set; e.g. "+39 333 1234567"
+      phone: ""              # not set; quoted, e.g. "+39 333 1234567"
       locale: ""             # not set; a language tag, e.g. it-IT
       # the Secret, created by you before installing, holding the password; empty name: secret!
       passwordSecret:
