@@ -69,7 +69,7 @@ Lint and template do not exercise TLS, SASL or ACLs: a Kafka change is verified 
 
 - Keep `values.yaml`, templates, and `charts/README.md` in sync whenever a value is added, renamed, or removed.
 - Do not bump `Chart.yaml` `version` or `appVersion` by hand: `.github/workflows/release.yml` sets both charts to the release version.
-- Release notes, including chart upgrade notes, go in the general changelog (`changelog/<version>.md` at the repo root), written at release time. Record an upgrade note in the PR description and its issue meanwhile.
+- Release notes, including chart upgrade notes, go in the general changelog (`changelog/<version>.md` at the repo root), in the same PR as the change (root `AGENTS.md`).
 - Do not put secrets directly in default values; document secret integration or value overrides instead.
 - Generated secrets (Kafka passwords, CA, cluster id) are read back with `lookup` so they survive `helm upgrade`; a new
   cluster id would make the broker refuse its data, a new CA would break every client. Keep that when touching them.
