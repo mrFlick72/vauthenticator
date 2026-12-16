@@ -22,7 +22,15 @@ Project boundaries:
 - `e2e`: end-to-end test suite, its compose stack and e2e-only configuration; it builds `auth-server`, `communication-server` and `management-ui` from the working tree; a fix in their sources surfaced by e2e is a cross-project change and must be called out
 - `website`: static public website pages, layouts and website docs; its content describes the other projects but never changes their code
 
-Never mix changes across projects unless explicitly requested. If a contract must change across projects, state that coupling clearly and update the related docs in the same change.
+Never mix changes across projects unless explicitly requested, except for the website update below. If a contract must change across projects, state that coupling clearly and update the related docs in the same change.
+
+## Keeping the website up to date
+
+This rule applies to every project, also where a closer AGENTS.md exists. A story that changes what an adopter sees (features, configuration, installation, upgrade steps, architecture) updates `website/` in the same PR, following `website/AGENTS.md`. Before finishing a story, look for the pages that describe what changed and correct them. When no page needs a change, add a line to the PR description: `Website: not needed, <reason>`.
+
+`.github/workflows/website-updated.yml` fails a PR that changes `auth-server`, `communication-server`, `management-ui` or `helm-charts` with neither. Documentation and tests do not count, and Dependabot PRs are skipped.
+
+## Release notes and generated files
 
 Release notes live only in the root `changelog/<version>.md`, which `.github/workflows/release.yml` publishes as the GitHub release body: one file per version, covering every project, with an `## :warning: Upgrade notes` section for database migrations and changed configuration or chart values. Inner projects never get a `changelog` folder; they carry documentation only, in their README files and `docs/` folders. Until the release, record an upgrade note in the PR description and its issue.
 
