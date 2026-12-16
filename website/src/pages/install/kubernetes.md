@@ -1,13 +1,17 @@
 ---
 layout: ../../layouts/DocsLayout.astro
 title: Kubernetes & Helm
-description: Explore the separate Helm charts for the authorization server and management UI.
+description: Explore the separate Helm charts for the authorization server, communication server, and management UI.
 section: Get started · Kubernetes
 ---
 
-## Two application charts
+## Three application charts
 
-The chart repository includes a chart for the VAuthenticator authorization server and a separate chart for the management UI. Each has its own configuration values.
+The chart repository includes one chart for each application, with its own configuration values:
+
+- `vauthenticator`: the authorization server
+- `communication-server`: the server that sends the emails and SMS
+- `management-ui`: the management UI
 
 ## Add the chart repository
 
@@ -19,25 +23,89 @@ helm search repo vauthenticator
 
 This lists the available charts. A working deployment also needs server infrastructure and profile configuration, management UI runtime settings, and your cluster's networking configuration.
 
-## After installing
+## Install order
 
-A new installation has no accounts, keys or pages yet. Call the tenant setup once, on the management port (`8081`):
+1. Install the `vauthenticator` chart. By default it also runs a single-node Kafka, secured with TLS, passwords and access rules, and generates its credentials.
+2. Install the `communication-server` chart in the same namespace. By default it connects to that Kafka with those credentials. Set your SMTP server, the sender address and subjects, the storage for the templates, and the management UI's address in `application.cors.allowedOrigins`.
+3. Install the `management-ui` chart, with the communication server's public address in `application.communicationBaseUrl`.
 
-```sh
-curl -X POST http://<authorization-server>:8081/actuator/tenant-setup
+To use your own Kafka, turn off `in-namespace.kafka.enabled` and set the connection in both charts. The [authorization server chart configuration](https://github.com/mrFlick72/vauthenticator/blob/main/helm-charts/charts/README.md#kafka) lists what the broker must offer.
+
+## First administrator and management UI addresses
+
+The tenant setup creates the first administrator account and registers the management UI. Set their values in the `vauthenticator` chart before you run it:
+
+```yaml
+application:
+  tenantSetup:
+    adminAccount:
+      email: admin@example.com
+      passwordSecret:
+        name: my-admin-password
+        key: password
+    managementUi:
+      redirectUri: https://management.example.com/callback
+      allowedOrigin: https://management.example.com
+      postLogoutRedirectUri: https://management.example.com/secure/admin/index
+      logoutUri: https://management.example.com/logout
 ```
 
-It creates the first administrator account and client applications, the signing keys, the default email and SMS templates, and the default sign-in, MFA, signup, password and error pages. Run it on a new installation only: running it again replaces the templates and pages you have edited and resets the administrator client application's secret.
+Create the Secret with the password before installing. Without a password the account gets a publicly documented default, and without the addresses the management UI is registered for the local environment only.
+
+## After installing
+
+A new installation has no accounts, keys, templates or pages yet. Each server has its own tenant setup, on its management port (`8081`), which is not exposed outside the cluster. Run each one once, the communication server's first: the first accounts are sent emails, which need the templates in place.
+
+Forward the communication server's port in one terminal:
+
+```sh
+kubectl port-forward deploy/communication-server 8081:8081
+```
+
+Then run its tenant setup in another:
+
+```sh
+curl -X POST http://localhost:8081/actuator/tenant-setup
+```
+
+It saves the default email and SMS templates. Stop the port-forward, then do the same for the authorization server:
+
+```sh
+kubectl port-forward deploy/vauthenticator 8081:8081
+```
+
+```sh
+curl -X POST http://localhost:8081/actuator/tenant-setup
+```
+
+It creates the first administrator account and client applications, the signing keys, and the default sign-in, MFA, signup, password and error pages.
+
+Run both on a new installation only. Running them again replaces the templates and pages you have edited, and resets the administrator client application's secret and the management UI's registered addresses.
 
 ## Documents
 
-Templates and pages live in the document store: an S3 bucket, or a directory with the file-system engine. With the file-system engine, the chart mounts a volume at the configured path, which must be absolute. By default it is an `emptyDir`, so its documents are lost when the pod is replaced; name a PersistentVolumeClaim in the chart values to keep them.
+Each server has its own document store, an S3 bucket or a directory with the file-system engine: the authorization server keeps the pages there, the communication server the email and SMS templates. With the file-system engine, each chart mounts a volume at the configured path, which must be absolute. By default it is an `emptyDir`, so its documents are lost when the pod is replaced; name a PersistentVolumeClaim in the chart values to keep them.
 
 ## Routing
 
-Each chart can publish its service through an Ingress or through the Gateway API, with an HTTPRoute attached to a Gateway the chart creates. The authorization server chart's HTTPRoute can also attach to a Gateway already in your cluster, such as a shared Traefik gateway.
+Each chart can publish its service through an Ingress or through the Gateway API, with an HTTPRoute attached to a Gateway the chart creates. The communication server needs a public address too, because the management UI calls its template APIs from the browser.
+
+The authorization server chart's HTTPRoute can also attach to a Gateway already in your cluster, such as a shared Traefik gateway.
+
+## Upgrading from 0.10
+
+- The authorization server now needs Kafka and the communication server to send emails and SMS. The `vauthenticator` chart runs Kafka by default; install the `communication-server` chart next to it.
+- Copy the `email/` and `sms/` folders, as they are, from the authorization server's document store to the communication server's. Do not run the tenant setups on an existing installation.
+- Move the `application.emailProvider` and `application.email` values from the `vauthenticator` chart to the `communication-server` chart. The email-verification message now uses its own subject, `verificationEMailSubject`, instead of the welcome one.
+- Set `application.communicationBaseUrl`, now required, in the `management-ui` chart, and the management UI's address in `application.cors.allowedOrigins` in the `communication-server` chart.
+- The template APIs, `/api/email-template` and `/api/sms-template`, moved to the communication server with the same paths and scopes. Point your integrations at its address.
+
+[Read the communication server chart's upgrade steps](https://github.com/mrFlick72/vauthenticator/blob/main/helm-charts/charts/communication-server/README.md#upgrading-from-010).
 
 ## Upgrading from 0.9
+
+Follow these steps as well as the ones above.
+
 
 - The database schema is applied to an empty database only. Run the SQL in the 0.10 upgrade notes on your PostgreSQL database before upgrading.
 - DynamoDB is no longer supported and its data is not migrated. Its chart values are removed, the caches have their own values and are off by default, and the default profile is `kms`.
@@ -49,6 +117,7 @@ Each chart can publish its service through an Ingress or through the Gateway API
 
 - [Chart repository overview](https://github.com/mrFlick72/vauthenticator/blob/main/helm-charts/README.md).
 - [Authorization server chart configuration](https://github.com/mrFlick72/vauthenticator/blob/main/helm-charts/charts/README.md).
+- [Communication server chart configuration](https://github.com/mrFlick72/vauthenticator/blob/main/helm-charts/charts/communication-server/README.md).
 - [Management UI chart configuration](https://github.com/mrFlick72/vauthenticator/blob/main/helm-charts/charts/management-ui/README.md).
 
 Begin with the [local setup](../local/) if you are evaluating the project for the first time.

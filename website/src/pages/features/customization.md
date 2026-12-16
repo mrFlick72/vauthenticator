@@ -15,20 +15,22 @@ For example, your integration can add application-specific claims based on the a
 
 ## Pages and templates
 
-The sign-in, MFA, signup, password reset and change, email verification and error pages ship in the server as default pages, and the email and SMS templates as default templates. The tenant setup of a new installation saves both into the document store, on Amazon S3 or the filesystem, and the server serves the pages and renders the templates from there.
+The sign-in, MFA, signup, password reset and change, email verification and error pages ship in the authorization server as default pages, and the email and SMS templates ship in the communication server as default templates. Each server has its own document store, on Amazon S3 or the filesystem. On a new installation, each server's tenant setup saves its defaults there, and the server uses them from there.
 
 - **Templates:** an administrator edits the email and SMS templates from the management UI or the template APIs.
-- **Pages:** an operator replaces a page by uploading their own version to the document store, at the same path.
+- **Pages:** an operator replaces a page by uploading their own version to the authorization server's document store, at the same path.
 
-Running the tenant setup again would put the defaults back over your changes, so it is for new installations only.
+Running a tenant setup again would put the defaults back over your changes, so it is for new installations only.
 
-[Read the tenant setup reference](https://github.com/mrFlick72/vauthenticator/blob/main/auth-server/docs/management.md#tenant-setup).
+Read the tenant setup reference of the [authorization server](https://github.com/mrFlick72/vauthenticator/blob/main/auth-server/docs/management.md#tenant-setup) and of the [communication server](https://github.com/mrFlick72/vauthenticator/blob/main/communication-server/README.md#tenant-setup).
 
 ## Infrastructure choices
 
 - **Persistence:** PostgreSQL.
 - **Key management:** AWS KMS with the `kms` profile, or plain Java cryptography with master-key configuration.
 - **Documents and assets:** filesystem or Amazon S3 storage.
+- **Email and SMS delivery:** SMTP for emails and AWS SNS for SMS, through the communication server.
+- **Messaging:** Kafka, required, between the authorization server and the communication server. The Helm chart runs a secured single-node broker by default, or you can use your own.
 - **Sessions, cache, and failed sign-in counts:** Redis. Authorizations are stored in PostgreSQL.
 
 These options let you choose a PostgreSQL-based installation or an installation integrated with AWS services. Each option requires its corresponding configuration and dependencies.

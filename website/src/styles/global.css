@@ -158,7 +158,7 @@ a.feature-card:hover { border-color: #8ba7fa; background: #ffffff; transform: tr
   .start-section { flex-direction: column; align-items: flex-start; padding: 26px; margin-bottom: 45px; }
   .footer-inner { flex-direction: column; }
   .footer-links { justify-content: flex-start; }
-  .docs-grid { grid-template-columns: 1fr; gap: 28px; padding-block: 25px 45px; }
+  .docs-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 25px 45px; }
   .docs-sidebar { border-bottom: 1px solid var(--border); padding-bottom: 16px; }
   .docs-sidebar nav { position: static; display: flex; flex-wrap: wrap; gap: 5px; }
   .docs-sidebar .nav-heading { flex-basis: 100%; margin: 8px 0 4px; }

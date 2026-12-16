@@ -9,7 +9,7 @@ section: Features · Administration
 
 The standalone React and TypeScript management UI provides pages for client applications, accounts, roles, keys, email and SMS templates, and password lifecycle rules.
 
-It signs in through VAuthenticator using OAuth2 with PKCE and calls the server's administration APIs.
+It signs in through VAuthenticator using OAuth2 with PKCE and calls the server's administration APIs. The email and SMS template pages call the communication server.
 
 ## A concrete example
 
@@ -27,6 +27,6 @@ The initial tenant setup is the only exception: it creates the first administrat
 
 ## Part of the local setup
 
-The management UI runs separately from the authorization server and receives its server and client settings through runtime configuration.
+The management UI runs separately from the authorization server and the communication server, and receives its server and client settings through runtime configuration.
 
 [Explore local installation](../../install/local/) or [read the management UI project guide](https://github.com/mrFlick72/vauthenticator/blob/main/management-ui/AGENTS.md).
