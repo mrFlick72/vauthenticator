@@ -19,7 +19,7 @@ That's way we provide one docker compose with all the needed infrastructure and 
 
 The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka and the communication server, configured by [communication-server.yml](communication-server.yml). The authorization server runs on the host.
 
-From the repo root, build both servers, then start the stack (add `--build` after changing the communication server):
+From the repo root, build both servers, then start the stack (run both commands again after changing the communication server):
 
 ```shell
 ./mvnw package -DskipTests -pl auth-server,communication-server -am
