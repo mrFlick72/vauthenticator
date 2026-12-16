@@ -1,14 +1,18 @@
 # VAuthenticator
 
-VAuthenticator is an OpenID Connect and OAuth2 authorization server ecosystem. The repository started from an OAuth2 authorization server built during a master thesis and now contains the backend, admin UI, and Helm deployment assets.
+VAuthenticator is an OpenID Connect and OAuth2 authorization server ecosystem. The repository started from an OAuth2 authorization server built during a master thesis and now contains the backend servers, admin UI, and Helm deployment assets.
 
 ## Projects
 
 | Project | Purpose |
 | --- | --- |
-| `auth-server` | Kotlin/Spring Boot authorization server with OAuth2, OIDC, MFA, account lifecycle, roles, keys, templates, and management APIs. |
+| `auth-server` | Kotlin/Spring Boot authorization server with OAuth2, OIDC, MFA, account lifecycle, roles, keys, and management APIs. |
+| `communication-server` | Kotlin/Spring Boot server that renders and sends the emails and SMS the authorization server requests over Kafka, and serves the template APIs. |
+| `platform` | Shared parent POM and jar of mechanisms the servers are built on. |
 | `management-ui` | Standalone React/TypeScript admin UI for managing clients, accounts, roles, keys, email and SMS templates, and password lifecycle rules. |
-| `helm-charts` | Helm chart and chart repository docs for Kubernetes deployment. |
+| `helm-charts` | Helm charts and chart repository docs for Kubernetes deployment. |
+| `e2e` | Playwright end-to-end tests. |
+| `website` | Public project website, served at https://vauthenticator.com. |
 
 ## Architecture
 
@@ -26,6 +30,7 @@ Backend capabilities include:
 - Post-login workflow (MFA, then a mandatory password change), checked at every authorization request
 - Failed-Login Lock: after too many consecutive wrong passwords (default 5) an account is locked for a while (default 1 minute) (see [auth-server/docs/failed-login-lock.md](auth-server/docs/failed-login-lock.md))
 - Password lifecycle rules (PostgreSQL profile): force a password reset every N seconds (recurring) or lock an account once N seconds have passed (one-shot), for a single account or in bulk for every account matching a pattern such as `*@gmail.com` (see [auth-server/docs/password-lifecycle.md](auth-server/docs/password-lifecycle.md))
+- Email and SMS delivery through the communication server, over SMTP and AWS SNS, from templates an administrator can edit (see [communication-server/README.md](communication-server/README.md))
 - RP-initiated logout and OIDC Session Management
 - Custom actuator management endpoints for setup and cleanup
 
@@ -33,6 +38,7 @@ Storage and infrastructure options include:
 
 - PostgreSQL persistence
 - Redis for distributed session storage, opt-in account/role/client application caches, and failed-login counts
+- Kafka, required, for the email and SMS requests from the authorization server to the communication server
 - AWS KMS-backed keys or local/plain Java key management
 - S3 or filesystem-backed document/static asset loading
 
@@ -45,7 +51,7 @@ Add these hostnames to your local hosts file:
 127.0.0.1   local.management.vauthenticator.com
 ```
 
-Start the auth-server dependencies and tenant setup from the auth-server local docs:
+Start the dependencies, the communication server and the auth-server, and run the tenant setups, from the auth-server local docs:
 
 - [auth-server/local/readme.md](auth-server/local/readme.md)
 
@@ -73,7 +79,8 @@ Runtime auth/API settings are loaded from a static `GET /config.json`, generated
 
 | Project | Commands |
 | --- | --- |
-| root (`pom.xml`) | `./mvnw install` builds `platform/` and `auth-server` in one reactor; `./mvnw test -pl auth-server -am` for auth-server only |
+| root (`pom.xml`) | `./mvnw install` builds `platform/`, `auth-server` and `communication-server` in one reactor; `./mvnw test -pl auth-server -am` for auth-server only |
+| `communication-server` | from the root: `./mvnw test -pl communication-server -am`, `./mvnw package -pl communication-server -am` |
 | `auth-server` | `../mvnw spring-boot:run` after a root `./mvnw install -DskipTests` |
 | `auth-server/src/main/frontend` | `npm install`, `npm run build`, `npm run production-build`, `npm run watch` |
 | `management-ui/src` | `npm install`, `npm run build`, `npm run production-build`, `npm run watch` |
@@ -90,5 +97,7 @@ Runtime auth/API settings are loaded from a static `GET /config.json`, generated
 - [Auth server Lambda token customization](auth-server/docs/lambda.md)
 - [Auth server management endpoints](auth-server/docs/management.md)
 - [Auth server security assessment](auth-server/docs/security-assessment.md)
+- [Communication server](communication-server/README.md)
+- [Communication Requests contract](communication-server/docs/communication-requests.md)
 - [Management UI agent guide](management-ui/AGENTS.md)
 - [Helm chart README](helm-charts/README.md)

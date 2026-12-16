@@ -130,7 +130,7 @@ Combined local asset/template build:
 
 - `bash local/build-frontend.sh`
 
-Note: `local/build-frontend.sh` rebuilds the Default Pages through Maven and copies them, with the email and SMS templates, into the local filesystem-based document/template layout, for page work without running the tenant setup again.
+Note: `local/build-frontend.sh` rebuilds the Default Pages through Maven and copies them into the local filesystem-based document/template layout, for page work without running the tenant setup again.
 
 ## Management And Feature Endpoints
 

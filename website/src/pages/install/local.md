@@ -11,7 +11,7 @@ The local environment includes the authorization server, the communication serve
 
 ## Setup path
 
-The local setup uses Docker Compose for infrastructure, a separately started authorization server and communication server, and a management UI container built from source. Both servers also need a Kafka broker, which carries the email and SMS requests between them.
+The local setup uses Docker Compose for the infrastructure, Kafka included, and for the communication server, a separately started authorization server, and a management UI container built from source. Kafka carries the email and SMS requests between the two servers; the emails arrive in a local test mailbox.
 
 Provision the tenant on the communication server first, then on the authorization server: the first accounts are sent emails, which need the templates in place.
 

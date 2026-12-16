@@ -5,6 +5,8 @@ services:
     image: postgres:14-alpine
     volumes:
       - ./postgresql:/var/lib/postgresql
+      # loaded on an empty database only
+      - ../src/main/resources/data/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
     ports:
       - "5432:5432"
     environment:
@@ -30,3 +32,58 @@ services:
     ports:
       - "8025:8025"
       - "1025:1025"
+
+  # a single-node KRaft broker, plain text: localhost:9092 for the auth-server on the host, kafka:29092 inside the stack
+  kafka:
+    image: apache/kafka:4.0.0
+    ports:
+      - "9092:9092"
+    environment:
+      - KAFKA_NODE_ID=1
+      - KAFKA_PROCESS_ROLES=broker,controller
+      - KAFKA_LISTENERS=HOST://:9092,INTERNAL://:29092,CONTROLLER://:9093
+      - KAFKA_ADVERTISED_LISTENERS=HOST://localhost:9092,INTERNAL://kafka:29092
+      - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_INTER_BROKER_LISTENER_NAME=INTERNAL
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,HOST:PLAINTEXT,INTERNAL:PLAINTEXT
+      - KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+      - KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  # built from the working tree: package its jar first (readme.md)
+  communication-server:
+    build:
+      context: ../../communication-server
+      dockerfile: application.Dockerfile
+    depends_on:
+      kafka:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      mail-server:
+        condition: service_started
+    ports:
+      - "9095:9095"
+      - "9096:9096"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # dummy credentials: localstack stands in for AWS SNS
+      - AWS_ACCESS_KEY_ID=local
+      - AWS_SECRET_ACCESS_KEY=local
+      - AWS_REGION=eu-central-1
+    volumes:
+      - ./communication-server.yml:/usr/local/vauthenticator-communication/config/application.yml:ro
+      # the email and SMS templates; /var/tmp is writable by the container's user, so the volume is too
+      - communication-documents:/var/tmp
+
+volumes:
+  communication-documents:
+
