@@ -17,13 +17,30 @@ That's way we provide one docker compose with all the needed infrastructure and 
     - the new user created by the tenant setup actuator endpoint need to be verified, it will make the user usable and will setup the required MFA to login to the management ui
 - the admin user and the management ui URLs above are defaults: the `tenant-setup` properties change them (see [management.md](../docs/management.md))
 
-In order to have all the needed infrastructure you can avail on the [docker-compose.yml](..%2Fdocker-compose.yml)`, while the endpoint to provision a default local tenant is like below
+The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka and the communication server, configured by [communication-server.yml](communication-server.yml). The authorization server runs on the host.
+
+From the repo root, build both servers, then start the stack (run both commands again after changing the communication server):
 
 ```shell
-
-curl -X POST http://local.api.vauthenticator.com:9091/actuator/tenant-setup
-
+./mvnw package -DskipTests -pl auth-server,communication-server -am
+docker compose -f auth-server/local/docker-compose.yml up -d --build
 ```
+
+Start the authorization server from `auth-server`, with the local configuration and dummy AWS credentials for LocalStack:
+
+```shell
+AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local AWS_REGION=eu-central-1 \
+  java -jar target/vauthenticator.jar --spring.config.additional-location=file:local/application.yml
+```
+
+Then provision a default local tenant, the communication server first: the authorization server's setup sends a welcome email, which needs its template in place.
+
+```shell
+curl -X POST http://localhost:9096/actuator/tenant-setup
+curl -X POST http://local.api.vauthenticator.com:9091/actuator/tenant-setup
+```
+
+The database schema is loaded on an empty database only. The email and SMS templates are kept in the `communication-documents` volume, which `docker compose down -v` deletes.
 
 # local host config
 
@@ -43,7 +60,7 @@ In order to make simple the ui assets build for local development take in consid
     fs-base-path: dist
 ```
 
-The tenant setup (`POST /actuator/tenant-setup`) saves the Default Pages into this storage, as on any other tenant. The email and SMS templates are the communication server's: run its tenant setup first (`communication-server/README.md`). The pages are built into the jar by Maven (`frontend-maven-plugin`, Node is installed by the build); `-Dskip.npm` skips them for backend-only runs.
+The tenant setup (`POST /actuator/tenant-setup`) saves the Default Pages into this storage, as on any other tenant. The email and SMS templates are the communication server's: its own tenant setup saves them. The pages are built into the jar by Maven (`frontend-maven-plugin`, Node is installed by the build); `-Dskip.npm` skips them for backend-only runs.
 
 While working on a page, ```build-frontend.sh``` rebuilds the pages through Maven and copies them into `dist`, without running the tenant setup again.
 

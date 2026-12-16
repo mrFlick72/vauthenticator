@@ -1,0 +1,48 @@
+# communication-server configuration for the local environment (docker-compose.yml): it receives the Communication
+# Requests of the auth-server running on the host and sends the emails to mailhog (http://localhost:8025).
+spring:
+  kafka:
+    bootstrap-servers: kafka:29092
+  mail:
+    host: mail-server
+    port: 1025
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # the auth-server runs on the host, not in the compose stack
+          jwk-set-uri: http://host.docker.internal:9090/oauth2/jwks
+
+# the management UI calls the template API from the browser
+communication:
+  cors:
+    allowed-origins: http://local.management.vauthenticator.com:8085
+
+document:
+  engine: file-system
+  fs-base-path: /var/tmp/documents
+
+no-reply:
+  email:
+    from: "no-reply@local.com"
+    welcomeEMailSubject: "welcome mail"
+    verificationEMailSubject: "verification mail"
+    resetPasswordEMailSubject: "reset password mail"
+    mfaEMailSubject: "mfa code"
+
+server:
+  port: 9095
+
+management:
+  server:
+    port: 9096
+  endpoints:
+    web:
+      exposure:
+        include: "health,tenant-setup"
+
+iamUserAwsCredentialsProvider: true
+
+aws:
+  sns:
+    endpointOverride: "http://localstack:4566"

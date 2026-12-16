@@ -2,10 +2,12 @@
 
 This directory contains the Helm chart repository assets for the VAuthenticator ecosystem.
 
-Two charts are published from this directory:
+Three charts are published from this directory:
 
-- `charts/vauthenticator`: VAuthenticator authorization server (`application`) and optional
-  in-namespace Redis and PostgreSQL dependencies from Bitnami
+- `charts/vauthenticator`: VAuthenticator authorization server (`application`), a single-node Kafka
+  secured by default, and optional in-namespace Redis and PostgreSQL dependencies from Bitnami
+- `charts/communication-server`: the communication server, which sends the emails and SMS the authorization server
+  requests over Kafka. Install it after `vauthenticator`, in the same namespace
 - `charts/management-ui`: the standalone management UI static React SPA, served by nginx
 
 ## Usage
@@ -26,16 +28,21 @@ helm dependency update charts/vauthenticator
 helm lint charts/vauthenticator --set ingress.host=localhost
 helm template vauthenticator charts/vauthenticator --set ingress.host=localhost
 
+helm lint charts/communication-server --set application.documentRepository.bucketName=templates
+helm template communication charts/communication-server --set application.documentRepository.bucketName=templates
+
 helm lint charts/management-ui \
   --set application.idpBaseUrl=http://localhost \
   --set application.clientApplicationId=vauthenticator-management-ui \
   --set application.redirectUri=http://localhost/callback \
-  --set application.apiBaseUrl=http://localhost/api
+  --set application.apiBaseUrl=http://localhost/api \
+  --set application.communicationBaseUrl=http://localhost:9095
 helm template management-ui charts/management-ui \
   --set application.idpBaseUrl=http://localhost \
   --set application.clientApplicationId=vauthenticator-management-ui \
   --set application.redirectUri=http://localhost/callback \
-  --set application.apiBaseUrl=http://localhost/api
+  --set application.apiBaseUrl=http://localhost/api \
+  --set application.communicationBaseUrl=http://localhost:9095
 ```
 
 ## Redis
@@ -44,7 +51,12 @@ The chart can install Redis in the same namespace when `in-namespace.redis.enabl
 
 - https://github.com/bitnami/charts/tree/main/bitnami/redis
 
+## Kafka
+
+The authorization server and the communication server need Kafka. The `vauthenticator` chart runs one by default; see [charts/README.md](charts/README.md#kafka) for its settings and for using your own.
+
 ## Documentation
 
-Detailed chart values are documented in [charts/README.md](charts/README.md) (vauthenticator)
+Detailed chart values are documented in [charts/README.md](charts/README.md) (vauthenticator),
+[charts/communication-server/README.md](charts/communication-server/README.md) (communication-server)
 and [charts/management-ui/README.md](charts/management-ui/README.md) (management-ui).

@@ -100,7 +100,7 @@ The authorization server chart's HTTPRoute can also attach to a Gateway already 
 - Set `application.communicationBaseUrl`, now required, in the `management-ui` chart, and the management UI's address in `application.cors.allowedOrigins` in the `communication-server` chart.
 - The template APIs, `/api/email-template` and `/api/sms-template`, moved to the communication server with the same paths and scopes. Point your integrations at its address.
 
-[Read the communication server chart's upgrade steps](https://github.com/mrFlick72/vauthenticator/blob/main/helm-charts/charts/communication-server/README.md#upgrading-from-010).
+[Read the 0.11 upgrade notes](https://github.com/mrFlick72/vauthenticator/blob/main/changelog/0.11.md#warning-upgrade-notes), which also cover installations without the charts, your own Kafka, and Argo CD.
 
 ## Upgrading from 0.9
 
