@@ -22,16 +22,20 @@ Project boundaries:
 - `e2e`: end-to-end test suite, its compose stack and e2e-only configuration; it builds `auth-server`, `communication-server` and `management-ui` from the working tree; a fix in their sources surfaced by e2e is a cross-project change and must be called out
 - `website`: static public website pages, layouts and website docs; its content describes the other projects but never changes their code
 
-Never mix changes across projects unless explicitly requested, except for the website update below. If a contract must change across projects, state that coupling clearly and update the related docs in the same change.
+Never mix changes across projects unless explicitly requested, except for the website and changelog updates below. If a contract must change across projects, state that coupling clearly and update the related docs in the same change.
 
-## Keeping the website up to date
+## Keeping the website and the changelog up to date
 
-This rule applies to every project, also where a closer AGENTS.md exists. A story that changes what an adopter sees (features, configuration, installation, upgrade steps, architecture) updates `website/` in the same PR, following `website/AGENTS.md`. Before finishing a story, look for the pages that describe what changed and correct them. When no page needs a change, add a line to the PR description: `Website: not needed, <reason>`.
+These rules apply to every project, also where a closer AGENTS.md exists.
 
-`.github/workflows/website-updated.yml` fails a PR that changes `auth-server`, `communication-server`, `management-ui` or `helm-charts` with neither. Documentation and tests do not count, and Dependabot PRs are skipped.
+**Website.** A story that changes what an adopter sees (features, configuration, installation, upgrade steps, architecture) updates `website/` in the same PR, following `website/AGENTS.md`. Before finishing a story, look for the pages that describe what changed and correct them. When no page needs a change, add a line to the PR description: `Website: not needed, <reason>`.
+
+**Changelog.** Every story updates `changelog/<version>.md`, for the version in development (`0.11-SNAPSHOT` in the root `pom.xml` means `changelog/0.11.md`), in the same PR, so nothing is left to write at release time. The first story of a version creates the file, with the sections of the previous one. Add one line with the issue link under the section it belongs to, and, when an existing installation has to do something (a database migration, a changed or removed configuration key or chart value, a new required component), an entry under `## :warning: Upgrade notes`. Correct the lines an earlier story of the same version wrote when yours changes them. When there is nothing to tell a reader of the release, add a line to the PR description: `Changelog: not needed, <reason>`.
+
+`.github/workflows/story-updates.yml` enforces both. A PR that changes `auth-server`, `communication-server`, `management-ui` or `helm-charts` needs the website update or its line; one that changes any of those or `platform` needs the changelog update or its line. Documentation and tests do not count, and Dependabot PRs are skipped.
 
 ## Release notes and generated files
 
-Release notes live only in the root `changelog/<version>.md`, which `.github/workflows/release.yml` publishes as the GitHub release body: one file per version, covering every project, with an `## :warning: Upgrade notes` section for database migrations and changed configuration or chart values. Inner projects never get a `changelog` folder; they carry documentation only, in their README files and `docs/` folders. Until the release, record an upgrade note in the PR description and its issue.
+Release notes live only in the root `changelog/<version>.md`, which `.github/workflows/release.yml` publishes as the GitHub release body: one file per version, covering every project, with an `## :warning: Upgrade notes` section for database migrations and changed configuration or chart values. Inner projects never get a `changelog` folder; they carry documentation only, in their README files and `docs/` folders.
 
 Do not edit generated outputs by hand, including `auth-server/target`, `management-ui/dist`, `auth-server/dist`, `website/dist`, dependency directories, or packaged Helm chart archives.

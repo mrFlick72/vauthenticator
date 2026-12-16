@@ -1,0 +1,45 @@
+name: Website and changelog kept up to date
+
+# "edited" re-runs the checks when the description changes, so adding a "... : not needed" line is enough
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+  PR_BODY: ${{ github.event.pull_request.body }}
+
+# Dependabot pull requests are skipped: nobody writes in them, so a dependency upgrade worth a line is added by hand
+jobs:
+  website-updated:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: check the website is updated
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename' > "$RUNNER_TEMP/files"
+          .github/scripts/check-story-update.sh Website website/ \
+            auth-server communication-server management-ui helm-charts < "$RUNNER_TEMP/files"
+
+  changelog-updated:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: check the changelog of the version in development is updated
+        run: |
+          # the root pom.xml holds the version in development, e.g. 0.11-SNAPSHOT -> changelog/0.11.md
+          version=$(sed -n 's:.*<version>\([0-9][0-9.]*\)-SNAPSHOT</version>.*:\1:p' pom.xml | head -n 1)
+          if [[ -z "$version" ]]; then
+            echo "no -SNAPSHOT version in pom.xml: set the next development version first" >&2
+            exit 1
+          fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename' > "$RUNNER_TEMP/files"
+          .github/scripts/check-story-update.sh Changelog "changelog/$version.md" \
+            platform auth-server communication-server management-ui helm-charts < "$RUNNER_TEMP/files"
