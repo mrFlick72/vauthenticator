@@ -12,9 +12,18 @@ import com.vauthenticator.server.oauth2.clientapp.domain.WithPkce.Companion.disa
 import com.vauthenticator.server.oauth2.clientapp.domain.WithPkce.Companion.enabled
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
 
+/** Where the management UI the tenant setup registers is served from. */
+data class ManagementUiUris(
+    val redirectUri: String,
+    val allowedOrigin: String,
+    val postLogoutRedirectUri: String,
+    val logoutUri: String
+)
+
 class ClientApplicationSetUpJob(
     private val clientApplicationRepository: ClientApplicationRepository,
-    private val passwordEncoder: VAuthenticatorPasswordEncoder
+    private val passwordEncoder: VAuthenticatorPasswordEncoder,
+    private val managementUiUris: ManagementUiUris
 ) {
     fun execute() {
         clientApplicationRepository.save(m2mDefaultAdminClientApp())
@@ -29,14 +38,14 @@ class ClientApplicationSetUpJob(
         scopes = Scopes.from(OPEN_ID, EMAIL, PROFILE),
         withPkce = enabled,
         authorizedGrantTypes = AuthorizedGrantTypes.from(AUTHORIZATION_CODE),
-        webServerRedirectUri = CallbackUri("http://local.management.vauthenticator.com:8085/callback"),
-        allowedOrigins = AllowedOrigins(setOf(AllowedOrigin("http://local.management.vauthenticator.com:8085"))),
+        webServerRedirectUri = CallbackUri(managementUiUris.redirectUri),
+        allowedOrigins = AllowedOrigins(setOf(AllowedOrigin(managementUiUris.allowedOrigin))),
         accessTokenValidity = TokenTimeToLive(3600),
         refreshTokenValidity = TokenTimeToLive(3600),
         additionalInformation = emptyMap(),
         autoApprove = AutoApprove.approve,
-        postLogoutRedirectUri = PostLogoutRedirectUri("http://local.management.vauthenticator.com:8085/secure/admin/index"),
-        logoutUri = LogoutUri("http://local.management.vauthenticator.com:8085/logout"),
+        postLogoutRedirectUri = PostLogoutRedirectUri(managementUiUris.postLogoutRedirectUri),
+        logoutUri = LogoutUri(managementUiUris.logoutUri),
     )
 
     private fun m2mDefaultAdminClientApp() = ClientApplication(

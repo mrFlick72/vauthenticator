@@ -30,3 +30,25 @@ Selector labels
 app.kubernetes.io/name: {{ include "vauthenticator.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{/*
+The Secret the tenant setup's admin password is read from: the operator's passwordSecret when named, else the
+chart's own, made from adminAccount.password; empty when neither is set (the server default applies).
+*/}}
+{{- define "vauthenticator.tenantSetup.adminPasswordSecretName" -}}
+{{- $adminAccount := .Values.application.tenantSetup.adminAccount }}
+{{- if $adminAccount.passwordSecret.name }}
+{{- $adminAccount.passwordSecret.name }}
+{{- else if $adminAccount.password }}
+{{- include "vauthenticator.name" . }}-tenant-setup-admin
+{{- end }}
+{{- end }}
+
+{{- define "vauthenticator.tenantSetup.adminPasswordSecretKey" -}}
+{{- $adminAccount := .Values.application.tenantSetup.adminAccount }}
+{{- if $adminAccount.passwordSecret.name }}
+{{- $adminAccount.passwordSecret.key | default "password" }}
+{{- else }}
+{{- print "password" }}
+{{- end }}
+{{- end }}

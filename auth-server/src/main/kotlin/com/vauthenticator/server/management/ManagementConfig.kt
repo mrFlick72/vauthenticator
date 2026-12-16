@@ -43,17 +43,22 @@ class TenantInitConfig {
         passwordPolicy: PasswordPolicy,
         accountRepository: AccountRepository,
         passwordEncoder: VAuthenticatorPasswordEncoder,
-        eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>
+        eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
+        tenantSetUpProperties: TenantSetUpProperties
     ) = AccountSetUpJob(
         roleRepository,
-        SignUpUse(passwordPolicy, accountRepository, AccountAdministration(TenantSetUpAdministration), passwordEncoder, eventsDispatcher)
+        SignUpUse(passwordPolicy, accountRepository, AccountAdministration(TenantSetUpAdministration), passwordEncoder, eventsDispatcher),
+        tenantSetUpProperties.adminAccount.toAdminAccount()
     )
 
     @Bean
     fun clientApplicationSetUpJob(
         clientApplicationRepository: ClientApplicationRepository,
-        passwordEncoder: VAuthenticatorPasswordEncoder
-    ) = ClientApplicationSetUpJob(clientApplicationRepository, passwordEncoder)
+        passwordEncoder: VAuthenticatorPasswordEncoder,
+        tenantSetUpProperties: TenantSetUpProperties
+    ) = ClientApplicationSetUpJob(
+        clientApplicationRepository, passwordEncoder, tenantSetUpProperties.managementUi.toManagementUiUris()
+    )
 
     @Bean
     fun keySetUpJob(

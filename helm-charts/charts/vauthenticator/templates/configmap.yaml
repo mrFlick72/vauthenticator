@@ -80,6 +80,43 @@ data:
         reset-password: {{ .Values.application.ticket.ttl.resetPassword }}
         email-verification: {{ .Values.application.ticket.ttl.emailVerification }}
 
+    {{- /* only the values set: the server's defaults apply to the others; the password comes from a Secret (deployment.yaml) */}}
+    {{- $tenantSetUp := .Values.application.tenantSetup }}
+    {{- /* YAML reads an unquoted all-digit phone as a number, which Helm would render as a float */}}
+    {{- with $tenantSetUp.adminAccount.phone }}
+    {{- if not (kindIs "string" .) }}
+    {{- fail "application.tenantSetup.adminAccount.phone must be a quoted string, such as \"+39 333 1234567\"" }}
+    {{- end }}
+    {{- end }}
+    {{- $adminAccount := dict }}
+    {{- range $key, $value := dict "email" $tenantSetUp.adminAccount.email "first-name" $tenantSetUp.adminAccount.firstName "last-name" $tenantSetUp.adminAccount.lastName "birth-date" $tenantSetUp.adminAccount.birthDate "phone" $tenantSetUp.adminAccount.phone "locale" $tenantSetUp.adminAccount.locale }}
+    {{- if $value }}{{- $_ := set $adminAccount $key $value }}{{- end }}
+    {{- end }}
+    {{- /* the password, from a Secret (deployment.yaml), is never written here: only a reference to its env var */}}
+    {{- if include "vauthenticator.tenantSetup.adminPasswordSecretName" . }}
+    {{- $_ := set $adminAccount "password" "${TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD}" }}
+    {{- end }}
+    {{- $managementUi := dict }}
+    {{- range $key, $value := dict "redirect-uri" $tenantSetUp.managementUi.redirectUri "allowed-origin" $tenantSetUp.managementUi.allowedOrigin "post-logout-redirect-uri" $tenantSetUp.managementUi.postLogoutRedirectUri "logout-uri" $tenantSetUp.managementUi.logoutUri }}
+    {{- if $value }}{{- $_ := set $managementUi $key $value }}{{- end }}
+    {{- end }}
+    {{- if or $adminAccount $managementUi }}
+
+    tenant-setup:
+      {{- if $adminAccount }}
+      admin-account:
+        {{- range $key, $value := $adminAccount }}
+        {{ $key }}: {{ $value | quote }}
+        {{- end }}
+      {{- end }}
+      {{- if $managementUi }}
+      management-ui:
+        {{- range $key, $value := $managementUi }}
+        {{ $key }}: {{ $value | quote }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+
     spring:
       profiles:
         active: {{ .Values.application.profiles }}

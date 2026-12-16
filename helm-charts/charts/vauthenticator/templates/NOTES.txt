@@ -1,0 +1,12 @@
+The authorization server is installed. On a new tenant, after the communication server's Tenant Setup, run its own:
+it creates the first Administrator and the management UI client app from application.tenantSetup (see the chart README).
+
+  kubectl -n {{ .Release.Namespace }} port-forward deploy/{{ include "vauthenticator.name" . }} 8081:8081
+  curl -X POST http://localhost:8081/actuator/tenant-setup
+{{- with .Values.application.tenantSetup.adminAccount }}
+{{- if not (or .passwordSecret.name .password) }}
+
+WARNING: neither application.tenantSetup.adminAccount.passwordSecret.name nor .password is set, so the first
+Administrator gets the well-known default password secret!. Set one before running the Tenant Setup on a real tenant.
+{{- end }}
+{{- end }}
