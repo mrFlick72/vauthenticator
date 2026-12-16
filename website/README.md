@@ -52,4 +52,4 @@ CloudFront requirements:
 - `src/layouts/`: shared website and documentation layouts.
 - `src/styles/global.css`: responsive styling.
 
-Installation pages describe the setup path and link to detailed instructions for the authorization server, management UI, and Helm charts.
+Installation pages describe the setup path and link to detailed instructions for the authorization server, communication server, management UI, and Helm charts.
