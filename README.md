@@ -59,6 +59,7 @@ Build and serve the management UI locally:
 
 ```bash
 cd management-ui
+cp local/.env.example local/.env
 bash build.sh
 docker compose -f local/docker-compose.yml up --build
 ```
