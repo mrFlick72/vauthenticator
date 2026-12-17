@@ -9,6 +9,7 @@ auth-server/target
 communication-server/target/
 
 management-ui/dist/
+management-ui/local/.env
 management-ui/src/node_modules/
 
 .apt_generated
