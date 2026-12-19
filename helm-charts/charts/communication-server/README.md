@@ -1,12 +1,14 @@
 # VAuthenticator Communication Server Chart
 
-Deploys the communication server (`communication-server/` in this repository): it receives the authorization
-server's Communication Requests on Kafka, renders them from the tenant's email and SMS templates and delivers them
-over SMTP or AWS SNS, and serves the template admin API the management UI calls (root `docs/adr/0002`).
+Deploys the communication server (`communication-server/` in this repository): it reacts to the authorization
+server's events on Kafka with the emails and SMS they call for, rendered from the tenant's templates and delivered
+over SMTP or AWS SNS, and serves the template admin API the management UI calls and the Welcome Resend (root
+`docs/adr/0002`, `docs/adr/0003`).
 
 ## Install order
 
-1. the `vauthenticator` chart, which runs Kafka (by default) and creates its Secrets
+1. the `vauthenticator` chart, which runs Kafka (by default) and creates its Secrets, the client secret of
+   `vauthenticator-communication-server` included
 2. this chart, in the same namespace
 3. on a new tenant, this server's Tenant Setup, then the authorization server's: the first accounts are sent
    welcome emails, which need the templates in place
@@ -28,7 +30,7 @@ By default it connects to the `vauthenticator` release's Kafka, as the user `com
 ```yaml
 kafka:
   bootstrapServers: vauthenticator-kafka:9092
-  requestChannel: communication-requests
+  eventChannel: authorization-server-events
   consumerGroup: vauthenticator-communication
   username: communicationserver
   passwordSecret:
@@ -49,14 +51,16 @@ defaults; change them together with its `kafka.*` values, or point them at an ex
 | `image.repository` / `image.tag` | the communication server image | `mrflick72/vauthenticator-communication-k8s` / `latest` |
 | `service.port` | the API port the Service and Ingress expose; the management port (8081, with the Tenant Setup) is never exposed | `8080` |
 | `ingress.*`, `gateway.*`, `httpRoute.*` | public routing for the template API, as in the other charts; `ingress.enabled` and `httpRoute.enabled` are exclusive | Ingress on |
-| `application.authServer.jwkSetUri` | the authorization server's JWKS, inside the cluster: the template API accepts only its JWTs | `http://vauthenticator:8080/oauth2/jwks` |
+| `application.authServer.jwkSetUri` | the authorization server's JWKS, inside the cluster: the API accepts only its JWTs | `http://vauthenticator:8080/oauth2/jwks` |
+| `application.authServer.baseUrl` | the authorization server inside the cluster: the Welcome Resend gets a token at `/oauth2/token` and reads accounts there | `http://vauthenticator:8080` |
+| `application.authServer.clientSecret.name` / `.key` | the Secret holding the secret of the client app `vauthenticator-communication-server`: the `vauthenticator` release's by default | `vauthenticator-communication-server-client` / `client-secret` |
 | `application.cors.allowedOrigins` | browser origins allowed to call the template API: the management UI's | `[]` |
 | `application.documentRepository.engine` | `s3` or `file-system` | `s3` |
 | `application.documentRepository.bucketName` | required with `s3`: the templates' own bucket, not the authorization server's | `""` |
 | `application.documentRepository.fsBasePath` / `fileSystem.existingClaim` | with `file-system`: an absolute mount path, and a PVC to keep the templates (empty: an `emptyDir`) | `/var/lib/vauthenticator-communication/documents` / `""` |
 | `application.emailProvider.*` | the SMTP server (Spring Mail) | `localhost:587` |
 | `application.email.*` | the sender address and the subject of each Email Type (`no-reply.email.*`) | empty |
-| `application.messaging.retry.*` | retries before a request is set aside on `<requestChannel>-dead-letter` | 5, 1s to 10s |
+| `application.messaging.retry.*` | retries before an event is set aside on `<eventChannel>-dead-letter` | 5, 1s to 10s |
 | `application.aws.s3.endpointOverride` / `sns.endpointOverride` | LocalStack or non-default AWS endpoints | empty |
 | `aws.region`, `aws.iamUser.*`, `aws.eks.serviceAccount.*` | AWS credentials, as in the `vauthenticator` chart (SNS for SMS, S3 for templates) | — |
 

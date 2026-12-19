@@ -7,12 +7,13 @@ const val EMAIL_TEMPLATE_READER = "admin:email-template-reader"
 const val EMAIL_TEMPLATE_WRITER = "admin:email-template-writer"
 const val SMS_TEMPLATE_READER = "admin:sms-template-reader"
 const val SMS_TEMPLATE_WRITER = "admin:sms-template-writer"
+const val WELCOME = "admin:welcome"
 
 private const val FULL_ACCESS_SCOPE = "admin:full-access"
 private const val ADMINISTRATOR_ROLE = "VAUTHENTICATOR_ADMIN"
 
 /**
- * Checks a caller of the template API against the access token the authorization server issued: it needs the
+ * Checks a caller of this server's API (the templates, the Welcome Resend) against the access token the authorization server issued: it needs the
  * use case's scope, unless it is an Administrator (the full-access scope, or the administrator role among the
  * token's authorities). Only a bearer JWT is accepted.
  */

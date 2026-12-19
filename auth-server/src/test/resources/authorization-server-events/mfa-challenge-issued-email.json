@@ -1,0 +1,24 @@
+{
+  "id": "9e8d7c6b-5a49-4382-9170-6f5e4d3c2b1a",
+  "type": "MfaChallengeIssued",
+  "occurredAt": "2026-12-05T10:05:30Z",
+  "principal": "jane.doe@example.com",
+  "data": {
+    "account": {
+      "username": "jane.doe@example.com",
+      "email": "jane.doe@example.com",
+      "firstName": "Jane",
+      "lastName": "Doe",
+      "birthDate": "1990-01-01",
+      "phone": "+39 333 1234567",
+      "enabled": true,
+      "authorities": ["ROLE_USER"]
+    },
+    "mfaMethod": "EMAIL_MFA_METHOD",
+    "mfaChannel": "jane.mfa@example.com",
+    "validUntil": "2026-12-05T10:15:30Z"
+  },
+  "secret": {
+    "mfaCode": "123456"
+  }
+}

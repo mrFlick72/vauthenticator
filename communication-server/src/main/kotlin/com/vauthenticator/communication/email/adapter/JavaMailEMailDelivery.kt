@@ -2,7 +2,7 @@ package com.vauthenticator.communication.email.adapter
 
 import com.vauthenticator.communication.email.domain.EMail
 import com.vauthenticator.communication.email.domain.EMailDelivery
-import com.vauthenticator.communication.request.domain.InvalidDestinationException
+import com.vauthenticator.communication.message.domain.InvalidDestinationException
 import jakarta.mail.SendFailedException
 import jakarta.mail.internet.AddressException
 import org.springframework.mail.MailSendException

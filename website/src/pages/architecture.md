@@ -11,9 +11,11 @@ The Kotlin and Spring Boot application provides OAuth2 and OpenID Connect endpoi
 
 ## Communication server
 
-A separate Kotlin and Spring Boot application renders and sends every email and SMS. The authorization server publishes a request on Kafka, such as "send this MFA code to this phone number"; the communication server renders it from your template and delivers it over SMTP or AWS SNS. It also serves the email and SMS template APIs.
+A separate Kotlin and Spring Boot application renders and sends every email and SMS. The authorization server never asks for a message: it publishes on Kafka what happened, such as "an account signed up" or "an MFA code was issued for this phone number". The communication server decides which email or SMS each event calls for, renders it from your template and delivers it over SMTP or AWS SNS. It also serves the email and SMS template APIs, and resends an account's welcome email on request.
 
-The authorization server does not wait for the delivery. When the mail or SMS provider is down, the communication server tries again with increasing delays, then sets the request aside. A request whose code or link has expired is dropped instead of delivered late.
+Because the authorization server publishes facts rather than instructions, other services can subscribe to the same events later, for example an audit trail. The codes and links in an event travel in a separate part that services may deliver but never store.
+
+The authorization server does not wait for the delivery. When the mail or SMS provider is down, the communication server tries again with increasing delays, then sets the event aside. A message whose code or link has expired is dropped instead of delivered late.
 
 [Read the communication server guide](https://github.com/mrFlick72/vauthenticator/blob/main/communication-server/README.md).
 
@@ -23,7 +25,7 @@ A separate React and TypeScript application lets administrators manage clients, 
 
 ## Infrastructure
 
-Persistence uses PostgreSQL, which also stores authorizations. Kafka carries the email and SMS requests between the two servers, and every installation needs it. Redis supports distributed sessions, optional caching, and failed sign-in counts. Key management can use plain Java cryptography or AWS KMS. Documents and static assets can be loaded from the filesystem or Amazon S3.
+Persistence uses PostgreSQL, which also stores authorizations. Kafka carries the authorization server's events to the communication server, and every installation needs it. Redis supports distributed sessions, optional caching, and failed sign-in counts. Key management can use plain Java cryptography or AWS KMS. Documents and static assets can be loaded from the filesystem or Amazon S3.
 
 ## Deployment
 

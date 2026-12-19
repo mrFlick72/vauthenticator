@@ -81,18 +81,18 @@ subchart's `primary.initdb.scriptsConfigMap` on first startup.
 
 ## Kafka
 
-The authorization server sends every email and SMS as a Communication Request on Kafka; the communication server,
-installed by the `communication-server` chart, receives them (root `docs/adr/0002`). By default this chart runs a
+The authorization server publishes its events on Kafka; the communication server, installed by the
+`communication-server` chart, sends an email or SMS for the ones it knows (root `docs/adr/0003`). By default this chart runs a
 single-node Kafka in the namespace, on the official `apache/kafka` image, secured by default:
 
 - clients reach only the `CLIENT` listener (port 9092), over TLS with a CA and certificate the chart generates, and
   authenticate with SASL PLAIN; the broker's own controller and inter-broker listeners bind to localhost only
 - one user per server (`authserver`, `communicationserver`) plus `admin`, with generated passwords in the Secret
   `vauthenticator-kafka-users`, one `<username>-password` key each
-- ACLs: `authserver` writes `communication-requests`; `communicationserver` reads it in the
-  `vauthenticator-communication` group and writes `communication-requests-dead-letter`; nothing else is allowed,
-  and topics are never created on first use
-- a post-install/post-upgrade Job creates both topics (short retention: they carry codes and links) and the ACLs
+- ACLs: `authserver` writes `authorization-server-events`; `communicationserver` reads it in the
+  `vauthenticator-communication` group and writes `authorization-server-events-dead-letter`; nothing else is
+  allowed, and topics are never created on first use
+- a post-install/post-upgrade Job creates both topics (short retention: events carry codes and links) and the ACLs
 
 ```yaml
 in-namespace:
@@ -100,7 +100,7 @@ in-namespace:
     enabled: true
 kafka:
   bootstrapServers: ""          # empty: the in-namespace Kafka
-  requestChannel: communication-requests
+  eventChannel: authorization-server-events
   communicationServerGroup: vauthenticator-communication
   users:
     secretName: ""              # empty: vauthenticator-kafka-users
@@ -121,7 +121,7 @@ kafka:
       validityDays: 3650
     topics:
       partitions: 3
-      requestRetentionMs: 3600000     # 1h
+      eventRetentionMs: 3600000       # 1h
       deadLetterRetentionMs: 86400000 # 24h
 ```
 
@@ -399,8 +399,9 @@ application:
 
 ### Tenant Setup
 
-`POST /actuator/tenant-setup` (management port 8081, not exposed by the Service) creates the first Administrator and
-the management UI client app (`vauthenticator-management-ui`). Set them here to fit the installation; an empty value
+`POST /actuator/tenant-setup` (management port 8081, not exposed by the Service) creates the first Administrator, the
+management UI client app (`vauthenticator-management-ui`) and the communication server's client app
+(`vauthenticator-communication-server`, which reads accounts for the Welcome Resend). Set them here to fit the installation; an empty value
 is not rendered and the server's local default applies (`auth-server/docs/management.md`).
 
 ```yaml
@@ -435,6 +436,8 @@ application:
 | `application.tenantSetup.managementUi.allowedOrigin` | The management UI's origin, for CORS. | `http://local.management.vauthenticator.com:8085` |
 | `application.tenantSetup.managementUi.postLogoutRedirectUri` | Where the management UI lands after logout. | `http://local.management.vauthenticator.com:8085/secure/admin/index` |
 | `application.tenantSetup.managementUi.logoutUri` | The management UI's logout URI. | `http://local.management.vauthenticator.com:8085/logout` |
+| `application.tenantSetup.communicationServer.clientSecret.name` | The Secret holding the secret of `vauthenticator-communication-server`, created before installing; empty: the chart's own `vauthenticator-communication-server-client`, generated once and kept on upgrade (under `helm template` or Argo CD create it yourself, like the Kafka Secrets). The `communication-server` chart reads the same Secret. | `vauthenticator-communication-server-client` |
+| `application.tenantSetup.communicationServer.clientSecret.key` | Its key in that Secret. | `client-secret` |
 
 Each value falls back on its own default: an email with neither a password Secret nor a `password` creates that
 account with `secret!`, and the install notes warn about it.

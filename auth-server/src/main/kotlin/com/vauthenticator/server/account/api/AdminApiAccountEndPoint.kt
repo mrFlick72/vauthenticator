@@ -42,7 +42,10 @@ data class AdminApiAccountApiRepresentation(
     var email: String = "",
     val authorities: Set<String> = setOf(),
     val mandatoryAction: String = AccountMandatoryAction.NO_ACTION.name,
-    val lockedUntil: Instant? = null
+    val lockedUntil: Instant? = null,
+    // the account holder's names: the communication server renders a resent welcome with them
+    val firstName: String = "",
+    val lastName: String = ""
 )
 
 object AdminApiAccountApiConverter {
@@ -53,7 +56,9 @@ object AdminApiAccountApiConverter {
             domain.email,
             domain.authorities,
             domain.mandatoryAction.name,
-            domain.lockedUntil
+            domain.lockedUntil,
+            domain.firstName,
+            domain.lastName
         )
 
 }

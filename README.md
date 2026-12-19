@@ -99,6 +99,6 @@ Runtime auth/API settings are loaded from a static `GET /config.json`, generated
 - [Auth server management endpoints](auth-server/docs/management.md)
 - [Auth server security assessment](auth-server/docs/security-assessment.md)
 - [Communication server](communication-server/README.md)
-- [Communication Requests contract](communication-server/docs/communication-requests.md)
+- [Authorization server events contract](auth-server/docs/authorization-server-events.md)
 - [Management UI agent guide](management-ui/AGENTS.md)
 - [Helm chart README](helm-charts/README.md)

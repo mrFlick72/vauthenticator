@@ -106,3 +106,8 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.kafka.passwordSecret.name }}
                   key: {{ .Values.kafka.passwordSecret.key }}
+            - name: AUTHORIZATION_SERVER_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.application.authServer.clientSecret.name }}
+                  key: {{ .Values.application.authServer.clientSecret.key }}

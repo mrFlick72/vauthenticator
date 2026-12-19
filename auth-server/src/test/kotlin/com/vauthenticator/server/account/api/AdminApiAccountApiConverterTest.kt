@@ -22,6 +22,6 @@ internal class AdminApiAccountApiConverterTest {
         assertEquals(
             AdminApiAccountApiRepresentation(accountLocked = true, enabled = true, email = "email@domain.com", authorities = setOf(
                 adminRole
-            )), accountApiRepresentation)
+            ), firstName = "A First Name", lastName = "A Last Name"), accountApiRepresentation)
     }
 }

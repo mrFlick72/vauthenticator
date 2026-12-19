@@ -1,5 +1,5 @@
-# communication-server configuration for the local environment (docker-compose.yml): it receives the Communication
-# Requests of the auth-server running on the host and sends the emails to mailhog (http://localhost:8025).
+# communication-server configuration for the local environment (docker-compose.yml): it reacts to the events of the
+# auth-server running on the host and sends the emails to mailhog (http://localhost:8025).
 spring:
   kafka:
     bootstrap-servers: kafka:29092
@@ -12,11 +12,21 @@ spring:
         jwt:
           # the auth-server runs on the host, not in the compose stack
           jwk-set-uri: http://host.docker.internal:9090/oauth2/jwks
+      client:
+        # the Welcome Resend reads accounts as the client app the auth-server's tenant setup creates
+        registration:
+          vauthenticator:
+            client-secret: secret
+        provider:
+          vauthenticator:
+            token-uri: http://host.docker.internal:9090/oauth2/token
 
 # the management UI calls the template API from the browser
 communication:
   cors:
     allowed-origins: http://local.management.vauthenticator.com:8085
+  authorization-server:
+    base-url: http://host.docker.internal:9090
 
 document:
   engine: file-system

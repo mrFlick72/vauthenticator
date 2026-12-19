@@ -36,8 +36,9 @@ vocabulary is in `CONTEXT.md`.
     `spring-boot-starter-kafka`; without it the auto-configuration is off, and a server that declares a `MessageSubscription`
     anyway fails at startup (`MessagingRequirementsAutoConfiguration`) instead of silently receiving nothing. Connection, TLS and SASL stay under Boot's
     `spring.kafka.*`; the platform adds `messaging.publish-timeout` and `messaging.retry.*`. A Channel is a Kafka topic of the
-    same name; it belongs to the server that consumes it, which also owns the payload's shape (a string, usually JSON the
-    server serializes itself): the platform knows no channel and no message type. `publish` waits for the broker to accept
+    same name; its contract, the payload's shape (a string, usually JSON the server serializes itself), is kept by the
+    server that publishes it, and its subscribers decide on their own what to do with each message (root
+    `docs/adr/0003`): the platform knows no channel and no message type. `publish` waits for the broker to accept
     the message and throws `MessagePublishingException` otherwise, within `messaging.publish-timeout`: the platform sets the
     producer's `max.block.ms` to it, so an unreachable broker fails a publish in seconds, not the producer's default minute. A server receives a Channel by declaring a
     `MessageSubscription` bean, and then needs `spring.kafka.consumer.group-id`. A failed message is retried in place with

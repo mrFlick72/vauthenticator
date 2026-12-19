@@ -77,7 +77,8 @@ aws:
 # names are that release's defaults; change them together with its kafka.* values, or for an external Kafka.
 kafka:
   bootstrapServers: vauthenticator-kafka:9092
-  requestChannel: communication-requests
+  # the authorization server's events Channel
+  eventChannel: authorization-server-events
   consumerGroup: vauthenticator-communication
   username: communicationserver
   # the Secret and key holding this server's Kafka password
@@ -93,10 +94,17 @@ application:
   server:
     port: 8080
 
-  # the authorization server that issues the admin tokens the template API accepts
+  # the authorization server that issues the admin tokens the API accepts
   authServer:
     # its JWKS, reached inside the cluster
     jwkSetUri: http://vauthenticator:8080/oauth2/jwks
+    # its base URL inside the cluster: the Welcome Resend reads accounts there and gets its token at /oauth2/token
+    baseUrl: http://vauthenticator:8080
+    # the secret of the client app vauthenticator-communication-server, which the vauthenticator release's tenant
+    # setup creates; by default the Secret that release generates
+    clientSecret:
+      name: vauthenticator-communication-server-client
+      key: client-secret
 
   # the browser origins allowed to call the template API: the management UI's
   cors:
@@ -124,7 +132,7 @@ application:
     resetPasswordEMailSubject: ""
     mfaEMailSubject: ""
 
-  # retries before a request is set aside on <requestChannel>-dead-letter
+  # retries before an event is set aside on <eventChannel>-dead-letter
   messaging:
     retry:
       maxRetries: 5

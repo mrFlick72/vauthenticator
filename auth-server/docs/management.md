@@ -37,10 +37,11 @@ The first Administrator and the management UI client app (`vauthenticator-manage
 | `tenant-setup.management-ui.allowed-origin` | `http://local.management.vauthenticator.com:8085` | |
 | `tenant-setup.management-ui.post-logout-redirect-uri` | `http://local.management.vauthenticator.com:8085/secure/admin/index` | |
 | `tenant-setup.management-ui.logout-uri` | `http://local.management.vauthenticator.com:8085/logout` | |
+| `tenant-setup.communication-server.client-secret` | `secret` | the secret of the client app `vauthenticator-communication-server` (client credentials, `admin:account-reader` only), which the communication server reads accounts as for the Welcome Resend; give the communication server the same value |
 
 Each property falls back on its own default: setting the email but not the password creates that account with `secret!`. A birth date, phone or locale that does not parse stops the server at startup, naming the property.
 
-The email and SMS templates, their Default Templates and the `/api/email-template` and `/api/sms-template` endpoints belong to the communication server (`communication-server/README.md`). Run the communication server's tenant setup **before** this one: the first accounts are sent welcome emails, which need the templates in place. Its Default Pages are uploaded to the document store by the operator; refreshing the pages of an existing tenant after an upgrade is tracked in #439.
+The email and SMS templates, their Default Templates and the `/api/email-template` and `/api/sms-template` endpoints belong to the communication server (`communication-server/README.md`). Run the communication server's tenant setup **before** this one: the first accounts' sign-ups are published, and the communication server welcomes them with templates that must be in place. Resending an account's welcome email (`PUT /api/sign-up/welcome`) is the communication server's Welcome Resend (root `docs/adr/0003`). Its Default Pages are uploaded to the document store by the operator; refreshing the pages of an existing tenant after an upgrade is tracked in #439.
 
 *URI:* ```Post /actuator/tenant-setup```
 

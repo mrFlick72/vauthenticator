@@ -1,13 +1,13 @@
 {{- if include "vauthenticator.kafka.inNamespace" . }}
 {{- $name := include "vauthenticator.kafka.name" . }}
 {{- $k := .Values.kafka.inNamespace }}
-{{- $requests := .Values.kafka.requestChannel }}
-{{- $deadLetter := printf "%s-dead-letter" .Values.kafka.requestChannel }}
+{{- $events := .Values.kafka.eventChannel }}
+{{- $deadLetter := printf "%s-dead-letter" .Values.kafka.eventChannel }}
 {{- $authServer := .Values.kafka.users.authServer.username }}
 {{- $communicationServer := .Values.kafka.users.communicationServer.username }}
-# Creates the Communication Request topics and grants each server only what it needs (docs/adr/0002): the
-# authorization server writes the request topic; the communication server reads it, in its consumer group, and
-# writes only its dead-letter topic. Idempotent: it runs on every install and upgrade.
+# Creates the topics of the authorization server's events Channel and grants each server only what it needs
+# (docs/adr/0003): the authorization server writes the events topic; the communication server reads it, in its
+# consumer group, and writes only its dead-letter topic. Idempotent: it runs on every install and upgrade.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -63,22 +63,22 @@ spec:
                 sleep 5
               done
 
-              $bin/kafka-topics.sh $cfg --create --if-not-exists --topic {{ $requests }} \
+              $bin/kafka-topics.sh $cfg --create --if-not-exists --topic {{ $events }} \
                 --partitions {{ $k.topics.partitions }} --replication-factor 1 \
-                --config retention.ms={{ $k.topics.requestRetentionMs | int64 }}
+                --config retention.ms={{ $k.topics.eventRetentionMs | int64 }}
               $bin/kafka-topics.sh $cfg --create --if-not-exists --topic {{ $deadLetter }} \
                 --partitions {{ $k.topics.partitions }} --replication-factor 1 \
                 --config retention.ms={{ $k.topics.deadLetterRetentionMs | int64 }}
               # retention changed in values reaches topics created by an earlier release
-              $bin/kafka-configs.sh $cfg --alter --entity-type topics --entity-name {{ $requests }} \
-                --add-config retention.ms={{ $k.topics.requestRetentionMs | int64 }}
+              $bin/kafka-configs.sh $cfg --alter --entity-type topics --entity-name {{ $events }} \
+                --add-config retention.ms={{ $k.topics.eventRetentionMs | int64 }}
               $bin/kafka-configs.sh $cfg --alter --entity-type topics --entity-name {{ $deadLetter }} \
                 --add-config retention.ms={{ $k.topics.deadLetterRetentionMs | int64 }}
 
               $bin/kafka-acls.sh $cfg --add --allow-principal User:{{ $authServer }} \
-                --operation Write --operation Describe --topic {{ $requests }}
+                --operation Write --operation Describe --topic {{ $events }}
               $bin/kafka-acls.sh $cfg --add --allow-principal User:{{ $communicationServer }} \
-                --operation Read --operation Describe --topic {{ $requests }}
+                --operation Read --operation Describe --topic {{ $events }}
               $bin/kafka-acls.sh $cfg --add --allow-principal User:{{ $communicationServer }} \
                 --operation Read --group {{ .Values.kafka.communicationServerGroup }}
               $bin/kafka-acls.sh $cfg --add --allow-principal User:{{ $communicationServer }} \

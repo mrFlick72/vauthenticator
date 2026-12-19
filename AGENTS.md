@@ -16,7 +16,7 @@ Project boundaries:
 
 - `platform`: `vauthenticator-platform-parent` (build conventions and managed versions) and `vauthenticator-platform` (the shared mechanisms: Document storage, then cache, events, i18n, extensions); it holds mechanisms, never a server's concepts, and never imports a server. The root `pom.xml` aggregates it with `auth-server` and `communication-server`, so a platform change is built and tested against the servers in the same change (`docs/adr/0001`)
 - `auth-server`: backend authorization server, local auth-server assets, and auth-server docs
-- `communication-server`: the email and SMS templates, their admin API and Default Templates, and the delivery of the Communication Requests it receives on its own Channel (`docs/adr/0002`); it owns the request contract (`communication-server/docs/communication-requests.md`), so a change to it is a cross-project change with the authorization server
+- `communication-server`: the email and SMS templates, their admin API and Default Templates, the Welcome Resend, and the emails and SMS it sends for the authorization server's events (`docs/adr/0002`, `docs/adr/0003`); the events contract belongs to the authorization server (`auth-server/docs/authorization-server-events.md`), so a change to it is a cross-project change between the two
 - `management-ui`: standalone React admin UI, nginx local serving config, and UI docs
 - `helm-charts`: Kubernetes/Helm packaging and chart documentation
 - `e2e`: end-to-end test suite, its compose stack and e2e-only configuration; it builds `auth-server`, `communication-server` and `management-ui` from the working tree; a fix in their sources surfaced by e2e is a cross-project change and must be called out

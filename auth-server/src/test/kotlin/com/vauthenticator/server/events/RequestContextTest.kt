@@ -1,5 +1,9 @@
 package com.vauthenticator.server.events
 
+import com.vauthenticator.server.account.domain.profile
+import com.vauthenticator.server.account.domain.signup.SignedUpAccount
+import com.vauthenticator.server.support.AccountTestFixture
+
 import com.vauthenticator.platform.events.RequestContext
 
 import com.vauthenticator.server.account.domain.Email
@@ -70,7 +74,7 @@ class RequestContextTest {
         Email("anemail@domain.com"),
         ClientAppFixture.aClientAppId(),
         Instant.now(),
-        Password("A_PASSWORD")
+        SignedUpAccount(AccountTestFixture.anAccount().profile(), Password("A_PASSWORD"))
     )
 
     private fun sha256Hex(value: String) =

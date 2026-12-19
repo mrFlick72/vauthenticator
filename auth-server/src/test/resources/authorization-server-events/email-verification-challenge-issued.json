@@ -1,0 +1,22 @@
+{
+  "id": "7a2c9e41-3b6d-4f8a-b1e0-5d4c3b2a1f09",
+  "type": "EmailVerificationChallengeIssued",
+  "occurredAt": "2026-12-05T10:00:00Z",
+  "principal": "jane.doe@example.com",
+  "data": {
+    "account": {
+      "username": "jane.doe@example.com",
+      "email": "jane.doe@example.com",
+      "firstName": "Jane",
+      "lastName": "Doe",
+      "birthDate": "1990-01-01",
+      "phone": "+39 333 1234567",
+      "enabled": true,
+      "authorities": ["ROLE_USER"]
+    },
+    "validUntil": "2026-12-06T10:00:00Z"
+  },
+  "secret": {
+    "verificationEMailLink": "https://auth.example.com/email-verify/a-ticket"
+  }
+}

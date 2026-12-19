@@ -22,8 +22,8 @@ import java.nio.file.Path
 import java.time.Instant
 
 /**
- * The whole server: a Communication Request sent on the request Channel comes out as an email rendered from the
- * Default Template the Tenant Setup saved.
+ * The whole server: an MFA challenge the authorization server publishes on its events Channel comes out as an email
+ * rendered from the Default Template the Tenant Setup saved.
  */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -37,7 +37,10 @@ import java.time.Instant
         "no-reply.email.mfaEMailSubject=your code",
         "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://127.0.0.1:1/jwks",
         "document.engine=file-system",
-        "communication.cors.allowed-origins=http://management.example.com"
+        "communication.cors.allowed-origins=http://management.example.com",
+        "communication.authorization-server.base-url=http://127.0.0.1:1",
+        "spring.security.oauth2.client.registration.vauthenticator.client-secret=secret",
+        "spring.security.oauth2.client.provider.vauthenticator.token-uri=http://127.0.0.1:1/oauth2/token"
     ]
 )
 @EmbeddedKafka(partitions = 1)
@@ -85,14 +88,16 @@ class CommunicationServerApplicationTest {
     )
 
     @Test
-    fun `a communication request on the channel is delivered as an email`() {
+    fun `an MFA challenge on an email device is delivered as an email to its MFA Channel`() {
         assertThat(post(managementPort, "/actuator/tenant-setup").statusCode()).isEqualTo(204)
 
         kafkaTemplate.send(
-            "communication-requests", "request-1",
-            """{"id":"request-1","kind":"EMAIL","type":"MFA","destination":"jane@example.com",
-               "placeholders":{"firstName":"Jane","lastName":"Doe","mfaCode":"123456"},
-               "validUntil":"${Instant.now().plusSeconds(300)}"}"""
+            "authorization-server-events", "event-1",
+            """{"id":"event-1","type":"MfaChallengeIssued","occurredAt":"${Instant.now()}","principal":"jane.doe@example.com",
+               "data":{"account":{"username":"jane.doe@example.com","email":"jane.doe@example.com","firstName":"Jane","lastName":"Doe",
+                                  "enabled":true,"authorities":["ROLE_USER"]},
+                       "mfaMethod":"EMAIL_MFA_METHOD","mfaChannel":"jane@example.com","validUntil":"${Instant.now().plusSeconds(300)}"},
+               "secret":{"mfaCode":"123456"}}"""
         ).get()
 
         assertThat(greenMail.waitForIncomingEmail(20_000, 1)).isTrue()

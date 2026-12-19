@@ -1,5 +1,5 @@
-# communication-server configuration for the e2e stack (e2e/docker-compose.yml): it receives the auth-server's
-# Communication Requests on Kafka and sends the emails to mailhog.
+# communication-server configuration for the e2e stack (e2e/docker-compose.yml): it reacts to the auth-server's
+# events on Kafka and sends the emails to mailhog.
 spring:
   kafka:
     bootstrap-servers: kafka:9092
@@ -11,11 +11,21 @@ spring:
       resourceserver:
         jwt:
           jwk-set-uri: http://auth-server:9090/oauth2/jwks
+      client:
+        # the Welcome Resend reads accounts as the client app the auth-server's tenant setup creates
+        registration:
+          vauthenticator:
+            client-secret: secret
+        provider:
+          vauthenticator:
+            token-uri: http://auth-server:9090/oauth2/token
 
 # the management UI calls the template API from the browser
 communication:
   cors:
     allowed-origins: http://local.management.vauthenticator.com:8085
+  authorization-server:
+    base-url: http://auth-server:9090
 
 document:
   engine: file-system

@@ -17,7 +17,7 @@ _Avoid_: category, folder
 ### Messaging
 
 **Channel**:
-A named stream of messages one server sends to another, such as the Communication Requests the communication server receives. A channel belongs to the server that consumes it: that server decides what a message on it must contain, the way a server owns its own API, and any server may send to it by following that contract. It is the one thing servers share, and only by name and contract: the platform knows no channel of its own and no message type.
+A named stream of messages between servers, such as the events the authorization server publishes for any server that wants to react to them. Its contract — what a message on it means and must contain — is kept by the server that publishes it, since today one server publishes each channel and others react to it; the subscribers decide on their own what to do with each message. It is the one thing servers share, and only by name and contract: the platform knows no channel of its own and no message type.
 _Avoid_: topic, queue (how a broker keeps a channel, not what it is)
 
 **Permanent Failure**:

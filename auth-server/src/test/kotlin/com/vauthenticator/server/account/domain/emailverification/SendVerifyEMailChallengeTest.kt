@@ -2,7 +2,9 @@ package com.vauthenticator.server.account.domain.emailverification
 
 import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.account.domain.AccountRepository
-import com.vauthenticator.server.communication.domain.EMailSenderService
+import com.vauthenticator.server.support.RecordingEventsDispatcher
+import com.vauthenticator.server.account.domain.profile
+import com.vauthenticator.server.events.EmailVerificationChallengeIssuedEvent
 import com.vauthenticator.server.mfa.domain.MfaMethodsEnrollment
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
@@ -22,6 +24,10 @@ import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
 
 @ExtendWith(MockKExtension::class)
 internal class SendVerifyEMailChallengeTest {
@@ -35,8 +41,9 @@ internal class SendVerifyEMailChallengeTest {
     @MockK
     lateinit var mfaMethodsEnrollment: MfaMethodsEnrollment
 
-    @MockK
-    lateinit var mailVerificationMailSender: EMailSenderService
+    private val eventsDispatcher = RecordingEventsDispatcher()
+    private val dispatched = eventsDispatcher.dispatched
+    private val now = Instant.parse("2026-12-19T10:00:00Z")
 
     private lateinit var underTest: SendVerifyEMailChallenge
 
@@ -45,25 +52,34 @@ internal class SendVerifyEMailChallengeTest {
         underTest = SendVerifyEMailChallenge(
             accountRepository,
             mfaMethodsEnrollment,
-            mailVerificationMailSender,
-            "https://vauthenticator.com"
+            eventsDispatcher,
+            "https://vauthenticator.com",
+            Clock.fixed(now, ZoneOffset.UTC),
+            Duration.ofHours(24)
         )
     }
 
     @Test
-    internal fun `happy path`() {
+    internal fun `an email verification challenge is issued with its link, valid as long as its ticket`() {
         val account = anAccount()
         val ticketId = TicketId("A_TICKET")
-        val requestContext = mapOf("verificationEMailLink" to "https://vauthenticator.com/email-verify/A_TICKET")
-
 
         every { accountRepository.accountFor(account.email) } returns account
         every { mfaMethodsEnrollment.enrollForEmailVerification(account.email) } returns ticketId
-        every { mailVerificationMailSender.sendFor(account, requestContext) } just runs
 
         underTest.sendVerifyMail(account.email)
 
-        verify { mailVerificationMailSender.sendFor(account, requestContext) }
+        val event = dispatched.single() as EmailVerificationChallengeIssuedEvent
+        Assertions.assertEquals(account.email, event.principal)
+        Assertions.assertEquals(now, event.timeStamp)
+        Assertions.assertEquals(
+            EmailVerificationChallenge(
+                account.profile(),
+                "https://vauthenticator.com/email-verify/A_TICKET",
+                now.plus(Duration.ofHours(24))
+            ),
+            event.payload
+        )
     }
 
     @Test
@@ -77,7 +93,7 @@ internal class SendVerifyEMailChallengeTest {
 
         verify { mfaMethodsEnrollment.associateVerifiedEmail(account.email) }
         verify(exactly = 0) { mfaMethodsEnrollment.enrollForEmailVerification(any()) }
-        verify(exactly = 0) { mailVerificationMailSender.sendFor(any(), any()) }
+        Assertions.assertTrue(dispatched.isEmpty())
     }
 
     @Test

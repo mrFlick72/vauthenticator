@@ -1,19 +1,30 @@
 package com.vauthenticator.server.account.domain.emailverification
 
+import com.vauthenticator.platform.events.EventsDispatcher
+import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.account.domain.AccountRepository
-import com.vauthenticator.server.communication.domain.EMailSenderService
+import com.vauthenticator.server.account.domain.Email
+import com.vauthenticator.server.account.domain.profile
+import com.vauthenticator.server.events.EmailVerificationChallengeIssuedEvent
 import com.vauthenticator.server.mfa.domain.MfaMethodsEnrollment
-import com.vauthenticator.server.ticket.domain.TicketId
+import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import org.slf4j.LoggerFactory
+import java.time.Clock
+import java.time.Duration
 
-private const val LINK_KEY = "verificationEMailLink"
-
+/**
+ * Issues an email-verification challenge for an account whose email is not verified yet. It only says so, with an
+ * event: how the account holder hears of it is up to the servers that react to it. The link works as long as its
+ * Ticket, [ticketTtl].
+ */
 class SendVerifyEMailChallenge(
     private val accountRepository: AccountRepository,
     private val mfaMethodsEnrollment: MfaMethodsEnrollment,
-    private val mailVerificationMailSender: EMailSenderService,
-    private val frontChannelBaseUrl: String
+    private val eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
+    private val frontChannelBaseUrl: String,
+    private val clock: Clock,
+    private val ticketTtl: Duration
 ) {
 
     private val logger = LoggerFactory.getLogger(SendVerifyEMailChallenge::class.java)
@@ -25,17 +36,23 @@ class SendVerifyEMailChallenge(
                 mfaMethodsEnrollment.associateVerifiedEmail(account.email)
             } else {
                 val verificationTicket = mfaMethodsEnrollment.enrollForEmailVerification(account.email)
-                val mailContext = mailContextFrom(verificationTicket)
-                mailVerificationMailSender.sendFor(account, mailContext)
+                val now = clock.instant()
+                eventsDispatcher.dispatch(
+                    EmailVerificationChallengeIssuedEvent(
+                        Email(account.email),
+                        ClientAppId.empty(),
+                        now,
+                        EmailVerificationChallenge(
+                            account = account.profile(),
+                            verificationEMailLink = "$frontChannelBaseUrl/email-verify/${verificationTicket.content}",
+                            validUntil = now.plus(ticketTtl)
+                        )
+                    )
+                )
             }
         } ?: throw run {
             logger.warn("account not found")
             AccountNotFoundException("account not found")
         }
-
-    private fun mailContextFrom(ticketId: TicketId): Map<String, String> {
-        val verificationLink = "$frontChannelBaseUrl/email-verify/${ticketId.content}"
-        return mapOf(LINK_KEY to verificationLink)
-    }
 
 }

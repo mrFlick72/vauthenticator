@@ -26,14 +26,14 @@ This lists the available charts. A working deployment also needs server infrastr
 ## Install order
 
 1. Install the `vauthenticator` chart. By default it also runs a single-node Kafka, secured with TLS, passwords and access rules, and generates its credentials.
-2. Install the `communication-server` chart in the same namespace. By default it connects to that Kafka with those credentials. Set your SMTP server, the sender address and subjects, the storage for the templates, and the management UI's address in `application.cors.allowedOrigins`.
+2. Install the `communication-server` chart in the same namespace. By default it connects to that Kafka with those credentials, and to the authorization server with the client secret the `vauthenticator` chart generates for it. Set your SMTP server, the sender address and subjects, the storage for the templates, and the management UI's address in `application.cors.allowedOrigins`.
 3. Install the `management-ui` chart, with the communication server's public address in `application.communicationBaseUrl`.
 
 To use your own Kafka, turn off `in-namespace.kafka.enabled` and set the connection in both charts. The [authorization server chart configuration](https://github.com/mrFlick72/vauthenticator/blob/main/helm-charts/charts/README.md#kafka) lists what the broker must offer.
 
 ## First administrator and management UI addresses
 
-The tenant setup creates the first administrator account and registers the management UI. Set their values in the `vauthenticator` chart before you run it:
+The tenant setup creates the first administrator account, registers the management UI, and registers the communication server as a client that can read accounts, which it needs to resend welcome emails. Set their values in the `vauthenticator` chart before you run it:
 
 ```yaml
 application:
@@ -98,7 +98,8 @@ The authorization server chart's HTTPRoute can also attach to a Gateway already 
 - Copy the `email/` and `sms/` folders, as they are, from the authorization server's document store to the communication server's. Do not run the tenant setups on an existing installation.
 - Move the `application.emailProvider` and `application.email` values from the `vauthenticator` chart to the `communication-server` chart. The email-verification message now uses its own subject, `verificationEMailSubject`, instead of the welcome one.
 - Set `application.communicationBaseUrl`, now required, in the `management-ui` chart, and the management UI's address in `application.cors.allowedOrigins` in the `communication-server` chart.
-- The template APIs, `/api/email-template` and `/api/sms-template`, moved to the communication server with the same paths and scopes. Point your integrations at its address.
+- The template APIs, `/api/email-template` and `/api/sms-template`, and the welcome email resend, `/api/sign-up/welcome`, moved to the communication server with the same paths and scopes. Point your integrations at its address.
+- The communication server resends welcome emails as the client `vauthenticator-communication-server`, which the tenant setup creates only on a new installation. On an existing one, register it yourself in the management UI, as the upgrade notes describe, with the secret the `vauthenticator` chart generated.
 
 [Read the 0.11 upgrade notes](https://github.com/mrFlick72/vauthenticator/blob/main/changelog/0.11.md#warning-upgrade-notes), which also cover installations without the charts, your own Kafka, and Argo CD.
 

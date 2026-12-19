@@ -3,17 +3,19 @@ in-namespace:
     enabled: true
   db:
     enabled: true
-  # a single-node Kafka for the Communication Requests (docs/adr/0002), secured by default: TLS, SASL and ACLs.
+  # a single-node Kafka for the authorization server's events (docs/adr/0003), secured by default: TLS, SASL and ACLs.
   # Disable it to use an external Kafka through kafka.bootstrapServers.
   kafka:
     enabled: true
 
-# Kafka carries the Communication Requests from the authorization server to the communication server, installed
-# by the communication-server chart. The secret names and usernames below are what that chart's release reads.
+# Kafka carries the authorization server's events to the communication server, installed by the
+# communication-server chart, which sends an email or SMS for them. The secret names and usernames below are what
+# that chart's release reads.
 kafka:
   # empty: the in-namespace Kafka. Set it, with users.secretName and tls.caSecretName, for an external one.
   bootstrapServers: ""
-  requestChannel: communication-requests
+  # the authorization server's events Channel (auth-server/docs/authorization-server-events.md)
+  eventChannel: authorization-server-events
   # the communication server's consumer group, which the ACLs grant
   communicationServerGroup: vauthenticator-communication
   users:
@@ -48,8 +50,8 @@ kafka:
       validityDays: 3650
     topics:
       partitions: 3
-      # short retention: a request carries codes and links (docs/adr/0002)
-      requestRetentionMs: 3600000
+      # short retention: an event carries codes and links in its secret part (docs/adr/0003)
+      eventRetentionMs: 3600000
       deadLetterRetentionMs: 86400000
 
 postgresql:
@@ -315,3 +317,11 @@ application:
       allowedOrigin: ""          # http://local.management.vauthenticator.com:8085
       postLogoutRedirectUri: ""  # http://local.management.vauthenticator.com:8085/secure/admin/index
       logoutUri: ""              # http://local.management.vauthenticator.com:8085/logout
+    # the client app vauthenticator-communication-server, which the communication server reads accounts as (its
+    # Welcome Resend). Its secret is read from clientSecret.name when set (a Secret created by you), else from the
+    # chart's own vauthenticator-communication-server-client, generated once; the communication-server chart reads
+    # the same Secret.
+    communicationServer:
+      clientSecret:
+        name: ""
+        key: client-secret

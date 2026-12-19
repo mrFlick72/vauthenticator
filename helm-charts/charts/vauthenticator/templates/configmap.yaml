@@ -56,14 +56,12 @@ data:
             name: {{ .Values.application.documentRepository.documentType.staticAsset.cacheName }}
             ttl: {{ .Values.application.documentRepository.documentType.staticAsset.cacheTtl }}
 
-    # emails and SMS are Communication Requests to the communication server (docs/adr/0002)
-    communication:
-      request-channel: {{ .Values.kafka.requestChannel }}
-
     event:
       consumer:
         enable:
           logger-event-consumer: {{ .Values.application.events.enableLoggerConsumer }}
+      # the events other servers react to, such as the communication server sending emails and SMS (docs/adr/0003)
+      channel: {{ .Values.kafka.eventChannel }}
     mfa:
       otp:
         length: {{ .Values.application.mfa.otp.otpLength }}
@@ -100,9 +98,11 @@ data:
     {{- range $key, $value := dict "redirect-uri" $tenantSetUp.managementUi.redirectUri "allowed-origin" $tenantSetUp.managementUi.allowedOrigin "post-logout-redirect-uri" $tenantSetUp.managementUi.postLogoutRedirectUri "logout-uri" $tenantSetUp.managementUi.logoutUri }}
     {{- if $value }}{{- $_ := set $managementUi $key $value }}{{- end }}
     {{- end }}
-    {{- if or $adminAccount $managementUi }}
 
     tenant-setup:
+      # its secret, from a Secret (deployment.yaml), is never written here: only a reference to its env var
+      communication-server:
+        client-secret: "${TENANT_SETUP_COMMUNICATION_SERVER_CLIENT_SECRET}"
       {{- if $adminAccount }}
       admin-account:
         {{- range $key, $value := $adminAccount }}
@@ -115,7 +115,6 @@ data:
         {{ $key }}: {{ $value | quote }}
         {{- end }}
       {{- end }}
-    {{- end }}
 
     spring:
       profiles:

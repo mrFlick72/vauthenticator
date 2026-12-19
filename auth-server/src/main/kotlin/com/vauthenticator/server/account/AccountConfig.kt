@@ -15,13 +15,6 @@ import com.vauthenticator.server.account.domain.emailverification.SendVerifyEMai
 import com.vauthenticator.server.account.domain.emailverification.SendVerifyEMailChallengeUponSignUpEventConsumer
 import com.vauthenticator.server.account.domain.emailverification.VerifyEMailChallenge
 import com.vauthenticator.server.account.domain.signup.SignUpUse
-import com.vauthenticator.server.account.domain.welcome.SayWelcome
-import com.vauthenticator.server.account.domain.welcome.SendWelcomeMailUponSignUpEventConsumer
-import com.vauthenticator.server.communication.communicationRequestIds
-import com.vauthenticator.server.communication.domain.CommunicationRequestEMailSender
-import com.vauthenticator.server.communication.domain.CommunicationRequestSender
-import com.vauthenticator.server.communication.domain.EMailSenderService
-import com.vauthenticator.server.communication.domain.EMailType
 import com.vauthenticator.server.mfa.domain.MfaMethodsEnrollment
 import com.vauthenticator.server.mfa.domain.MfaMethodsEnrollmentAssociation
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
@@ -79,39 +72,25 @@ class AccountRepositoryConfig {
 
 
 @Configuration(proxyBeanMethods = false)
-class WelcomeConfig {
-
-    @Bean
-    fun sayWelcome(
-        accountRepository: AccountRepository,
-        welcomeMailSender: EMailSenderService
-    ) = SayWelcome(accountRepository, welcomeMailSender)
-
-    @Bean
-    fun welcomeMailSender(communicationRequestSender: CommunicationRequestSender, clock: Clock): EMailSenderService =
-        CommunicationRequestEMailSender(EMailType.WELCOME, communicationRequestSender, clock, communicationRequestIds)
-
-    @Bean
-    fun sendWelcomeMailUponSignUpEventConsumer(sayWelcome: SayWelcome) =
-        SendWelcomeMailUponSignUpEventConsumer(sayWelcome)
-}
-
-
-@Configuration(proxyBeanMethods = false)
 class EMailVerificationConfig {
 
     @Bean
     fun sendVerifyMailChallenge(
         accountRepository: AccountRepository,
         mfaMethodsEnrollment: MfaMethodsEnrollment,
-        verificationMailSender: EMailSenderService,
-        @Value("\${vauthenticator.host}") frontChannelBaseUrl: String
+        eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
+        @Value("\${vauthenticator.host}") frontChannelBaseUrl: String,
+        clock: Clock,
+        // the link carries an email-verification Ticket: it works only while the Ticket lives
+        @Value("\${ticket.ttl.email-verification:24h}") emailVerificationTtl: Duration
     ) =
         SendVerifyEMailChallenge(
             accountRepository,
             mfaMethodsEnrollment,
-            verificationMailSender,
-            frontChannelBaseUrl
+            eventsDispatcher,
+            frontChannelBaseUrl,
+            clock,
+            emailVerificationTtl
         )
 
     @Bean
@@ -127,16 +106,6 @@ class EMailVerificationConfig {
             accountAdministration,
             mfaMethodsEnrollmentAssociation
         )
-
-    // the email carries an email-verification Ticket: it is worth sending only while the Ticket lives
-    @Bean
-    fun verificationMailSender(
-        communicationRequestSender: CommunicationRequestSender,
-        clock: Clock,
-        @Value("\${ticket.ttl.email-verification:24h}") emailVerificationTtl: Duration
-    ): EMailSenderService = CommunicationRequestEMailSender(
-        EMailType.EMAIL_VERIFICATION, communicationRequestSender, clock, communicationRequestIds, emailVerificationTtl
-    )
 
     @Bean
     fun sendVerifyMailChallengeUponSignUpEventConsumer(mailChallenge: SendVerifyEMailChallenge) =

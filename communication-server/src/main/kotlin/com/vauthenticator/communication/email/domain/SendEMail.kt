@@ -1,6 +1,6 @@
 package com.vauthenticator.communication.email.domain
 
-import com.vauthenticator.communication.request.domain.EMailRequest
+import com.vauthenticator.communication.message.domain.EMailMessage
 import com.vauthenticator.communication.template.domain.EMailType
 import com.vauthenticator.communication.template.domain.TemplateRenderer
 import com.vauthenticator.communication.template.domain.TemplateRepository
@@ -27,13 +27,13 @@ data class EMail(val to: String, val from: String, val subject: String, val html
 
 fun interface EMailDelivery {
     /**
-     * @throws com.vauthenticator.communication.request.domain.InvalidDestinationException when the address can
+     * @throws com.vauthenticator.communication.message.domain.InvalidDestinationException when the address can
      * never receive it; any other failure may succeed on a retry
      */
     fun deliver(email: EMail)
 }
 
-/** Renders the request's Email Template with its placeholders and hands the email over for delivery. */
+/** Renders the message's Email Template with its placeholders and hands the email over for delivery. */
 class SendEMail(
     private val templateRepository: TemplateRepository,
     private val templateRenderer: TemplateRenderer,
@@ -41,15 +41,15 @@ class SendEMail(
     private val delivery: EMailDelivery
 ) {
 
-    fun send(request: EMailRequest) {
-        val template = templateRepository.emailTemplateFor(request.emailType)
+    fun send(message: EMailMessage) {
+        val template = templateRepository.emailTemplateFor(message.emailType)
         // templates address the account holder by `email`; the destination is that address
-        val placeholders = mapOf("email" to request.destination) + request.placeholders
+        val placeholders = mapOf("email" to message.destination) + message.placeholders
         delivery.deliver(
             EMail(
-                to = request.destination,
+                to = message.destination,
                 from = noReply.from,
-                subject = noReply.subjectFor(request.emailType),
+                subject = noReply.subjectFor(message.emailType),
                 htmlBody = templateRenderer.render(template.body, placeholders)
             )
         )

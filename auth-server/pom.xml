@@ -28,7 +28,7 @@
     </properties>
 
     <dependencies>
-        <!-- Communication Requests to the communication server, on Kafka through the platform's messaging (spring.kafka.*) -->
+        <!-- the events other servers react to, on Kafka through the platform's messaging (spring.kafka.*) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-kafka</artifactId>

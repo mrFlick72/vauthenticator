@@ -15,8 +15,8 @@ react to them inside the auth-server, and the same pipeline is the base for audi
    `VAuthenticatorAuthEvent` by `SpringEventEventsDispatcher`.
 2. The collector, the platform's `ConsumingEventsCollector` declared in `EventsConfig`, receives every `VAuthenticatorEvent` and passes it to each `EventConsumer` whose
    `handleable` accepts it.
-3. Consumers today: the logger, signup, welcome mail, verification mail, and the password history kept on reset and
-   change.
+3. Consumers today: the logger, the password history kept on signup, reset and change, the verification challenge
+   issued on signup, and `ChannelPublishingEventConsumer`, which publishes some events to other servers (below).
 
 The pipeline itself comes from the platform (`com.vauthenticator.platform.events`): the abstract `VAuthenticatorEvent` (principal,
 client id, timestamp, payload, request context), `RequestContext`, the generic dispatcher/collector/consumer contracts,
@@ -29,10 +29,21 @@ principal and client id. It uses the platform contracts directly, as `EventsDisp
 `PublishingEventsDispatcher<VAuthenticatorEvent>` and the event logger the platform's
 `LoggingEventConsumer<VAuthenticatorEvent>`. `SpringEventEventsDispatcher` is not a dispatcher bean: it listens for the
 Spring Security authentication events and hands them to that dispatcher.
-`Password` is a `SensitivePayload`, so the logger never writes it.
+`Password` is a `SensitivePayload`, so the logger never writes it; so are the payloads that carry a secret or the
+account holder's values (`SignedUpAccount`, `EmailVerificationChallenge`, `ResetPasswordChallenge`,
+`IssuedMfaChallenge`), which the logger writes as their type only.
 
-Everything runs synchronously, on the thread that raised the event. Nothing is published outside the auth-server; a
-broker or a store would be one more `EventConsumer`.
+Everything runs synchronously, on the thread that raised the event.
+
+## Published events
+
+`ChannelPublishingEventConsumer` publishes the events on its list to the events Channel, `authorization-server-events`
+(`event.channel`), for other servers to react to (root `docs/adr/0003`): `SignUpEvent` as `AccountSignedUp`, and the
+Challenge Issued events `EmailVerificationChallengeIssuedEvent`, `ResetPasswordChallengeIssuedEvent` and
+`MfaChallengeIssuedEvent`. The contract is [authorization-server-events.md](authorization-server-events.md). It runs
+for every event, unlike the consumers switched on by `event.consumer.enable.*`, after the consumers that keep this
+server's own state; a publish the broker refuses fails the use case, so the account holder can ask again. Another
+event joins the list deliberately, with its published payload designed.
 
 ## What an event carries
 

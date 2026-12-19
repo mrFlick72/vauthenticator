@@ -7,22 +7,36 @@ import com.vauthenticator.communication.email.domain.NoReplyEMailConfiguration
 import com.vauthenticator.communication.email.domain.SendEMail
 import com.vauthenticator.communication.management.DefaultTemplateSetUpJob
 import com.vauthenticator.communication.management.TenantSetUpEndPoint
-import com.vauthenticator.communication.request.adapter.JsonCommunicationRequestReader
-import com.vauthenticator.communication.request.domain.CommunicationRequestHandler
+import com.vauthenticator.communication.event.adapter.JsonAuthorizationServerEventReader
+import com.vauthenticator.communication.event.domain.AuthorizationServerEventHandler
 import com.vauthenticator.communication.sms.adapter.SnsSmsDelivery
 import com.vauthenticator.communication.sms.domain.SendSms
 import com.vauthenticator.communication.template.adapter.DocumentTemplateRepository
 import com.vauthenticator.communication.template.adapter.JinjavaTemplateRenderer
 import com.vauthenticator.communication.template.domain.TemplateRenderer
 import com.vauthenticator.communication.template.domain.TemplateRepository
+import com.vauthenticator.communication.welcome.adapter.RestClientAccountReader
+import com.vauthenticator.communication.welcome.domain.AccountReader
+import com.vauthenticator.communication.welcome.domain.WelcomeResend
 import com.vauthenticator.platform.document.domain.DocumentRepository
 import com.vauthenticator.platform.messaging.domain.MessageSubscription
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.mail.javamail.JavaMailSender
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
+import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor
+import org.springframework.web.client.RestClient
 import software.amazon.awssdk.services.sns.SnsClient
 import java.time.Clock
+import java.util.UUID
+
+/** The client registration (`spring.security.oauth2.client.registration.<id>`) this server calls the authorization server as. */
+const val AUTHORIZATION_SERVER_REGISTRATION = "vauthenticator"
 
 @Configuration(proxyBeanMethods = false)
 class CommunicationConfig {
@@ -49,17 +63,46 @@ class CommunicationConfig {
     fun sendSms(templateRepository: TemplateRepository, templateRenderer: TemplateRenderer, snsClient: SnsClient) =
         SendSms(templateRepository, templateRenderer, SnsSmsDelivery(snsClient))
 
-    /** This server's inbox: the Channel other servers send Communication Requests to. */
+    /** The authorization server's events Channel: this server sends an email or SMS for the events it knows. */
     @Bean
-    fun communicationRequestSubscription(
-        @Value("\${communication.request-channel}") requestChannel: String,
+    fun authorizationServerEventSubscription(
+        @Value("\${communication.event-channel}") eventChannel: String,
         sendEMail: SendEMail,
         sendSms: SendSms,
         clock: Clock
     ) = MessageSubscription(
-        requestChannel,
-        CommunicationRequestHandler(JsonCommunicationRequestReader(), sendEMail, sendSms, clock)
+        eventChannel,
+        AuthorizationServerEventHandler(JsonAuthorizationServerEventReader(), sendEMail, sendSms, clock)
     )
+
+    /**
+     * Reads accounts from the authorization server for the Welcome Resend, as the client app
+     * `vauthenticator-communication-server` (client credentials). The token belongs to this server, not to the
+     * caller of the resend: every call uses the same principal, so one token is fetched and reused until it expires.
+     */
+    @Bean
+    fun accountReader(
+        restClientBuilder: RestClient.Builder,
+        clientRegistrationRepository: ClientRegistrationRepository,
+        authorizedClientService: OAuth2AuthorizedClientService,
+        @Value("\${communication.authorization-server.base-url}") authorizationServerBaseUrl: String
+    ): AccountReader {
+        val authorizedClientManager =
+            AuthorizedClientServiceOAuth2AuthorizedClientManager(clientRegistrationRepository, authorizedClientService)
+                .apply { setAuthorizedClientProvider(OAuth2AuthorizedClientProviderBuilder.builder().clientCredentials().build()) }
+        val thisServer = UsernamePasswordAuthenticationToken.unauthenticated(AUTHORIZATION_SERVER_REGISTRATION, null)
+        val accessToken = OAuth2ClientHttpRequestInterceptor(authorizedClientManager).apply {
+            setClientRegistrationIdResolver { AUTHORIZATION_SERVER_REGISTRATION }
+            setPrincipalResolver { thisServer }
+        }
+        return RestClientAccountReader(
+            restClientBuilder.baseUrl(authorizationServerBaseUrl).requestInterceptor(accessToken).build()
+        )
+    }
+
+    @Bean
+    fun welcomeResend(accountReader: AccountReader, sendEMail: SendEMail) =
+        WelcomeResend(accountReader, sendEMail) { UUID.randomUUID().toString() }
 
     @Bean
     fun templatePermissions() = TemplatePermissions()

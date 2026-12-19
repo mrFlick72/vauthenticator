@@ -1,6 +1,6 @@
 package com.vauthenticator.communication.sms.adapter
 
-import com.vauthenticator.communication.request.domain.InvalidDestinationException
+import com.vauthenticator.communication.message.domain.InvalidDestinationException
 import com.vauthenticator.communication.sms.domain.Sms
 import com.vauthenticator.communication.sms.domain.SmsDelivery
 import software.amazon.awssdk.services.sns.SnsClient

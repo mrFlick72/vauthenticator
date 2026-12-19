@@ -2,8 +2,9 @@ package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.server.account.domain.Account
 import com.vauthenticator.server.account.domain.AccountRepository
-import com.vauthenticator.server.communication.domain.EMailSenderService
-import com.vauthenticator.server.communication.domain.SmsSenderService
+import com.vauthenticator.server.support.RecordingEventsDispatcher
+import com.vauthenticator.server.account.domain.profile
+import com.vauthenticator.server.events.MfaChallengeIssuedEvent
 import com.vauthenticator.server.support.MfaFixture.account
 import com.vauthenticator.server.support.MfaFixture.accountWithPhone
 import com.vauthenticator.server.support.MfaFixture.associatedMfaAccountMethod
@@ -16,14 +17,16 @@ import com.vauthenticator.server.support.MfaFixture.userName
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
-import io.mockk.just
-import io.mockk.runs
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
-import java.util.*
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.stream.Stream
 
 
@@ -36,11 +39,9 @@ class MfaChallengeSenderTest {
     @MockK
     lateinit var accountRepository: AccountRepository
 
-    @MockK
-    lateinit var emailSenderService: EMailSenderService
-
-    @MockK
-    lateinit var smsSenderService: SmsSenderService
+    private val eventsDispatcher = RecordingEventsDispatcher()
+    private val dispatched = eventsDispatcher.dispatched
+    private val now = Instant.parse("2026-12-19T10:00:00Z")
 
     @MockK
     lateinit var mfaAccountMethodsRepository: MfaAccountMethodsRepository
@@ -52,9 +53,10 @@ class MfaChallengeSenderTest {
         uut = MfaChallengeSender(
             accountRepository,
             otp,
-            emailSenderService,
-            smsSenderService,
-            mfaAccountMethodsRepository
+            eventsDispatcher,
+            mfaAccountMethodsRepository,
+            Clock.fixed(now, ZoneOffset.UTC),
+            Duration.ofSeconds(600)
         )
     }
 
@@ -68,6 +70,8 @@ class MfaChallengeSenderTest {
         testSetup(mfaChannel, mfaMethod, testAccount)
 
         uut.sendMfaChallengeFor(userName, mfaDeviceId)
+
+        assertChallengeIssued(mfaChannel, mfaMethod, testAccount)
     }
 
     @ParameterizedTest
@@ -81,6 +85,17 @@ class MfaChallengeSenderTest {
         testSetup(mfaChannel, mfaMethod, testAccount)
 
         uut.sendMfaChallengeFor(userName)
+
+        assertChallengeIssued(mfaChannel, mfaMethod, testAccount)
+    }
+
+    private fun assertChallengeIssued(mfaChannel: String, mfaMethod: MfaMethod, testAccount: Account) {
+        val event = dispatched.single() as MfaChallengeIssuedEvent
+        assertEquals(testAccount.email, event.principal)
+        assertEquals(
+            IssuedMfaChallenge(testAccount.profile(), mfaMethod, mfaChannel, challenge.content(), now.plusSeconds(600)),
+            event.payload
+        )
     }
 
     private fun testSetup(
@@ -96,19 +111,6 @@ class MfaChallengeSenderTest {
         every { accountRepository.accountFor(userName) } returns testAccount
         every { otp.generateSecretKeyFor(testAccount, mfaMethod, mfaChannel) } returns mfaSecret
         every { otp.getTOTPCode(mfaSecret) } returns challenge
-
-        every {
-            smsSenderService.sendFor(
-                testAccount,
-                mapOf("phone" to mfaChannel, "mfaCode" to challenge.content())
-            )
-        } just runs
-        every {
-            emailSenderService.sendFor(
-                testAccount,
-                mapOf("email" to mfaChannel, "mfaCode" to challenge.content())
-            )
-        } just runs
     }
 
     companion object {
