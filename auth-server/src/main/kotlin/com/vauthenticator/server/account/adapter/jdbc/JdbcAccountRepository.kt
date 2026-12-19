@@ -252,11 +252,10 @@ class JdbcAccountRepository(private val jdbcClient: JdbcClient) : AccountReposit
         }
     }
 
-    // credentials_non_expired has always been written from accountNonExpired: kept as it was
     private fun JdbcClient.StatementSpec.paramsFor(account: Account): JdbcClient.StatementSpec =
         param("accountNonExpired", account.accountNonExpired)
             .param("accountNonLocked", account.accountNonLocked)
-            .param("credentialsNonExpired", account.accountNonExpired)
+            .param("credentialsNonExpired", account.credentialsNonExpired)
             .param("enabled", account.enabled)
             .param("username", account.username)
             .param("password", account.password)
