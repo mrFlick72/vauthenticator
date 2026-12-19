@@ -9,27 +9,22 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.jdbc.datasource.SimpleDriverDataSource
 import java.nio.file.Files
 import java.nio.file.Paths
+import javax.sql.DataSource
 
 val logger: Logger = LoggerFactory.getLogger(JdbcUtils::class.java)
 
 object JdbcUtils {
 
-    val jdbcTemplate: JdbcTemplate = JdbcTemplate(
-        SimpleDriverDataSource(
-            Driver(),
-            "jdbc:postgresql://localhost:5432/",
-            "postgres",
-            "postgres"
-        )
+    // one DataSource, so a test transaction opened on it covers the statements of jdbcClient
+    val dataSource: DataSource = SimpleDriverDataSource(
+        Driver(),
+        "jdbc:postgresql://localhost:5432/",
+        "postgres",
+        "postgres"
     )
-    val jdbcClient: JdbcClient = JdbcClient.create(
-        SimpleDriverDataSource(
-            Driver(),
-            "jdbc:postgresql://localhost:5432/",
-            "postgres",
-            "postgres"
-        )
-    )
+
+    val jdbcTemplate: JdbcTemplate = JdbcTemplate(dataSource)
+    val jdbcClient: JdbcClient = JdbcClient.create(dataSource)
 
     val namedJdbcTemplate: NamedParameterJdbcTemplate = NamedParameterJdbcTemplate(jdbcTemplate)
 
