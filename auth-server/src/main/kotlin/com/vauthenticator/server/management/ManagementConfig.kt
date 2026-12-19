@@ -13,7 +13,7 @@ import com.vauthenticator.server.management.cleanup.DatabaseTtlEntryCleanJob
 import com.vauthenticator.server.management.cleanup.DatabaseTtlEntryCleanJobEndPoint
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.simple.JdbcClient
 import com.vauthenticator.server.management.init.*
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.page.domain.PageLocation
@@ -89,8 +89,8 @@ class TenantInitConfig {
 
     @Bean
     fun databaseTtlEntryCleanJob(
-        jdbcTemplate: JdbcTemplate
-    ) = DatabaseTtlEntryCleanJob(jdbcTemplate, Clock.systemUTC())
+        jdbcClient: JdbcClient
+    ) = DatabaseTtlEntryCleanJob(jdbcClient, Clock.systemUTC())
 
     @Bean
     fun databaseTtlEntryCleanJobEndPoint(databaseTtlEntryCleanJob: DatabaseTtlEntryCleanJob) =

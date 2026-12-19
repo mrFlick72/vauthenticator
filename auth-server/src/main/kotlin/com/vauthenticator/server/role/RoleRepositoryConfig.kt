@@ -18,7 +18,6 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.simple.JdbcClient
 import tools.jackson.databind.ObjectMapper
 
@@ -38,13 +37,13 @@ class RoleRepositoryConfig {
 
     @Bean("roleRepository")
     fun roleRepository(
-        jdbcTemplate: JdbcTemplate,
+        jdbcClient: JdbcClient,
         objectMapper: ObjectMapper,
         @Value("\${vauthenticator.role.protected-from-delete}") protectedRoleFromDeletion: List<String>,
         @Qualifier("roleCacheOperation") roleCacheOperation: ObjectProvider<CacheOperation<String, String>>,
         @Qualifier("accountCacheOperation") accountCacheOperation: ObjectProvider<CacheOperation<String, String>>
     ): RoleRepository {
-        val jdbcRoleRepository = JdbcRoleRepository(jdbcTemplate, protectedRoleFromDeletion)
+        val jdbcRoleRepository = JdbcRoleRepository(jdbcClient, protectedRoleFromDeletion)
         val roleRepository = roleCacheOperation.ifAvailable
             ?.let { CachedRoleRepository(RoleCacheContentConverter(objectMapper), it, jdbcRoleRepository) }
             ?: jdbcRoleRepository

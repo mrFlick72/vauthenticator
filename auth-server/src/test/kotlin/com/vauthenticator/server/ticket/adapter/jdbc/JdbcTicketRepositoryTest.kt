@@ -1,6 +1,6 @@
 package com.vauthenticator.server.ticket.adapter.jdbc
 
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
+import com.vauthenticator.server.support.JdbcUtils.jdbcClient
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.ticket.adapter.AbstractTicketRepositoryTest
 import com.vauthenticator.server.ticket.adapter.NOW_EPOCH_SECOND
@@ -13,7 +13,7 @@ import java.time.ZoneOffset
 class JdbcTicketRepositoryTest : AbstractTicketRepositoryTest() {
 
     override fun initTicketRepository(): TicketRepository =
-        JdbcTicketRepository(jdbcTemplate, ObjectMapper(), Clock.fixed(Instant.ofEpochSecond(NOW_EPOCH_SECOND), ZoneOffset.UTC))
+        JdbcTicketRepository(jdbcClient, ObjectMapper(), Clock.fixed(Instant.ofEpochSecond(NOW_EPOCH_SECOND), ZoneOffset.UTC))
 
 
     override fun resetDatabase() {
@@ -21,15 +21,15 @@ class JdbcTicketRepositoryTest : AbstractTicketRepositoryTest() {
     }
 
     override fun getActual(): Map<String, String?> {
-        val query = jdbcTemplate.query(
-            "SELECT * FROM TICKET WHERE ticket = ?", { rs, _ ->
+        val query = jdbcClient.sql("SELECT * FROM TICKET WHERE ticket = :ticket")
+            .param("ticket", getTicketGenerator().invoke())
+            .query { rs, _ ->
                 mapOf(
                     "ticket" to rs.getString("ticket"),
                     "ttl" to rs.getString("ttl"),
                 )
-            },
-            getTicketGenerator().invoke()
-        )
+            }
+            .list()
         return if (query.isNotEmpty()) {
             query.first()
         } else {

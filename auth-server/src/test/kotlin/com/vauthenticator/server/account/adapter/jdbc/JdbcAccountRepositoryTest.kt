@@ -6,7 +6,7 @@ import com.vauthenticator.server.account.adapter.AbstractAccountRepositoryTest
 import com.vauthenticator.server.role.adapter.jdbc.JdbcRoleRepository
 import com.vauthenticator.server.role.domain.RoleRepository
 import com.vauthenticator.server.support.AccountTestFixture.anAccount
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
+import com.vauthenticator.server.support.JdbcUtils.jdbcClient
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.protectedRoleNames
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -16,9 +16,9 @@ import java.time.Instant
 class JdbcAccountRepositoryTest : AbstractAccountRepositoryTest() {
 
     override fun initUnitUnderTest(roleRepository: RoleRepository): AccountRepository =
-        JdbcAccountRepository(jdbcTemplate)
+        JdbcAccountRepository(jdbcClient)
 
-    override fun initRoleRepository(): RoleRepository = JdbcRoleRepository(jdbcTemplate, protectedRoleNames)
+    override fun initRoleRepository(): RoleRepository = JdbcRoleRepository(jdbcClient, protectedRoleNames)
 
     override fun resetDatabase() {
         resetDb()
@@ -26,8 +26,11 @@ class JdbcAccountRepositoryTest : AbstractAccountRepositoryTest() {
 
     @Test
     fun `when an account is saved the groups of the other accounts are preserved`() {
-        jdbcTemplate.update("INSERT INTO GROUPS (name, description) VALUES (?, ?)", "a_group", "description")
-        val uut = JdbcAccountRepository(jdbcTemplate)
+        jdbcClient.sql("INSERT INTO GROUPS (name, description) VALUES (:name, :description)")
+            .param("name", "a_group")
+            .param("description", "description")
+            .update()
+        val uut = JdbcAccountRepository(jdbcClient)
         val account = anAccount().copy(groups = setOf("a_group"))
         val anotherAccount = account.copy(username = "another@email.com", email = "another@email.com")
         uut.save(account)
@@ -40,7 +43,7 @@ class JdbcAccountRepositoryTest : AbstractAccountRepositoryTest() {
 
     @Test
     fun `when an account under a failed-login lock is saved the lock end is stored and can be cleared`() {
-        val uut = JdbcAccountRepository(jdbcTemplate)
+        val uut = JdbcAccountRepository(jdbcClient)
         val locked = anAccount().lockUntil(Instant.parse("2026-10-25T10:16:30Z"))
 
         uut.save(locked)
@@ -53,7 +56,7 @@ class JdbcAccountRepositoryTest : AbstractAccountRepositoryTest() {
 
     @Test
     fun `when an account under a failed-login lock is created the lock end is stored`() {
-        val uut = JdbcAccountRepository(jdbcTemplate)
+        val uut = JdbcAccountRepository(jdbcClient)
         val locked = anAccount().lockUntil(Instant.parse("2026-10-25T10:16:30Z"))
 
         uut.create(locked)
@@ -66,7 +69,7 @@ class JdbcAccountRepositoryTest : AbstractAccountRepositoryTest() {
         val userNames = listOf(
             "alice@gmail.com", "Bob@Gmail.COM", "carol@example.com", "a_b@example.com", "axb@example.com", "a%b@example.com"
         )
-        val uut = JdbcAccountRepository(jdbcTemplate)
+        val uut = JdbcAccountRepository(jdbcClient)
         userNames.forEach { uut.create(anAccount().copy(username = it, email = it)) }
         fun allMatching(pattern: String) = uut.findUserNamesMatching(AccountPattern(pattern), after = null, size = 100)
 
@@ -81,7 +84,7 @@ class JdbcAccountRepositoryTest : AbstractAccountRepositoryTest() {
     @Test
     fun `usernames matching an account pattern are read with keyset pagination`() {
         val userNames = listOf("a@x.com", "b@x.com", "c@x.com", "d@x.com", "e@x.com")
-        val uut = JdbcAccountRepository(jdbcTemplate)
+        val uut = JdbcAccountRepository(jdbcClient)
         userNames.forEach { uut.create(anAccount().copy(username = it, email = it)) }
 
         val firstPage = uut.findUserNamesMatching(AccountPattern("*"), after = null, size = 3)

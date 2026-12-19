@@ -6,7 +6,7 @@ import com.vauthenticator.server.account.domain.AccountCacheContentConverter
 import com.vauthenticator.platform.cache.RedisCacheOperation
 import com.vauthenticator.server.login.failedloginlock.adapter.jdbc.JdbcFailedLoginLockRepository
 import com.vauthenticator.server.support.AccountTestFixture.anAccount
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
+import com.vauthenticator.server.support.JdbcUtils.jdbcClient
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.RedisUtils.aRedisTemplate
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -24,9 +24,9 @@ class AccountCacheEvictingFailedLoginLockRepositoryTest {
     private val accountRepository = CachedAccountRepository(
         AccountCacheContentConverter(ObjectMapper()),
         accountCache,
-        JdbcAccountRepository(jdbcTemplate)
+        JdbcAccountRepository(jdbcClient)
     )
-    private val uut = AccountCacheEvictingFailedLoginLockRepository(JdbcFailedLoginLockRepository(jdbcTemplate), accountCache)
+    private val uut = AccountCacheEvictingFailedLoginLockRepository(JdbcFailedLoginLockRepository(jdbcClient), accountCache)
     private val account = anAccount()
 
     @BeforeEach

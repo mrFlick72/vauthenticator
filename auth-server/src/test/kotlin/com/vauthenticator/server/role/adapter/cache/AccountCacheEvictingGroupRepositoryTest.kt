@@ -8,7 +8,6 @@ import com.vauthenticator.server.role.adapter.jdbc.JdbcGroupRepository
 import com.vauthenticator.server.role.domain.Group
 import com.vauthenticator.server.support.AccountTestFixture.anAccount
 import com.vauthenticator.server.support.JdbcUtils.jdbcClient
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.RedisUtils.aRedisTemplate
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -23,7 +22,7 @@ class AccountCacheEvictingGroupRepositoryTest {
     private val accountRepository = CachedAccountRepository(
         AccountCacheContentConverter(ObjectMapper()),
         accountCache,
-        JdbcAccountRepository(jdbcTemplate)
+        JdbcAccountRepository(jdbcClient)
     )
     private val uut = AccountCacheEvictingGroupRepository(JdbcGroupRepository(jdbcClient), accountCache)
     private val group = Group("A_GROUP", "A_GROUP")

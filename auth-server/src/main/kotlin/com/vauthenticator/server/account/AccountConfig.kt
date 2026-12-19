@@ -36,7 +36,7 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.simple.JdbcClient
 import tools.jackson.databind.ObjectMapper
 
 @Configuration(proxyBeanMethods = false)
@@ -66,11 +66,11 @@ class AccountRepositoryConfig {
 
     @Bean("accountRepository")
     fun accountRepository(
-        jdbcTemplate: JdbcTemplate,
+        jdbcClient: JdbcClient,
         objectMapper: ObjectMapper,
         @Qualifier("accountCacheOperation") accountCacheOperation: ObjectProvider<CacheOperation<String, String>>
     ): AccountRepository {
-        val jdbcAccountRepository = JdbcAccountRepository(jdbcTemplate)
+        val jdbcAccountRepository = JdbcAccountRepository(jdbcClient)
         return accountCacheOperation.ifAvailable
             ?.let { CachedAccountRepository(AccountCacheContentConverter(objectMapper), it, jdbcAccountRepository) }
             ?: jdbcAccountRepository

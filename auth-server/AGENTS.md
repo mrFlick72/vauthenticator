@@ -17,6 +17,7 @@ As additional capability I would suggest to use the context7 MCP server to gain 
 - Backend: Spring Boot 4.0.x, Kotlin 2.3, Java 25
 - Security: Spring Security, Spring Authorization Server, OAuth2 Resource Server
 - Persistence: PostgreSQL (DynamoDB was removed in 0.10, ADR 0012)
+- Database access: `JdbcClient` only (root AGENTS.md, "Database access"). The single exception is Spring Authorization Server's `JdbcOAuth2AuthorizationService`, which accepts only `JdbcOperations`: `AuthorizationServerConfig` builds a `JdbcTemplate` from the `DataSource` for it. Repository tests use `JdbcUtils.jdbcClient`, and `JdbcUtils.dataSource` for a test transaction
 - Cache/session: Redis, Spring Session
 - Key management: AWS KMS or plain Java crypto depending on profile
 - Templating: Thymeleaf for pages

@@ -26,7 +26,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.simple.JdbcClient
 
 @Configuration(proxyBeanMethods = false)
 class MfaConfig {
@@ -34,11 +34,11 @@ class MfaConfig {
     @Bean("mfaAccountMethodsRepository")
     fun jdbcMfaAccountMethodsRepository(
         keyRepository: KeyRepository,
-        jdbcTemplate: JdbcTemplate,
+        jdbcClient: JdbcClient,
         @Value("\${key.master-key.id}") masterKey: String
     ): MfaAccountMethodsRepository =
         JdbcMfaAccountMethodsRepository(
-            jdbcTemplate,
+            jdbcClient,
             keyRepository,
             MasterKid(masterKey)
         ) { MfaDeviceId(UUID.randomUUID().toString()) }

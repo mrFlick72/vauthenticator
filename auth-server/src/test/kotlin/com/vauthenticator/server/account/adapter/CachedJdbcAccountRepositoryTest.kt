@@ -6,7 +6,7 @@ import com.vauthenticator.server.account.domain.AccountCacheContentConverter
 import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.platform.cache.RedisCacheOperation
 import com.vauthenticator.server.support.AccountTestFixture.anAccount
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
+import com.vauthenticator.server.support.JdbcUtils.jdbcClient
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.RedisUtils.aRedisTemplate
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -24,7 +24,7 @@ class CachedJdbcAccountRepositoryTest {
     private val uut = CachedAccountRepository(
         AccountCacheContentConverter(ObjectMapper()),
         accountCache,
-        JdbcAccountRepository(jdbcTemplate)
+        JdbcAccountRepository(jdbcClient)
     )
     private val account = anAccount().copy(accountNonExpired = true, credentialsNonExpired = true)
 
@@ -52,7 +52,7 @@ class CachedJdbcAccountRepositoryTest {
 
     @Test
     fun `when an account is read while it is being saved the saved account is read afterwards`() {
-        val jdbcAccountRepository = JdbcAccountRepository(jdbcTemplate)
+        val jdbcAccountRepository = JdbcAccountRepository(jdbcClient)
         lateinit var cachedAccountRepository: AccountRepository
         val readWhileSaving = object : AccountRepository by jdbcAccountRepository {
             override fun save(account: Account) {

@@ -7,7 +7,7 @@ import com.vauthenticator.server.keys.domain.KeyPurpose.MFA
 import com.vauthenticator.server.keys.domain.KeyPurpose.SIGNATURE
 import com.vauthenticator.server.keys.domain.KeyType.ASYMMETRIC
 import com.vauthenticator.server.keys.domain.KeyType.SYMMETRIC
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
+import com.vauthenticator.server.support.JdbcUtils.jdbcClient
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.KeysUtils.aMasterKey
 import com.vauthenticator.server.support.KeysUtils.aNewMasterKey
@@ -60,7 +60,7 @@ class KeyRepositoryTest {
         keyRepository =
             KeyRepository(
                 { UUID.randomUUID().toString() },
-                JdbcKeyStorage(jdbcTemplate, Clock.fixed(now, ZoneId.systemDefault())),
+                JdbcKeyStorage(jdbcClient, Clock.fixed(now, ZoneId.systemDefault())),
                 KmsKeyGenerator(wrapper)
             )
     }
@@ -177,8 +177,10 @@ class KeyRepositoryTest {
 
 
     private fun getActual(kid: Kid, keyPurpose: KeyPurpose): Map<String, Any> =
-        jdbcTemplate.query(
-            "SELECT * FROM KEYS WHERE key_id = ? AND key_purpose = ?;", { rs, _ ->
+        jdbcClient.sql("SELECT * FROM KEYS WHERE key_id = :kid AND key_purpose = :keyPurpose;")
+            .param("kid", kid.content())
+            .param("keyPurpose", keyPurpose.name)
+            .query { rs, _ ->
                 mapOf(
                     "key_id" to rs.getString("key_id"),
                     "master_key_id" to rs.getString("master_key_id"),
@@ -186,9 +188,9 @@ class KeyRepositoryTest {
                     "key_expiration_date_timestamp" to rs.getLong("key_expiration_date_timestamp"),
                     "enabled" to rs.getBoolean("enabled"),
                 )
-            },
-            kid.content(), keyPurpose.name
-        ).firstOrNull() ?: emptyMap()
+            }
+            .list()
+            .firstOrNull() ?: emptyMap()
 
     @Test
     fun `when a key is found by id and purpose`() {

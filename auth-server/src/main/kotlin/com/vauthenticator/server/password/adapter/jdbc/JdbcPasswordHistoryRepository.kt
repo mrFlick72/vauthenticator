@@ -2,7 +2,7 @@ package com.vauthenticator.server.password.adapter.jdbc
 
 import com.vauthenticator.server.password.domain.Password
 import com.vauthenticator.server.password.domain.PasswordHistoryRepository
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.simple.JdbcClient
 import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -11,13 +11,14 @@ class JdbcPasswordHistoryRepository(
     private val historyEvaluationLimit: Int,
     private val maxHistoryAllowedSize: Int,
     private val clock: Clock,
-    private val jdbcTemplate: JdbcTemplate
+    private val jdbcClient: JdbcClient
 ) : PasswordHistoryRepository {
     override fun store(userName: String, password: Password) {
-        jdbcTemplate.update(
-            "INSERT INTO PASSWORD_HISTORY (user_name,created_at,password) VALUES (?,?,?)",
-            userName, createdAt(), password.content
-        )
+        jdbcClient.sql("INSERT INTO PASSWORD_HISTORY (user_name,created_at,password) VALUES (:userName, :createdAt, :password)")
+            .param("userName", userName)
+            .param("createdAt", createdAt())
+            .param("password", password.content)
+            .update()
     }
 
     private fun createdAt() =
@@ -26,17 +27,16 @@ class JdbcPasswordHistoryRepository(
             .toEpochMilli()
 
     override fun load(userName: String): List<Password> {
-        val items = jdbcTemplate.query(
-            "SELECT * FROM PASSWORD_HISTORY WHERE user_name=? ORDER BY created_at DESC",
-            { rs, _ ->
+        val items = jdbcClient.sql("SELECT * FROM PASSWORD_HISTORY WHERE user_name=:userName ORDER BY created_at DESC")
+            .param("userName", userName)
+            .query { rs, _ ->
                 mapOf(
                     "user_name" to rs.getString("user_name"),
                     "created_at" to rs.getLong("created_at"),
                     "password" to rs.getString("password")
                 )
-            },
-            userName
-        )
+            }
+            .list()
         val allowedPassword = items.take(historyEvaluationLimit)
 
         deleteUselessPasswordHistory(items)
@@ -48,10 +48,10 @@ class JdbcPasswordHistoryRepository(
         if (leftoverSize > 0) {
             itemsInTheHistory.takeLast(leftoverSize)
                 .forEach { itemToDelete ->
-                    jdbcTemplate.update(
-                        "DELETE FROM PASSWORD_HISTORY WHERE user_name=? AND created_at=?",
-                        *itemToDelete.filterKeys { it != "password" }.values.toTypedArray()
-                    )
+                    jdbcClient.sql("DELETE FROM PASSWORD_HISTORY WHERE user_name=:userName AND created_at=:createdAt")
+                        .param("userName", itemToDelete["user_name"])
+                        .param("createdAt", itemToDelete["created_at"])
+                        .update()
 
                 }
         }

@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.simple.JdbcClient
 import software.amazon.awssdk.services.kms.KmsClient
 import java.time.Clock
 import java.util.*
@@ -49,7 +49,7 @@ class KeyConfig {
     )
 
     @Bean("keyStorage")
-    fun jdbcKeyStorage(jdbcTemplate: JdbcTemplate, clock: Clock) = JdbcKeyStorage(jdbcTemplate, clock)
+    fun jdbcKeyStorage(jdbcClient: JdbcClient, clock: Clock) = JdbcKeyStorage(jdbcClient, clock)
 
     @Bean("keyRepository")
     fun keyRepository(
