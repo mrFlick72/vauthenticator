@@ -7,6 +7,7 @@ import com.vauthenticator.platform.cache.RedisCacheOperation
 import com.vauthenticator.server.role.adapter.jdbc.JdbcRoleRepository
 import com.vauthenticator.server.role.domain.Role
 import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.JdbcUtils.jdbcClient
 import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.RedisUtils.aRedisTemplate
@@ -22,7 +23,7 @@ class AccountCacheEvictingRoleRepositoryTest {
     private val accountRepository = CachedAccountRepository(
         AccountCacheContentConverter(ObjectMapper()),
         accountCache,
-        JdbcAccountRepository(jdbcTemplate)
+        JdbcAccountRepository(jdbcClient)
     )
     private val uut = AccountCacheEvictingRoleRepository(JdbcRoleRepository(jdbcTemplate, emptyList()), accountCache)
     private val role = Role("A_ROLE", "A_ROLE")

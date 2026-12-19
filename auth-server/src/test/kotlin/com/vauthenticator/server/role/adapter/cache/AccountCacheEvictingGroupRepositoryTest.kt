@@ -23,7 +23,7 @@ class AccountCacheEvictingGroupRepositoryTest {
     private val accountRepository = CachedAccountRepository(
         AccountCacheContentConverter(ObjectMapper()),
         accountCache,
-        JdbcAccountRepository(jdbcTemplate)
+        JdbcAccountRepository(jdbcClient)
     )
     private val uut = AccountCacheEvictingGroupRepository(JdbcGroupRepository(jdbcClient), accountCache)
     private val group = Group("A_GROUP", "A_GROUP")
