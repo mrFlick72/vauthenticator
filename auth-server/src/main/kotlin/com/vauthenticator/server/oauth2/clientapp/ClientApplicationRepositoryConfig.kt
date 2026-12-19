@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.data.redis.core.RedisTemplate
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
+import org.springframework.jdbc.core.simple.JdbcClient
 import tools.jackson.databind.ObjectMapper
 
 @Configuration(proxyBeanMethods = false)
@@ -24,13 +24,13 @@ class ClientApplicationRepositoryConfig {
 
     @Bean("clientApplicationRepository")
     fun clientApplicationRepository(
-        namedParameterJdbcTemplate: NamedParameterJdbcTemplate,
+        jdbcClient: JdbcClient,
         objectMapper: ObjectMapper,
         allowedOriginRepository: AllowedOriginRepository,
         @Qualifier("clientApplicationCacheOperation") clientApplicationCacheOperation: ObjectProvider<CacheOperation<String, String>>
     ): ClientApplicationRepository {
         val jdbcClientApplicationRepository =
-            JdbcClientApplicationRepository(namedParameterJdbcTemplate, objectMapper, allowedOriginRepository)
+            JdbcClientApplicationRepository(jdbcClient, objectMapper, allowedOriginRepository)
         return clientApplicationCacheOperation.ifAvailable
             ?.let {
                 CachedClientApplicationRepository(

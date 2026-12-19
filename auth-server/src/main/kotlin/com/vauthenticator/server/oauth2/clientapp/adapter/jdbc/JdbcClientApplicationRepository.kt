@@ -2,7 +2,7 @@ package com.vauthenticator.server.oauth2.clientapp.adapter.jdbc
 
 import tools.jackson.databind.ObjectMapper
 import com.vauthenticator.server.oauth2.clientapp.domain.*
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
+import org.springframework.jdbc.core.simple.JdbcClient
 import java.sql.ResultSet
 
 private const val FINED_ALL_QUERY = """
@@ -60,7 +60,7 @@ logout_uri=:logout_uri
 private const val DELETE_QUERY = """DELETE FROM CLIENT_APPLICATION WHERE client_app_id=:client_app_id"""
 
 class JdbcClientApplicationRepository(
-    private val namedJdbcTemplate: NamedParameterJdbcTemplate,
+    private val jdbcClient: JdbcClient,
     private val objectMapper: ObjectMapper,
     private val allowedOriginRepository: AllowedOriginRepository
 ) : ClientApplicationRepository {
@@ -68,23 +68,22 @@ class JdbcClientApplicationRepository(
         findAll().forEach { allowedOriginRepository.setAllowedOriginsFor(it.clientAppId, it.allowedOrigins) }
     }
 
-    override fun findOne(clientAppId: ClientAppId): ClientApplication? {
-        val queryResult =
-            namedJdbcTemplate.query(FINED_ONE_QUERY, mapOf("client_app_id" to clientAppId.content)) { rs, _ ->
-                JdbcClientApplicationConverter.fromDbToDomain(rs, objectMapper)
-            }
-        return queryResult.firstOrNull()
-    }
+    override fun findOne(clientAppId: ClientAppId): ClientApplication? =
+        jdbcClient.sql(FINED_ONE_QUERY)
+            .param("client_app_id", clientAppId.content)
+            .query { rs, _ -> JdbcClientApplicationConverter.fromDbToDomain(rs, objectMapper) }
+            .list()
+            .firstOrNull()
 
-    override fun findAll(): Iterable<ClientApplication> {
-        return namedJdbcTemplate.query(FINED_ALL_QUERY) { rs, _ ->
-            JdbcClientApplicationConverter.fromDbToDomain(rs, objectMapper)
-        }
-    }
+    override fun findAll(): Iterable<ClientApplication> =
+        jdbcClient.sql(FINED_ALL_QUERY)
+            .query { rs, _ -> JdbcClientApplicationConverter.fromDbToDomain(rs, objectMapper) }
+            .list()
 
     override fun save(clientApp: ClientApplication) {
-        namedJdbcTemplate.update(
-                SAVE_QUERY, mapOf(
+        jdbcClient.sql(SAVE_QUERY)
+            .params(
+                mapOf(
                     "client_app_id" to clientApp.clientAppId.content,
                     "client_app_name" to clientApp.clientAppName.content,
                     "secret" to clientApp.secret.content,
@@ -102,11 +101,14 @@ class JdbcClientApplicationRepository(
                     "logout_uri" to clientApp.logoutUri.content
                 )
             )
+            .update()
         allowedOriginRepository.setAllowedOriginsFor(clientApp.clientAppId, clientApp.allowedOrigins)
     }
 
     override fun delete(clientAppId: ClientAppId) {
-        namedJdbcTemplate.update(DELETE_QUERY, mapOf("client_app_id" to clientAppId.content))
+        jdbcClient.sql(DELETE_QUERY)
+            .param("client_app_id", clientAppId.content)
+            .update()
         allowedOriginRepository.deleteAllowedOriginsFor(clientAppId)
     }
 
