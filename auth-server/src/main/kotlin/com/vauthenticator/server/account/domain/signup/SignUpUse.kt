@@ -6,6 +6,7 @@ import com.vauthenticator.server.account.domain.Account
 import com.vauthenticator.server.account.domain.AccountAdministration
 import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.account.domain.Email
+import com.vauthenticator.server.account.domain.profile
 import com.vauthenticator.server.events.SignUpEvent
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.password.domain.Password
@@ -32,7 +33,12 @@ open class SignUpUse(
         accountRepository.create(registeredAccount)
 
         eventsDispatcher.dispatch(
-            SignUpEvent(Email(account.email), clientAppId, Instant.now(), Password(encodedPassword))
+            SignUpEvent(
+                Email(account.email),
+                clientAppId,
+                Instant.now(),
+                SignedUpAccount(registeredAccount.profile(), Password(encodedPassword))
+            )
         )
     }
 }

@@ -1,5 +1,7 @@
 package com.vauthenticator.server.account.domain.signup
 
+import com.vauthenticator.server.account.domain.profile
+
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.AccountRepository
@@ -76,7 +78,8 @@ internal class SignUpUseTest {
                 it is SignUpEvent &&
                     it.principal == account.email &&
                     it.clientId == clientAppId.content &&
-                    it.payload == Password("encrypted_secret")
+                    // the registered account's values, for the servers reacting to the sign-up, and its password
+                    it.payload == SignedUpAccount(account.profile(), Password("encrypted_secret"))
             })
         }
     }

@@ -7,8 +7,8 @@ import com.vauthenticator.communication.email.adapter.JavaMailEMailDelivery
 import com.vauthenticator.communication.email.domain.EMail
 import com.vauthenticator.communication.email.domain.NoReplyEMailConfiguration
 import com.vauthenticator.communication.email.domain.SendEMail
-import com.vauthenticator.communication.request.domain.EMailRequest
-import com.vauthenticator.communication.request.domain.InvalidDestinationException
+import com.vauthenticator.communication.message.domain.EMailMessage
+import com.vauthenticator.communication.message.domain.InvalidDestinationException
 import com.vauthenticator.communication.template.adapter.JinjavaTemplateRenderer
 import com.vauthenticator.communication.template.domain.EMailTemplate
 import com.vauthenticator.communication.template.domain.EMailType
@@ -49,8 +49,8 @@ class SendEMailTest {
         )
 
         sendEMail().send(
-            EMailRequest(
-                "1", EMailType.RESET_PASSWORD, "jane@example.com", null,
+            EMailMessage(
+                "1", EMailType.RESET_PASSWORD, "jane@example.com",
                 mapOf("firstName" to "Jane", "lastName" to "Doe", "resetPasswordLink" to "https://auth/reset/t"),
                 null
             )
@@ -69,7 +69,7 @@ class SendEMailTest {
         every { templateRepository.emailTemplateFor(EMailType.WELCOME) } returns
                 EMailTemplate(EMailType.WELCOME, "login with {{ email }}")
 
-        sendEMail().send(EMailRequest("1", EMailType.WELCOME, "jane@example.com", null, emptyMap(), null))
+        sendEMail().send(EMailMessage("1", EMailType.WELCOME, "jane@example.com", emptyMap()))
 
         assertThat(greenMail.receivedMessages.single().content.toString().trim()).isEqualTo("login with jane@example.com")
     }
@@ -82,8 +82,8 @@ class SendEMailTest {
         )
 
         sendEMail().send(
-            EMailRequest(
-                "1", EMailType.WELCOME, "jane@example.com", null,
+            EMailMessage(
+                "1", EMailType.WELCOME, "jane@example.com",
                 mapOf("enabled" to true, "authorities" to listOf("ROLE_USER", "VAUTHENTICATOR_ADMIN")), null
             )
         )

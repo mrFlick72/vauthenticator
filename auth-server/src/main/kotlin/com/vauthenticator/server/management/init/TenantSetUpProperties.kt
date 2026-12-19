@@ -8,14 +8,18 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 private const val LOCAL_MANAGEMENT_UI = "http://local.management.vauthenticator.com:8085"
 
 /**
- * What the tenant setup creates: the first Administrator and where the management UI is served from. Every value
- * defaults to the local environment's (`local/readme.md`).
+ * What the tenant setup creates: the first Administrator, where the management UI is served from and the secret of
+ * the communication server's client app. Every value defaults to the local environment's (`local/readme.md`).
  */
 @ConfigurationProperties("tenant-setup")
 data class TenantSetUpProperties(
     val adminAccount: AdminAccountProperties = AdminAccountProperties(),
-    val managementUi: ManagementUiProperties = ManagementUiProperties()
+    val managementUi: ManagementUiProperties = ManagementUiProperties(),
+    val communicationServer: CommunicationServerProperties = CommunicationServerProperties()
 )
+
+/** The secret the communication server presents as the `vauthenticator-communication-server` client app. */
+data class CommunicationServerProperties(val clientSecret: String = "secret")
 
 data class AdminAccountProperties(
     val email: String = "admin@email.com",

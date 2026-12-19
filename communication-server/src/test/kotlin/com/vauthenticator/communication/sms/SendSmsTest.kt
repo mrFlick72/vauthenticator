@@ -1,8 +1,8 @@
 package com.vauthenticator.communication.sms
 
 import com.hubspot.jinjava.Jinjava
-import com.vauthenticator.communication.request.domain.InvalidDestinationException
-import com.vauthenticator.communication.request.domain.SmsRequest
+import com.vauthenticator.communication.message.domain.InvalidDestinationException
+import com.vauthenticator.communication.message.domain.SmsMessage
 import com.vauthenticator.communication.sms.adapter.SnsSmsDelivery
 import com.vauthenticator.communication.sms.domain.SendSms
 import com.vauthenticator.communication.template.adapter.JinjavaTemplateRenderer
@@ -25,7 +25,7 @@ class SendSmsTest {
 
     private val templateRepository = mockk<TemplateRepository>()
     private val snsClient = mockk<SnsClient>()
-    private val request = SmsRequest("1", SmsType.MFA, "+39 333 1234567", null, mapOf("mfaCode" to "123456"), null)
+    private val request = SmsMessage("1", SmsType.MFA, "+39 333 1234567", mapOf("mfaCode" to "123456"))
 
     private fun sendSms() = SendSms(templateRepository, JinjavaTemplateRenderer(Jinjava()), SnsSmsDelivery(snsClient))
 

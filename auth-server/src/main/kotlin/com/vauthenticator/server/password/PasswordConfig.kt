@@ -5,11 +5,6 @@ import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.AccountAdministration
 import com.vauthenticator.server.account.domain.AccountRepository
-import com.vauthenticator.server.communication.communicationRequestIds
-import com.vauthenticator.server.communication.domain.CommunicationRequestEMailSender
-import com.vauthenticator.server.communication.domain.CommunicationRequestSender
-import com.vauthenticator.server.communication.domain.EMailSenderService
-import com.vauthenticator.server.communication.domain.EMailType
 import com.vauthenticator.server.password.adapter.jdbc.JdbcPasswordHistoryRepository
 import com.vauthenticator.server.password.adapter.jdbc.JdbcPasswordLifeCycleRepository
 import com.vauthenticator.server.password.domain.*
@@ -119,14 +114,19 @@ class ResetPasswordConfig {
     fun sendResetPasswordMailChallenge(
         accountRepository: AccountRepository,
         ticketCreator: TicketCreator,
-        resetPasswordMailSender: EMailSenderService,
-        @Value("\${vauthenticator.host}") frontChannelBaseUrl: String
+        eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
+        @Value("\${vauthenticator.host}") frontChannelBaseUrl: String,
+        clock: Clock,
+        // the link carries a reset-password Ticket: it works only while the Ticket lives
+        @Value("\${ticket.ttl.reset-password:15m}") resetPasswordTtl: Duration
     ) =
         SendResetPasswordMailChallenge(
             accountRepository,
             ticketCreator,
-            resetPasswordMailSender,
-            frontChannelBaseUrl
+            eventsDispatcher,
+            frontChannelBaseUrl,
+            clock,
+            resetPasswordTtl
         )
 
     @Bean
@@ -146,17 +146,6 @@ class ResetPasswordConfig {
             passwordPolicy,
             ticketRepository
         )
-
-    // the email carries a reset-password Ticket: it is worth sending only while the Ticket lives
-    @Bean
-    fun resetPasswordMailSender(
-        communicationRequestSender: CommunicationRequestSender,
-        clock: Clock,
-        @Value("\${ticket.ttl.reset-password:15m}") resetPasswordTtl: Duration
-    ): EMailSenderService = CommunicationRequestEMailSender(
-        EMailType.RESET_PASSWORD, communicationRequestSender, clock, communicationRequestIds, resetPasswordTtl
-    )
-
 }
 
 @Configuration(proxyBeanMethods = false)

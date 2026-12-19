@@ -57,7 +57,10 @@ class TenantInitConfig {
         passwordEncoder: VAuthenticatorPasswordEncoder,
         tenantSetUpProperties: TenantSetUpProperties
     ) = ClientApplicationSetUpJob(
-        clientApplicationRepository, passwordEncoder, tenantSetUpProperties.managementUi.toManagementUiUris()
+        clientApplicationRepository,
+        passwordEncoder,
+        tenantSetUpProperties.managementUi.toManagementUiUris(),
+        tenantSetUpProperties.communicationServer.clientSecret
     )
 
     @Bean

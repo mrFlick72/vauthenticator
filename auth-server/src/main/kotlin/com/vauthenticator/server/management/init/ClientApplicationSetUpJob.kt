@@ -8,6 +8,7 @@ import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.EMAIL
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.MFA_ALWAYS
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.OPEN_ID
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.PROFILE
+import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.READ_ACCOUNT
 import com.vauthenticator.server.oauth2.clientapp.domain.WithPkce.Companion.disabled
 import com.vauthenticator.server.oauth2.clientapp.domain.WithPkce.Companion.enabled
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
@@ -20,15 +21,37 @@ data class ManagementUiUris(
     val logoutUri: String
 )
 
+const val COMMUNICATION_SERVER_CLIENT_APP = "vauthenticator-communication-server"
+
 class ClientApplicationSetUpJob(
     private val clientApplicationRepository: ClientApplicationRepository,
     private val passwordEncoder: VAuthenticatorPasswordEncoder,
-    private val managementUiUris: ManagementUiUris
+    private val managementUiUris: ManagementUiUris,
+    private val communicationServerClientSecret: String
 ) {
     fun execute() {
         clientApplicationRepository.save(m2mDefaultAdminClientApp())
         clientApplicationRepository.save(managementUIDefaultClientApp())
+        clientApplicationRepository.save(communicationServerClientApp())
     }
+
+    // the communication server reads an account to resend its welcome email (root docs/adr/0003): reading only
+    private fun communicationServerClientApp() = ClientApplication(
+        clientAppId = ClientAppId(COMMUNICATION_SERVER_CLIENT_APP),
+        clientAppName = ClientAppName(COMMUNICATION_SERVER_CLIENT_APP),
+        secret = Secret(passwordEncoder.encode(communicationServerClientSecret)),
+        scopes = Scopes.from(READ_ACCOUNT),
+        withPkce = disabled,
+        authorizedGrantTypes = AuthorizedGrantTypes.from(CLIENT_CREDENTIALS),
+        allowedOrigins = AllowedOrigins.empty(),
+        webServerRedirectUri = CallbackUri(""),
+        accessTokenValidity = TokenTimeToLive(3600),
+        refreshTokenValidity = TokenTimeToLive(3600),
+        additionalInformation = emptyMap(),
+        autoApprove = AutoApprove.approve,
+        postLogoutRedirectUri = PostLogoutRedirectUri(""),
+        logoutUri = LogoutUri("")
+    )
 
     private fun managementUIDefaultClientApp() = ClientApplication(
         clientAppId = ClientAppId("vauthenticator-management-ui"),

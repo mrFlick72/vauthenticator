@@ -2,7 +2,7 @@ package com.vauthenticator.communication.template.domain
 
 /**
  * The purpose an email is sent for; each has exactly one Email Template, stored at [path]. [requiredPlaceholders] are
- * the values a Communication Request of this type must carry: without them the email is useless.
+ * the values an event that calls for this type must provide: without them the email is useless.
  */
 enum class EMailType(val path: String, val requiredPlaceholders: Set<String> = emptySet()) {
     WELCOME("templates/welcome.html"),

@@ -7,10 +7,13 @@ import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.PublishingEventsDispatcher
 import com.vauthenticator.platform.events.EventConsumerConfig
 import com.vauthenticator.platform.events.LoggingEventConsumer
+import com.vauthenticator.platform.messaging.domain.MessagePublisher
+import com.vauthenticator.server.events.adapter.messaging.ChannelPublishingEventConsumer
+import org.springframework.beans.factory.annotation.Value
+import java.util.UUID
 
 import com.vauthenticator.server.account.domain.emailverification.SendVerifyEMailChallengeUponSignUpEventConsumer
 import com.vauthenticator.server.account.domain.signup.SignUpEventConsumer
-import com.vauthenticator.server.account.domain.welcome.SendWelcomeMailUponSignUpEventConsumer
 import com.vauthenticator.server.password.domain.changepassword.ChangePasswordEventConsumer
 import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordEventConsumer
 import org.springframework.context.ApplicationEventPublisher
@@ -33,20 +36,29 @@ class EventsConfig(private val eventConsumerConfig: EventConsumerConfig) {
         changePasswordEventConsumer: ChangePasswordEventConsumer,
         resetPasswordEventConsumer: ResetPasswordEventConsumer,
         signUpEventConsumer: SignUpEventConsumer,
-        sendWelcomeMailUponSignUpEventConsumer: SendWelcomeMailUponSignUpEventConsumer,
         sendVerifyEMailChallengeUponSignUpEventConsumer: SendVerifyEMailChallengeUponSignUpEventConsumer,
-        loggerEventConsumer: EventConsumer<VAuthenticatorEvent>
+        loggerEventConsumer: EventConsumer<VAuthenticatorEvent>,
+        channelPublishingEventConsumer: ChannelPublishingEventConsumer
     ) =
         ConsumingEventsCollector<VAuthenticatorEvent>(
             listOf(
                 loggerEventConsumer,
-                sendWelcomeMailUponSignUpEventConsumer,
-                sendVerifyEMailChallengeUponSignUpEventConsumer,
                 signUpEventConsumer,
                 resetPasswordEventConsumer,
-                changePasswordEventConsumer
+                changePasswordEventConsumer,
+                // after the consumers that keep this server's own state, so a publish that fails cannot skip them
+                channelPublishingEventConsumer,
+                // after the publisher: a sign-up is published before the verification challenge it leads to
+                sendVerifyEMailChallengeUponSignUpEventConsumer
             )
         )
+
+    /** The events other servers react to, on this server's events Channel (`docs/authorization-server-events.md`). */
+    @Bean
+    fun channelPublishingEventConsumer(
+        messagePublisher: MessagePublisher,
+        @Value("\${event.channel:authorization-server-events}") channel: String
+    ) = ChannelPublishingEventConsumer(messagePublisher, channel) { UUID.randomUUID().toString() }
 
     @Bean
     fun loggerEventConsumer() = LoggingEventConsumer<VAuthenticatorEvent>(eventConsumerConfig)

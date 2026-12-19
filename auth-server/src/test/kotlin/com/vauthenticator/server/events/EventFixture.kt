@@ -1,5 +1,9 @@
 package com.vauthenticator.server.events
 
+import com.vauthenticator.server.account.domain.profile
+import com.vauthenticator.server.account.domain.signup.SignedUpAccount
+import com.vauthenticator.server.support.AccountTestFixture
+
 import com.vauthenticator.server.account.domain.Email
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.password.domain.Password
@@ -21,7 +25,7 @@ object EventFixture {
         Email("AN_EMAIL"),
         ClientAppFixture.aClientAppId(),
         Instant.now(),
-        Password("A_PASSWORD")
+        SignedUpAccount(AccountTestFixture.anAccount().profile(), Password("A_PASSWORD"))
     )
 
 }

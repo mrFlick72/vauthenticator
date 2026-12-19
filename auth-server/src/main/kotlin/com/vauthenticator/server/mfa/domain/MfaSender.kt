@@ -1,16 +1,27 @@
 package com.vauthenticator.server.mfa.domain
 
+import com.vauthenticator.platform.events.EventsDispatcher
+import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.AccountRepository
-import com.vauthenticator.server.communication.domain.EMailSenderService
-import com.vauthenticator.server.communication.domain.SmsSenderService
+import com.vauthenticator.server.account.domain.Email
+import com.vauthenticator.server.account.domain.profile
+import com.vauthenticator.server.events.MfaChallengeIssuedEvent
+import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
+import java.time.Clock
+import java.time.Duration
 
-
+/**
+ * Issues an MFA challenge on a device: a new code, announced with an event that names the MFA Method and MFA Channel.
+ * Whether it reaches the account holder by email or SMS is up to the servers that react to it. The code is valid for
+ * [codeTtl].
+ */
 class MfaChallengeSender(
     private val accountRepository: AccountRepository,
     private val otpMfa: OtpMfa,
-    private val mfaMailSender: EMailSenderService,
-    private val smsSenderService: SmsSenderService,
-    private val mfaAccountMethodsRepository: MfaAccountMethodsRepository
+    private val eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
+    private val mfaAccountMethodsRepository: MfaAccountMethodsRepository,
+    private val clock: Clock,
+    private val codeTtl: Duration
 ) {
 
     fun sendMfaChallengeFor(userName: String, mfaDeviceId: MfaDeviceId) {
@@ -40,15 +51,14 @@ class MfaChallengeSender(
         val mfaSecret = otpMfa.generateSecretKeyFor(account, mfaMethod, mfaChannel)
         val mfaCode = otpMfa.getTOTPCode(mfaSecret).content()
 
-        when (mfaMethod) {
-            MfaMethod.EMAIL_MFA_METHOD -> {
-                mfaMailSender.sendFor(account, mapOf("email" to mfaChannel, "mfaCode" to mfaCode))
-            }
-
-            MfaMethod.SMS_MFA_METHOD -> {
-                smsSenderService.sendFor(account, mapOf("phone" to mfaChannel, "mfaCode" to mfaCode))
-            }
-        }
-
+        val now = clock.instant()
+        eventsDispatcher.dispatch(
+            MfaChallengeIssuedEvent(
+                Email(account.email),
+                ClientAppId.empty(),
+                now,
+                IssuedMfaChallenge(account.profile(), mfaMethod, mfaChannel, mfaCode, now.plus(codeTtl))
+            )
+        )
     }
 }

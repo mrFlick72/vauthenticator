@@ -4,11 +4,6 @@ import com.vauthenticator.platform.document.domain.DocumentRepository
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.AccountRepository
-import com.vauthenticator.server.communication.communicationRequestIds
-import com.vauthenticator.server.communication.domain.*
-import com.vauthenticator.server.communication.domain.CommunicationRequestEMailSender
-import com.vauthenticator.server.communication.domain.CommunicationRequestSender
-import com.vauthenticator.server.communication.domain.CommunicationRequestSmsSender
 import com.vauthenticator.server.keys.domain.KeyDecrypter
 import com.vauthenticator.server.keys.domain.KeyRepository
 import com.vauthenticator.server.keys.domain.MasterKid
@@ -109,10 +104,15 @@ class MfaConfig {
     fun otpMfaSender(
         accountRepository: AccountRepository,
         otpMfa: OtpMfa,
-        mfaMailSender: EMailSenderService,
-        smsSenderService: SmsSenderService,
-        mfaAccountMethodsRepository: MfaAccountMethodsRepository
-    ) = MfaChallengeSender(accountRepository, otpMfa, mfaMailSender, smsSenderService, mfaAccountMethodsRepository)
+        eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
+        mfaAccountMethodsRepository: MfaAccountMethodsRepository,
+        clock: Clock,
+        otpConfigurationProperties: OtpConfigurationProperties
+    ) = MfaChallengeSender(
+        accountRepository, otpMfa, eventsDispatcher, mfaAccountMethodsRepository, clock,
+        // a code is valid only for its time to live
+        Duration.ofSeconds(otpConfigurationProperties.timeToLiveInSeconds.toLong())
+    )
 
     @Bean
     fun otpMfaVerifier(
@@ -120,27 +120,6 @@ class MfaConfig {
         accountRepository: AccountRepository,
         mfaAccountMethodsRepository: MfaAccountMethodsRepository,
     ) = OtpMfaVerifier(accountRepository, otpMfa, mfaAccountMethodsRepository)
-
-    // an MFA code is worth sending only while it is valid
-    @Bean
-    fun mfaSmsSender(
-        communicationRequestSender: CommunicationRequestSender,
-        clock: Clock,
-        otpConfigurationProperties: OtpConfigurationProperties
-    ): SmsSenderService = CommunicationRequestSmsSender(
-        SmsType.MFA, communicationRequestSender, clock, communicationRequestIds,
-        Duration.ofSeconds(otpConfigurationProperties.timeToLiveInSeconds.toLong())
-    )
-
-    @Bean
-    fun mfaMailSender(
-        communicationRequestSender: CommunicationRequestSender,
-        clock: Clock,
-        otpConfigurationProperties: OtpConfigurationProperties
-    ): EMailSenderService = CommunicationRequestEMailSender(
-        EMailType.MFA, communicationRequestSender, clock, communicationRequestIds,
-        Duration.ofSeconds(otpConfigurationProperties.timeToLiveInSeconds.toLong())
-    )
 }
 
 @ConfigurationProperties("mfa.otp")

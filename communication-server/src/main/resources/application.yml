@@ -4,9 +4,19 @@ spring:
   kafka:
     consumer:
       group-id: vauthenticator-communication
-      # a new consumer group reads what was sent before it first committed, so no request is lost on the first deploy
+      # a new consumer group reads what was published before it first committed, so no event is lost on the first deploy
       auto-offset-reset: earliest
+  security:
+    oauth2:
+      client:
+        # the Welcome Resend reads accounts from the authorization server as this client app (root docs/adr/0003);
+        # the secret and the token URI come from the environment
+        registration:
+          vauthenticator:
+            client-id: vauthenticator-communication-server
+            authorization-grant-type: client_credentials
+            scope: admin:account-reader
 
-# the Channel other servers send Communication Requests to (docs/communication-requests.md)
 communication:
-  request-channel: communication-requests
+  # the authorization server's events Channel (auth-server/docs/authorization-server-events.md)
+  event-channel: authorization-server-events

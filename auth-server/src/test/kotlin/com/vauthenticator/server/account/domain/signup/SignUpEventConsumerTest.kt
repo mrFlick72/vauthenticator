@@ -1,5 +1,9 @@
 package com.vauthenticator.server.account.domain.signup
 
+import com.vauthenticator.server.account.domain.profile
+import com.vauthenticator.server.account.domain.signup.SignedUpAccount
+import com.vauthenticator.server.support.AccountTestFixture
+
 import com.vauthenticator.server.account.domain.Email
 import com.vauthenticator.server.account.domain.signup.SignUpEventConsumer
 import com.vauthenticator.server.events.SignUpEvent
@@ -26,7 +30,7 @@ class SignUpEventConsumerTest {
     fun `when upon a sign up event the password history is updated`() {
         val password = Password("A_PASSWORD")
         val userName = Email("AN_EMAIL")
-        val event = SignUpEvent(userName, ClientAppFixture.aClientAppId(), Instant.now(), password)
+        val event = SignUpEvent(userName, ClientAppFixture.aClientAppId(), Instant.now(), SignedUpAccount(AccountTestFixture.anAccount().profile(), password))
 
         val uut = SignUpEventConsumer(passwordHistoryRepository)
 

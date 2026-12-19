@@ -1,0 +1,19 @@
+{
+  "id": "1f3e6c2a-8d4b-4f0e-9c7a-2b5d8e1f4a60",
+  "type": "AccountSignedUp",
+  "occurredAt": "2026-12-05T10:00:00Z",
+  "principal": "jane.doe@example.com",
+  "clientId": "a-client-app",
+  "data": {
+    "account": {
+      "username": "jane.doe@example.com",
+      "email": "jane.doe@example.com",
+      "firstName": "Jane",
+      "lastName": "Doe",
+      "birthDate": "1990-01-01",
+      "phone": "+39 333 1234567",
+      "enabled": true,
+      "authorities": ["ROLE_USER"]
+    }
+  }
+}

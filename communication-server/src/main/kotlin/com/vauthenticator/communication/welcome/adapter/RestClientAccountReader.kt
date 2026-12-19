@@ -1,0 +1,28 @@
+package com.vauthenticator.communication.welcome.adapter
+
+import com.vauthenticator.communication.welcome.domain.AccountReader
+import org.springframework.core.ParameterizedTypeReference
+import org.springframework.web.client.RestClient
+
+/**
+ * Reads an account from the authorization server's `GET /api/admin/accounts/{email}/email`, as the
+ * `vauthenticator-communication-server` client app (the [restClient] adds its access token). That API answers an
+ * unknown email with an empty body. Only the account holder's values are kept, named as the events name them.
+ */
+class RestClientAccountReader(private val restClient: RestClient) : AccountReader {
+
+    override fun accountFor(email: String): Map<String, Any>? =
+        restClient.get()
+            .uri("/api/admin/accounts/{email}/email", email)
+            .retrieve()
+            .body(object : ParameterizedTypeReference<Map<String, Any?>>() {})
+            ?.let { account ->
+                ACCOUNT_VALUES.associateWith { account[it] }
+                    .filterValues { it != null }
+                    .mapValues { it.value!! } + ("username" to (account["email"] ?: email))
+            }
+
+    private companion object {
+        val ACCOUNT_VALUES = listOf("email", "firstName", "lastName", "birthDate", "phone", "locale", "enabled", "authorities")
+    }
+}
