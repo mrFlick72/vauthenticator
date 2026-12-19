@@ -34,6 +34,12 @@ These rules apply to every project, also where a closer AGENTS.md exists.
 
 `.github/workflows/story-updates.yml` enforces both. A PR that changes `auth-server`, `communication-server`, `management-ui` or `helm-charts` needs the website update or its line; one that changes any of those or `platform` needs the changelog update or its line. Documentation and tests do not count, and Dependabot PRs are skipped.
 
+## Database access
+
+This rule applies to every project, also where a closer AGENTS.md exists.
+
+Code that talks to a relational database uses Spring's `JdbcClient`, with named parameters (`:name` in the SQL, `.param("name", value)`) and explicit row mapping (`.query { rs, _ -> ... }`) for rows that become domain types (a single scalar column may use `.query(Type::class.java)`); never inject `JdbcTemplate` or `NamedParameterJdbcTemplate`. `auth-server`'s `JdbcGroupRepository` is the example to follow. A framework class that accepts only `JdbcOperations` gets one built from the `DataSource` in its bean method; the project's AGENTS.md names each such exception.
+
 ## Release notes and generated files
 
 Release notes live only in the root `changelog/<version>.md`, which `.github/workflows/release.yml` publishes as the GitHub release body: one file per version, covering every project, with an `## :warning: Upgrade notes` section for database migrations and changed configuration or chart values. Inner projects never get a `changelog` folder; they carry documentation only, in their README files and `docs/` folders.

@@ -3,8 +3,6 @@ package com.vauthenticator.server.support
 import org.postgresql.Driver
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
-import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.jdbc.datasource.SimpleDriverDataSource
 import java.nio.file.Files
@@ -23,28 +21,25 @@ object JdbcUtils {
         "postgres"
     )
 
-    val jdbcTemplate: JdbcTemplate = JdbcTemplate(dataSource)
     val jdbcClient: JdbcClient = JdbcClient.create(dataSource)
-
-    val namedJdbcTemplate: NamedParameterJdbcTemplate = NamedParameterJdbcTemplate(jdbcTemplate)
 
 
     fun resetDb() {
         try {
-            jdbcTemplate.execute("DROP TABLE IF EXISTS PASSWORD_LIFECYCLE_RULES;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS CLIENT_APPLICATION;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS ROLE CASCADE;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS GROUPS CASCADE;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS GROUPS_ROLE;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS ACCOUNT CASCADE;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS ACCOUNT_ROLE;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS ACCOUNT_GROUP;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS KEYS;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS TICKET;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS PASSWORD_HISTORY;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS MFA_ACCOUNT_METHODS;")
-            jdbcTemplate.execute("DROP TABLE IF EXISTS oauth2_authorization;")
-            jdbcTemplate.execute(Files.readString(Paths.get("src/main/resources/data/schema.sql")))
+            jdbcClient.sql("DROP TABLE IF EXISTS PASSWORD_LIFECYCLE_RULES;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS CLIENT_APPLICATION;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS ROLE CASCADE;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS GROUPS CASCADE;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS GROUPS_ROLE;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS ACCOUNT CASCADE;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS ACCOUNT_ROLE;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS ACCOUNT_GROUP;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS KEYS;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS TICKET;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS PASSWORD_HISTORY;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS MFA_ACCOUNT_METHODS;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS oauth2_authorization;").update()
+            jdbcClient.sql(Files.readString(Paths.get("src/main/resources/data/schema.sql"))).update()
         } catch (e: java.lang.Exception) {
             logger.error(e.message)
         }
