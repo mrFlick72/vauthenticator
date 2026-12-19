@@ -1,5 +1,7 @@
 # The communication server is a separate server fed by Communication Requests on Kafka
 
+Status: superseded by ADR 0003 for Communication Requests; the rest stands.
+
 Email and SMS leave the authorization server for a new **communication server** (`communication-server/`),
 built on the platform (ADR 0001). The decision is **the authorization server publishes self-contained
 Communication Requests on Kafka, through a messaging port in the platform, and never learns whether they

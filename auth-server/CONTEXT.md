@@ -10,6 +10,10 @@ The OAuth2/OIDC authorization server and the account, password, MFA and role con
 The client identity that server-initiated actions (such as scheduled jobs) are attributed to when no real client app is involved. It is not used when a person acts without a client app, such as logging in directly: that action has no client app.
 _Avoid_: anonymous client, null client
 
+**Challenge Issued**:
+The fact that the authorization server handed an account holder something to prove, and how they can prove it: an email-verification link or a reset-password link (each carrying a **Ticket**), or an MFA code for one **MFA Method** on one **MFA Channel**. It says nothing about how the account holder will hear of it; other servers react to it, for instance by sending an email or an SMS, and the authorization server never learns whether they did.
+_Avoid_: mail sent, SMS sent, send challenge (an operation, not a fact)
+
 ### Login
 
 **Login Workflow**:
@@ -100,7 +104,7 @@ _Avoid_: token (a separate OAuth2 concept), link (the ticket is what the link ca
 
 ### Communication
 
-Emails and SMS belong to the communication server, which owns the channel the authorization server sends them on: **Communication Request**, **Email Type**, **Email Template**, **SMS Type**, **SMS Template**, **Placeholder** and **Default Template** are defined in `communication-server/CONTEXT.md`. The authorization server only asks for a message to be sent, and never learns whether it was.
+Emails and SMS belong to the communication server, which reacts to this server's events, such as a **Challenge Issued**, by sending them: **Email Type**, **Email Template**, **SMS Type**, **SMS Template**, **Placeholder** and **Default Template** are defined in `communication-server/CONTEXT.md`. This server never asks for a message to be sent and never learns whether one was.
 
 ### Pages
 
