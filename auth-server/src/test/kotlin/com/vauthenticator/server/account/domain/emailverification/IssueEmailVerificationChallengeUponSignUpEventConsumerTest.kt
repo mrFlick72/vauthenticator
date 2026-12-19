@@ -1,7 +1,7 @@
 package com.vauthenticator.server.account.domain.emailverification
 
-import com.vauthenticator.server.account.domain.emailverification.SendVerifyEMailChallenge
-import com.vauthenticator.server.account.domain.emailverification.SendVerifyEMailChallengeUponSignUpEventConsumer
+import com.vauthenticator.server.account.domain.emailverification.IssueEmailVerificationChallenge
+import com.vauthenticator.server.account.domain.emailverification.IssueEmailVerificationChallengeUponSignUpEventConsumer
 import com.vauthenticator.server.events.EventFixture.signUpEvent
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
@@ -14,20 +14,20 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 
 @ExtendWith(MockKExtension::class)
-class SendVerifyEMailChallengeUponSignUpEventConsumerTest {
+class IssueEmailVerificationChallengeUponSignUpEventConsumerTest {
 
     @MockK
-    lateinit var mailChallenge: SendVerifyEMailChallenge
+    lateinit var issueEmailVerificationChallenge: IssueEmailVerificationChallenge
 
     @Test
     fun `when the verify mail challenge is sent`() {
-        val uut = SendVerifyEMailChallengeUponSignUpEventConsumer(mailChallenge)
+        val uut = IssueEmailVerificationChallengeUponSignUpEventConsumer(issueEmailVerificationChallenge)
 
-        every { mailChallenge.sendVerifyMail("AN_EMAIL") } just runs
+        every { issueEmailVerificationChallenge.issueFor("AN_EMAIL") } just runs
 
         uut.accept(signUpEvent)
         assertEquals(true, uut.handleable(signUpEvent))
 
-        verify { mailChallenge.sendVerifyMail("AN_EMAIL") }
+        verify { issueEmailVerificationChallenge.issueFor("AN_EMAIL") }
     }
 }

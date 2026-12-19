@@ -30,7 +30,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 @ExtendWith(MockKExtension::class)
-internal class SendVerifyEMailChallengeTest {
+internal class IssueEmailVerificationChallengeTest {
 
     @MockK
     lateinit var clientAccountRepository: ClientApplicationRepository
@@ -45,11 +45,11 @@ internal class SendVerifyEMailChallengeTest {
     private val dispatched = eventsDispatcher.dispatched
     private val now = Instant.parse("2026-12-19T10:00:00Z")
 
-    private lateinit var underTest: SendVerifyEMailChallenge
+    private lateinit var underTest: IssueEmailVerificationChallenge
 
     @BeforeEach
     fun setup() {
-        underTest = SendVerifyEMailChallenge(
+        underTest = IssueEmailVerificationChallenge(
             accountRepository,
             mfaMethodsEnrollment,
             eventsDispatcher,
@@ -67,7 +67,7 @@ internal class SendVerifyEMailChallengeTest {
         every { accountRepository.accountFor(account.email) } returns account
         every { mfaMethodsEnrollment.enrollForEmailVerification(account.email) } returns ticketId
 
-        underTest.sendVerifyMail(account.email)
+        underTest.issueFor(account.email)
 
         val event = dispatched.single() as EmailVerificationChallengeIssuedEvent
         Assertions.assertEquals(account.email, event.principal)
@@ -89,7 +89,7 @@ internal class SendVerifyEMailChallengeTest {
         every { accountRepository.accountFor(account.email) } returns account
         every { mfaMethodsEnrollment.associateVerifiedEmail(account.email) } just runs
 
-        underTest.sendVerifyMail(account.email)
+        underTest.issueFor(account.email)
 
         verify { mfaMethodsEnrollment.associateVerifiedEmail(account.email) }
         verify(exactly = 0) { mfaMethodsEnrollment.enrollForEmailVerification(any()) }
@@ -106,7 +106,7 @@ internal class SendVerifyEMailChallengeTest {
         every { accountRepository.accountFor(email) } returns null
 
         Assertions.assertThrows(AccountNotFoundException::class.java) {
-            underTest.sendVerifyMail(email)
+            underTest.issueFor(email)
         }
     }
 

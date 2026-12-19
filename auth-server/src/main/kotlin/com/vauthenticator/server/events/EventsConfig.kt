@@ -12,7 +12,7 @@ import com.vauthenticator.server.events.adapter.messaging.ChannelPublishingEvent
 import org.springframework.beans.factory.annotation.Value
 import java.util.UUID
 
-import com.vauthenticator.server.account.domain.emailverification.SendVerifyEMailChallengeUponSignUpEventConsumer
+import com.vauthenticator.server.account.domain.emailverification.IssueEmailVerificationChallengeUponSignUpEventConsumer
 import com.vauthenticator.server.account.domain.signup.SignUpEventConsumer
 import com.vauthenticator.server.password.domain.changepassword.ChangePasswordEventConsumer
 import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordEventConsumer
@@ -36,7 +36,7 @@ class EventsConfig(private val eventConsumerConfig: EventConsumerConfig) {
         changePasswordEventConsumer: ChangePasswordEventConsumer,
         resetPasswordEventConsumer: ResetPasswordEventConsumer,
         signUpEventConsumer: SignUpEventConsumer,
-        sendVerifyEMailChallengeUponSignUpEventConsumer: SendVerifyEMailChallengeUponSignUpEventConsumer,
+        issueEmailVerificationChallengeUponSignUpEventConsumer: IssueEmailVerificationChallengeUponSignUpEventConsumer,
         loggerEventConsumer: EventConsumer<VAuthenticatorEvent>,
         channelPublishingEventConsumer: ChannelPublishingEventConsumer
     ) =
@@ -49,7 +49,7 @@ class EventsConfig(private val eventConsumerConfig: EventConsumerConfig) {
                 // after the consumers that keep this server's own state, so a publish that fails cannot skip them
                 channelPublishingEventConsumer,
                 // after the publisher: a sign-up is published before the verification challenge it leads to
-                sendVerifyEMailChallengeUponSignUpEventConsumer
+                issueEmailVerificationChallengeUponSignUpEventConsumer
             )
         )
 

@@ -15,7 +15,7 @@ import java.time.Duration
  * Whether it reaches the account holder by email or SMS is up to the servers that react to it. The code is valid for
  * [codeTtl].
  */
-class MfaChallengeSender(
+class IssueMfaChallenge(
     private val accountRepository: AccountRepository,
     private val otpMfa: OtpMfa,
     private val eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
@@ -24,9 +24,9 @@ class MfaChallengeSender(
     private val codeTtl: Duration
 ) {
 
-    fun sendMfaChallengeFor(userName: String, mfaDeviceId: MfaDeviceId) {
+    fun issueFor(userName: String, mfaDeviceId: MfaDeviceId) {
         mfaAccountMethodsRepository.findBy(mfaDeviceId)?.let {
-            sendMfaChallengeFor(
+            issueFor(
                 userName,
                 it.mfaMethod,
                 it.mfaChannel
@@ -35,10 +35,10 @@ class MfaChallengeSender(
     }
 
 
-    fun sendMfaChallengeFor(userName: String) {
+    fun issueFor(userName: String) {
         val defaultDevice = mfaAccountMethodsRepository.getDefaultDevice(userName) ?: return
         mfaAccountMethodsRepository.findBy(defaultDevice)?.let {
-            sendMfaChallengeFor(
+            issueFor(
                 userName,
                 it.mfaMethod,
                 it.mfaChannel
@@ -46,7 +46,7 @@ class MfaChallengeSender(
         }
     }
 
-    private fun sendMfaChallengeFor(userName: String, mfaMethod: MfaMethod, mfaChannel: String) {
+    private fun issueFor(userName: String, mfaMethod: MfaMethod, mfaChannel: String) {
         val account = requireNotNull(accountRepository.accountFor(userName)) { "Account $userName not found" }
         val mfaSecret = otpMfa.generateSecretKeyFor(account, mfaMethod, mfaChannel)
         val mfaCode = otpMfa.getTOTPCode(mfaSecret).content()

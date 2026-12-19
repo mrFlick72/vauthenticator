@@ -18,7 +18,7 @@ import java.time.Duration
  * event: how the account holder hears of it is up to the servers that react to it. The link works as long as its
  * Ticket, [ticketTtl].
  */
-class SendVerifyEMailChallenge(
+class IssueEmailVerificationChallenge(
     private val accountRepository: AccountRepository,
     private val mfaMethodsEnrollment: MfaMethodsEnrollment,
     private val eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
@@ -27,9 +27,9 @@ class SendVerifyEMailChallenge(
     private val ticketTtl: Duration
 ) {
 
-    private val logger = LoggerFactory.getLogger(SendVerifyEMailChallenge::class.java)
+    private val logger = LoggerFactory.getLogger(IssueEmailVerificationChallenge::class.java)
 
-    fun sendVerifyMail(email: String): Unit = accountRepository.accountFor(email)
+    fun issueFor(email: String): Unit = accountRepository.accountFor(email)
         ?.let { account ->
             if (account.emailVerified) {
                 // nothing to verify: its email is a valid second factor already

@@ -44,7 +44,7 @@ class MfaControllerTest {
     private lateinit var i18nMessageInjector: I18nMessageInjector
 
     @MockK
-    private lateinit var mfaChallengeSender: MfaChallengeSender
+    private lateinit var issueMfaChallenge: IssueMfaChallenge
 
     @MockK
     private lateinit var mfaVerifier: MfaVerifier
@@ -60,7 +60,7 @@ class MfaControllerTest {
                 loginWorkflowEngine,
                 mfaLoginWorkflowHandler,
                 failureHandler,
-                mfaChallengeSender,
+                issueMfaChallenge,
                 mfaVerifier
             )
         ).build()
@@ -68,13 +68,13 @@ class MfaControllerTest {
 
     @Test
     internal fun `when an mfa challenge is sent`() {
-        every { mfaChallengeSender.sendMfaChallengeFor(account.email) } just runs
+        every { issueMfaChallenge.issueFor(account.email) } just runs
 
         mokMvc.perform(
             get("/mfa-challenge/send")
                 .principal(principalFor(account.email))
         ).andExpect(redirectedUrl("/mfa-challenge"))
-        verify { mfaChallengeSender.sendMfaChallengeFor(account.email) }
+        verify { issueMfaChallenge.issueFor(account.email) }
     }
 
     @Test

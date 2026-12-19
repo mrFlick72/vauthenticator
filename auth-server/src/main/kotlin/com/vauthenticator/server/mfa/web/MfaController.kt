@@ -25,14 +25,14 @@ class MfaController(
     private val loginWorkflowEngine: LoginWorkflowEngine,
     private val mfaLoginWorkflowHandler: MfaLoginWorkflowHandler,
     private val mfaFailureHandler: AuthenticationFailureHandler,
-    private val mfaChallengeSender: MfaChallengeSender,
+    private val issueMfaChallenge: IssueMfaChallenge,
     private val mfaVerifier: MfaVerifier
 ) {
     private val logger = LoggerFactory.getLogger(MfaController::class.java)
 
     @GetMapping("/mfa-challenge/send")
     fun view(authentication: Authentication): String {
-        mfaChallengeSender.sendMfaChallengeFor(authentication.name)
+        issueMfaChallenge.issueFor(authentication.name)
 
         return "redirect:/mfa-challenge"
     }

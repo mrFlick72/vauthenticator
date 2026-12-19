@@ -19,7 +19,7 @@ import com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleRule
 import com.vauthenticator.server.password.domain.lifecycle.PasswordResetPasswordLifeCycleStrategyImplementation
 import com.vauthenticator.server.password.domain.resetpassword.ResetAccountPassword
 import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordEventConsumer
-import com.vauthenticator.server.password.domain.resetpassword.SendResetPasswordMailChallenge
+import com.vauthenticator.server.password.domain.resetpassword.IssueResetPasswordChallenge
 import com.vauthenticator.server.ticket.domain.TicketCreator
 import com.vauthenticator.server.ticket.domain.TicketRepository
 import java.time.Clock
@@ -111,7 +111,7 @@ data class PasswordPolicyConfigProp(
 class ResetPasswordConfig {
 
     @Bean
-    fun sendResetPasswordMailChallenge(
+    fun issueResetPasswordChallenge(
         accountRepository: AccountRepository,
         ticketCreator: TicketCreator,
         eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
@@ -120,7 +120,7 @@ class ResetPasswordConfig {
         // the link carries a reset-password Ticket: it works only while the Ticket lives
         @Value("\${ticket.ttl.reset-password:15m}") resetPasswordTtl: Duration
     ) =
-        SendResetPasswordMailChallenge(
+        IssueResetPasswordChallenge(
             accountRepository,
             ticketCreator,
             eventsDispatcher,

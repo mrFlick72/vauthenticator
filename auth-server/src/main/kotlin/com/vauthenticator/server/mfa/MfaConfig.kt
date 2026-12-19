@@ -72,7 +72,7 @@ class MfaConfig {
 
     @Bean
     fun mfaMethodsEnrollment(
-        mfaSender: MfaChallengeSender,
+        issueMfaChallenge: IssueMfaChallenge,
         ticketCreator: TicketCreator,
         ticketRepository: TicketRepository,
         accountRepository: AccountRepository,
@@ -82,7 +82,7 @@ class MfaConfig {
         accountRepository,
         ticketCreator,
         ticketRepository,
-        mfaSender,
+        issueMfaChallenge,
         mfaAccountMethodsRepository,
         sensitiveDataMaskerResolver
     )
@@ -101,14 +101,14 @@ class MfaConfig {
     )
 
     @Bean
-    fun otpMfaSender(
+    fun issueMfaChallenge(
         accountRepository: AccountRepository,
         otpMfa: OtpMfa,
         eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
         mfaAccountMethodsRepository: MfaAccountMethodsRepository,
         clock: Clock,
         otpConfigurationProperties: OtpConfigurationProperties
-    ) = MfaChallengeSender(
+    ) = IssueMfaChallenge(
         accountRepository, otpMfa, eventsDispatcher, mfaAccountMethodsRepository, clock,
         // a code is valid only for its time to live
         Duration.ofSeconds(otpConfigurationProperties.timeToLiveInSeconds.toLong())

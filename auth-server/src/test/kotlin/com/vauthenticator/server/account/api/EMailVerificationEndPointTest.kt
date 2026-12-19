@@ -1,7 +1,7 @@
 package com.vauthenticator.server.account.api
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.vauthenticator.server.account.domain.emailverification.SendVerifyEMailChallenge
+import com.vauthenticator.server.account.domain.emailverification.IssueEmailVerificationChallenge
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.role.domain.PermissionValidator
@@ -38,7 +38,7 @@ class EMailVerificationEndPointTest {
     private lateinit var mockMvc: MockMvc
 
     @MockK
-    private lateinit var sendVerifyEMailChallenge: SendVerifyEMailChallenge
+    private lateinit var issueEmailVerificationChallenge: IssueEmailVerificationChallenge
 
     @MockK
     private lateinit var clientApplicationRepository: ClientApplicationRepository
@@ -55,14 +55,14 @@ class EMailVerificationEndPointTest {
         mockMvc = standaloneSetup(
             EMailVerificationEndPoint(
                 PermissionValidator(clientApplicationRepository),
-                sendVerifyEMailChallenge
+                issueEmailVerificationChallenge
             )
         ).setControllerAdvice(ExceptionAdviceController()).build()
     }
 
     @Test
     fun `when the verification challenge is sent`() {
-        every { sendVerifyEMailChallenge.sendVerifyMail(EMAIL) } just runs
+        every { issueEmailVerificationChallenge.issueFor(EMAIL) } just runs
 
         mockMvc.perform(
             put(ENDPOINT)
@@ -72,7 +72,7 @@ class EMailVerificationEndPointTest {
         )
             .andExpect(status().isNoContent)
 
-        verify { sendVerifyEMailChallenge.sendVerifyMail(EMAIL) }
+        verify { issueEmailVerificationChallenge.issueFor(EMAIL) }
     }
 
     @Test
@@ -84,7 +84,7 @@ class EMailVerificationEndPointTest {
         )
             .andExpect(status().isBadRequest)
 
-        verify(exactly = 0) { sendVerifyEMailChallenge.sendVerifyMail(any()) }
+        verify(exactly = 0) { issueEmailVerificationChallenge.issueFor(any()) }
     }
 
     @Test
@@ -97,7 +97,7 @@ class EMailVerificationEndPointTest {
         )
             .andExpect(status().isBadRequest)
 
-        verify(exactly = 0) { sendVerifyEMailChallenge.sendVerifyMail(any()) }
+        verify(exactly = 0) { issueEmailVerificationChallenge.issueFor(any()) }
     }
 
     @Test
@@ -117,7 +117,7 @@ class EMailVerificationEndPointTest {
         )
             .andExpect(status().isForbidden)
 
-        verify(exactly = 0) { sendVerifyEMailChallenge.sendVerifyMail(any()) }
+        verify(exactly = 0) { issueEmailVerificationChallenge.issueFor(any()) }
     }
 
     @Test
@@ -130,7 +130,7 @@ class EMailVerificationEndPointTest {
             .andExpect(status().isUnauthorized)
             .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
 
-        verify(exactly = 0) { sendVerifyEMailChallenge.sendVerifyMail(any()) }
+        verify(exactly = 0) { issueEmailVerificationChallenge.issueFor(any()) }
     }
 
     @Test
@@ -145,12 +145,12 @@ class EMailVerificationEndPointTest {
         )
             .andExpect(status().isUnauthorized)
 
-        verify(exactly = 0) { sendVerifyEMailChallenge.sendVerifyMail(any()) }
+        verify(exactly = 0) { issueEmailVerificationChallenge.issueFor(any()) }
     }
 
     @Test
     fun `when the verification challenge is sent with admin full access scope`() {
-        every { sendVerifyEMailChallenge.sendVerifyMail(EMAIL) } just runs
+        every { issueEmailVerificationChallenge.issueFor(EMAIL) } just runs
 
         mockMvc.perform(
             put(ENDPOINT)
@@ -160,12 +160,12 @@ class EMailVerificationEndPointTest {
         )
             .andExpect(status().isNoContent)
 
-        verify { sendVerifyEMailChallenge.sendVerifyMail(EMAIL) }
+        verify { issueEmailVerificationChallenge.issueFor(EMAIL) }
     }
 
     @Test
     fun `when the verification challenge is sent with admin role`() {
-        every { sendVerifyEMailChallenge.sendVerifyMail(EMAIL) } just runs
+        every { issueEmailVerificationChallenge.issueFor(EMAIL) } just runs
 
         mockMvc.perform(
             put(ENDPOINT)
@@ -175,6 +175,6 @@ class EMailVerificationEndPointTest {
         )
             .andExpect(status().isNoContent)
 
-        verify { sendVerifyEMailChallenge.sendVerifyMail(EMAIL) }
+        verify { issueEmailVerificationChallenge.issueFor(EMAIL) }
     }
 }

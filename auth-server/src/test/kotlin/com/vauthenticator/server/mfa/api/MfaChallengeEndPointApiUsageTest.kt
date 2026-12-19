@@ -1,6 +1,6 @@
 package com.vauthenticator.server.mfa.api
 
-import com.vauthenticator.server.mfa.domain.MfaChallengeSender
+import com.vauthenticator.server.mfa.domain.IssueMfaChallenge
 import com.vauthenticator.server.mfa.domain.MfaDeviceId
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
@@ -33,12 +33,12 @@ class MfaChallengeEndPointApiUsageTest {
     private lateinit var clientApplicationRepository: ClientApplicationRepository
 
     @MockK
-    private lateinit var mfaChallengeSender: MfaChallengeSender
+    private lateinit var issueMfaChallenge: IssueMfaChallenge
 
     @BeforeEach
     fun setUp() {
         val permissionValidator = PermissionValidator(clientApplicationRepository)
-        val mfaChallengeEndPoint = MfaChallengeEndPoint(permissionValidator, mfaChallengeSender)
+        val mfaChallengeEndPoint = MfaChallengeEndPoint(permissionValidator, issueMfaChallenge)
         mokMvc = standaloneSetup(mfaChallengeEndPoint)
             .setControllerAdvice(ExceptionAdviceController())
             .build()
@@ -52,7 +52,7 @@ class MfaChallengeEndPointApiUsageTest {
 
     @Test
     fun `when an mfa challenge is sent to the default mfa device`() {
-        every { mfaChallengeSender.sendMfaChallengeFor(account.email) } just runs
+        every { issueMfaChallenge.issueFor(account.email) } just runs
 
         mokMvc.perform(
             put("/api/mfa/challenge")
@@ -63,7 +63,7 @@ class MfaChallengeEndPointApiUsageTest {
     @Test
     fun `when an mfa challenge is sent to a specific mfa device`() {
         val mfaDeviceId = MfaDeviceId("A_WELL_DEFINED_MFA_DEVICE_ID")
-        every { mfaChallengeSender.sendMfaChallengeFor(account.email, mfaDeviceId) } just runs
+        every { issueMfaChallenge.issueFor(account.email, mfaDeviceId) } just runs
 
         mokMvc.perform(
             put("/api/mfa/challenge")
@@ -75,7 +75,7 @@ class MfaChallengeEndPointApiUsageTest {
     @Test
     fun `when an mfa challenge fails for insufficient scopes`() {
         val mfaDeviceId = MfaDeviceId("A_WELL_DEFINED_MFA_DEVICE_ID")
-        every { mfaChallengeSender.sendMfaChallengeFor(account.email, mfaDeviceId) } just runs
+        every { issueMfaChallenge.issueFor(account.email, mfaDeviceId) } just runs
 
         mokMvc.perform(
             put("/api/mfa/challenge")

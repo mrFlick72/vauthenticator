@@ -15,7 +15,7 @@ class MfaMethodsEnrollment(
     private val accountRepository: AccountRepository,
     private val ticketCreator: TicketCreator,
     private val ticketRepository: TicketRepository,
-    private val mfaSender: MfaChallengeSender,
+    private val issueMfaChallenge: IssueMfaChallenge,
     private val mfaAccountMethodsRepository: MfaAccountMethodsRepository,
     private val sensitiveDataMaskerResolver: SensitiveDataMaskerResolver
 ) {
@@ -64,7 +64,7 @@ class MfaMethodsEnrollment(
         ticketRepository.deleteMfaEnrollmentTicketsFor(userName, mfaAccountMethod.mfaDeviceId)
 
         if (sendChallengeCode) {
-            mfaSender.sendMfaChallengeFor(mfaAccountMethod.userName, mfaAccountMethod.mfaDeviceId)
+            issueMfaChallenge.issueFor(mfaAccountMethod.userName, mfaAccountMethod.mfaDeviceId)
         }
 
         return ticketCreator.createTicketFor(

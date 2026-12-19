@@ -24,9 +24,9 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 @ExtendWith(MockKExtension::class)
-class SendResetPasswordMailChallengeTest {
+class IssueResetPasswordChallengeTest {
 
-    lateinit var underTest: SendResetPasswordMailChallenge
+    lateinit var underTest: IssueResetPasswordChallenge
 
     @MockK
     lateinit var accountRepository: AccountRepository
@@ -40,7 +40,7 @@ class SendResetPasswordMailChallengeTest {
 
     @BeforeEach
     fun setUp() {
-        underTest = SendResetPasswordMailChallenge(
+        underTest = IssueResetPasswordChallenge(
             accountRepository,
             ticketCreator,
             eventsDispatcher,
@@ -59,7 +59,7 @@ class SendResetPasswordMailChallengeTest {
             ticketCreator.createTicketFor(anAccount, ClientAppId.empty(), TicketContext.resetPasswordContext())
         } returns TicketId("A_TICKET")
 
-        underTest.sendResetPasswordMailFor(anAccount.email)
+        underTest.issueFor(anAccount.email)
 
         val event = dispatched.single() as ResetPasswordChallengeIssuedEvent
         assertEquals(anAccount.email, event.principal)
@@ -77,7 +77,7 @@ class SendResetPasswordMailChallengeTest {
     fun `nothing is issued for an unknown email`() {
         every { accountRepository.accountFor("unknown@domain.com") } returns null
 
-        underTest.sendResetPasswordMailFor("unknown@domain.com")
+        underTest.issueFor("unknown@domain.com")
 
         assertTrue(dispatched.isEmpty())
         verify(exactly = 0) { ticketCreator.createTicketFor(any(), any(), any()) }
