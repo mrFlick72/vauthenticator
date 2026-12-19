@@ -6,7 +6,6 @@ import com.vauthenticator.server.role.domain.Role
 import com.vauthenticator.server.role.domain.RoleRepository
 import com.vauthenticator.server.support.JdbcUtils.initRoleTestsInDB
 import com.vauthenticator.server.support.JdbcUtils.jdbcClient
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.protectedRoleNames
 
@@ -17,7 +16,7 @@ class JdbcGroupRepositoryTest : AbstractGroupRepositoryTest() {
         JdbcGroupRepository(jdbcClient)
 
     override fun initRoleRepository(): RoleRepository =
-        JdbcRoleRepository(jdbcTemplate, protectedRoleNames)
+        JdbcRoleRepository(jdbcClient, protectedRoleNames)
 
 
     override fun resetDatabase() {

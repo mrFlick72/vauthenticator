@@ -7,7 +7,6 @@ import com.vauthenticator.server.role.adapter.jdbc.JdbcRoleRepository
 import com.vauthenticator.server.role.domain.RoleRepository
 import com.vauthenticator.server.support.AccountTestFixture.anAccount
 import com.vauthenticator.server.support.JdbcUtils.jdbcClient
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.protectedRoleNames
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -19,7 +18,7 @@ class JdbcAccountRepositoryTest : AbstractAccountRepositoryTest() {
     override fun initUnitUnderTest(roleRepository: RoleRepository): AccountRepository =
         JdbcAccountRepository(jdbcClient)
 
-    override fun initRoleRepository(): RoleRepository = JdbcRoleRepository(jdbcTemplate, protectedRoleNames)
+    override fun initRoleRepository(): RoleRepository = JdbcRoleRepository(jdbcClient, protectedRoleNames)
 
     override fun resetDatabase() {
         resetDb()
