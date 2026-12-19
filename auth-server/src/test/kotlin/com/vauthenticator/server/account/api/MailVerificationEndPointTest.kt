@@ -1,7 +1,7 @@
 package com.vauthenticator.server.account.api
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.vauthenticator.server.account.domain.emailverification.SendVerifyEMailChallenge
+import com.vauthenticator.server.account.domain.emailverification.IssueEmailVerificationChallenge
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.role.domain.PermissionValidator
@@ -33,7 +33,7 @@ class MailVerificationEndPointTest {
     lateinit var mokMvc: MockMvc
 
     @MockK
-    lateinit var sendVerifyEMailChallenge: SendVerifyEMailChallenge
+    lateinit var issueEmailVerificationChallenge: IssueEmailVerificationChallenge
 
     @MockK
     lateinit var cientApplicationRepository: ClientApplicationRepository
@@ -43,14 +43,14 @@ class MailVerificationEndPointTest {
         mokMvc = standaloneSetup(
             EMailVerificationEndPoint(
                 PermissionValidator(cientApplicationRepository),
-                sendVerifyEMailChallenge
+                issueEmailVerificationChallenge
             )
         ).build()
     }
 
     @Test
     fun `when a challenge is sent`() {
-        every { sendVerifyEMailChallenge.sendVerifyMail(EMAIL) } just runs
+        every { issueEmailVerificationChallenge.issueFor(EMAIL) } just runs
 
         val signedJWT = signedJWTFor(A_CLIENT_APP_ID, EMAIL, listOf(Scope.MAIL_VERIFY.content))
         val principal = JwtAuthenticationToken(

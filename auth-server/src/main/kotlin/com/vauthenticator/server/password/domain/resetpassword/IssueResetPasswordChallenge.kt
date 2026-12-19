@@ -16,7 +16,7 @@ import java.time.Duration
  * Issues a reset-password challenge, with an event; nothing happens for an unknown email, so the caller cannot learn
  * which accounts exist. The link works as long as its Ticket, [ticketTtl].
  */
-class SendResetPasswordMailChallenge(
+class IssueResetPasswordChallenge(
     private val accountRepository: AccountRepository,
     private val ticketFactory: TicketCreator,
     private val eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
@@ -25,7 +25,7 @@ class SendResetPasswordMailChallenge(
     private val ticketTtl: Duration
 ) {
 
-    fun sendResetPasswordMailFor(email: String) {
+    fun issueFor(email: String) {
         accountRepository.accountFor(username = email)?.let {
             val ticket = ticketFactory.createTicketFor(it, ClientAppId.empty(), TicketContext.resetPasswordContext())
             val now = clock.instant()

@@ -47,7 +47,7 @@ class MfaMethodsEnrollmentTest {
     private lateinit var accountRepository: AccountRepository
 
     @MockK
-    private lateinit var mfaSender: MfaChallengeSender
+    private lateinit var issueMfaChallenge: IssueMfaChallenge
 
     @MockK
     private lateinit var mfaAccountMethodsRepository: MfaAccountMethodsRepository
@@ -80,7 +80,7 @@ class MfaMethodsEnrollmentTest {
             accountRepository,
             ticketCreator,
             ticketRepository,
-            mfaSender,
+            issueMfaChallenge,
             mfaAccountMethodsRepository,
             SensitiveDataMaskerResolver(
                 mapOf(EMAIL_MFA_METHOD to sensitiveEmailMasker)
@@ -206,7 +206,7 @@ class MfaMethodsEnrollmentTest {
             )
         } returns ticketId
         every {
-            mfaSender.sendMfaChallengeFor(
+            issueMfaChallenge.issueFor(
                 userName,
                 mfaDeviceId
             )
@@ -231,7 +231,7 @@ class MfaMethodsEnrollmentTest {
             )
         }
         verify {
-            mfaSender.sendMfaChallengeFor(
+            issueMfaChallenge.issueFor(
                 userName,
                 mfaDeviceId
             )
@@ -375,7 +375,7 @@ class MfaMethodsEnrollmentTest {
         }
 
         assertEquals(MfaAssociationFailureReason.ALREADY_ASSOCIATED, failure.reason)
-        verify(exactly = 0) { mfaSender.sendMfaChallengeFor(any(), any()) }
+        verify(exactly = 0) { issueMfaChallenge.issueFor(any(), any()) }
         verify(exactly = 0) { ticketCreator.createTicketFor(any(), any(), any()) }
     }
 
@@ -392,7 +392,7 @@ class MfaMethodsEnrollmentTest {
         val actual = uut.enrollForEmailVerification(userName)
 
         assertEquals(ticketId, actual)
-        verify(exactly = 0) { mfaSender.sendMfaChallengeFor(any(), any()) }
+        verify(exactly = 0) { issueMfaChallenge.issueFor(any(), any()) }
         verify(exactly = 0) { ticketRepository.deleteMfaEnrollmentTicketsFor(any(), any()) }
     }
 

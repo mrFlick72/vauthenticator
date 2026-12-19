@@ -4,11 +4,11 @@ import com.vauthenticator.platform.events.EventConsumer
 import com.vauthenticator.server.events.SignUpEvent
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 
-class SendVerifyEMailChallengeUponSignUpEventConsumer(
-    private val mailChallenge: SendVerifyEMailChallenge
+class IssueEmailVerificationChallengeUponSignUpEventConsumer(
+    private val issueEmailVerificationChallenge: IssueEmailVerificationChallenge
 ) : EventConsumer<VAuthenticatorEvent> {
     override fun accept(event: VAuthenticatorEvent) {
-        mailChallenge.sendVerifyMail(event.principal)
+        issueEmailVerificationChallenge.issueFor(event.principal)
     }
 
     override fun handleable(event: VAuthenticatorEvent): Boolean = event is SignUpEvent

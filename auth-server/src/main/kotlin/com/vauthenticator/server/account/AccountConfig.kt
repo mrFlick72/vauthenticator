@@ -11,8 +11,8 @@ import com.vauthenticator.server.account.domain.AccountCacheContentConverter
 import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.account.domain.AccountUpdateAdminAction
 import com.vauthenticator.server.account.domain.SaveAccount
-import com.vauthenticator.server.account.domain.emailverification.SendVerifyEMailChallenge
-import com.vauthenticator.server.account.domain.emailverification.SendVerifyEMailChallengeUponSignUpEventConsumer
+import com.vauthenticator.server.account.domain.emailverification.IssueEmailVerificationChallenge
+import com.vauthenticator.server.account.domain.emailverification.IssueEmailVerificationChallengeUponSignUpEventConsumer
 import com.vauthenticator.server.account.domain.emailverification.VerifyEMailChallenge
 import com.vauthenticator.server.account.domain.signup.SignUpUse
 import com.vauthenticator.server.mfa.domain.MfaMethodsEnrollment
@@ -75,7 +75,7 @@ class AccountRepositoryConfig {
 class EMailVerificationConfig {
 
     @Bean
-    fun sendVerifyMailChallenge(
+    fun issueEmailVerificationChallenge(
         accountRepository: AccountRepository,
         mfaMethodsEnrollment: MfaMethodsEnrollment,
         eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
@@ -84,7 +84,7 @@ class EMailVerificationConfig {
         // the link carries an email-verification Ticket: it works only while the Ticket lives
         @Value("\${ticket.ttl.email-verification:24h}") emailVerificationTtl: Duration
     ) =
-        SendVerifyEMailChallenge(
+        IssueEmailVerificationChallenge(
             accountRepository,
             mfaMethodsEnrollment,
             eventsDispatcher,
@@ -108,8 +108,8 @@ class EMailVerificationConfig {
         )
 
     @Bean
-    fun sendVerifyMailChallengeUponSignUpEventConsumer(mailChallenge: SendVerifyEMailChallenge) =
-        SendVerifyEMailChallengeUponSignUpEventConsumer(mailChallenge)
+    fun issueEmailVerificationChallengeUponSignUpEventConsumer(issueEmailVerificationChallenge: IssueEmailVerificationChallenge) =
+        IssueEmailVerificationChallengeUponSignUpEventConsumer(issueEmailVerificationChallenge)
 }
 
 

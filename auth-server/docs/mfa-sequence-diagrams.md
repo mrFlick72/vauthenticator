@@ -21,7 +21,7 @@ sequenceDiagram
     participant KeyRepository
     participant KeyGenerator as «interface»<br/>KeyGenerator
     participant KeyStorage as «interface»<br/>KeyStorage
-    participant Sender as MfaChallengeSender
+    participant Issue as IssueMfaChallenge
     participant TicketCreator
     participant TicketRepo as «interface»<br/>TicketRepository
     participant AccountDB as Account store<br/>(database)
@@ -51,8 +51,8 @@ sequenceDiagram
     Enrollment->>TicketRepo: deleteMfaEnrollmentTicketsFor(userName, mfaDeviceId)
     TicketRepo->>TicketDB: delete the device's pending enrollment tickets
     Note right of TicketRepo: the latest enrollment replaces the earlier ones (ADR 0013)
-    Enrollment->>Sender: sendMfaChallengeFor(userName, mfaDeviceId)
-    Note right of Sender: see 6. Send a challenge
+    Enrollment->>Issue: issueFor(userName, mfaDeviceId)
+    Note right of Issue: see 6. Issue a challenge
     Enrollment->>TicketCreator: createTicketFor(account, clientAppId,<br/>mfa context: mfaDeviceId, mfaMethod, mfaChannel,<br/>purpose = mfaEnrollment)
     Note right of TicketCreator: lifetime by purpose: ticket.ttl.mfa-enrollment (ADR 0014)
     TicketCreator->>TicketRepo: store(ticket)
@@ -109,7 +109,7 @@ sequenceDiagram
     Verifier->>AccountRepo: accountFor(userName)
     AccountRepo->>AccountDB: read account
     Verifier->>OtpMfa: verify(account, mfaMethod, mfaChannel, code)
-    Note right of OtpMfa: secret lookup: see 6. Send a challenge
+    Note right of OtpMfa: secret lookup: see 6. Issue a challenge
     alt wrong code (WrongMfaCodeException), below the fifth
         Association-->>EP: WRONG_CODE (the ticket is kept, so the code can be retried)
     else fifth wrong code
@@ -237,16 +237,16 @@ sequenceDiagram
     EP-->>Client: 204 No Content
 ```
 
-## 6. Send a challenge
+## 6. Issue a challenge
 
-`PUT /api/mfa/challenge` (API, optional `mfa-device-id`) and `GET /mfa-challenge/send` (login MFA page, Default Device). Enrolment (1) uses the same sender for the new device.
+`PUT /api/mfa/challenge` (API, optional `mfa-device-id`) and `GET /mfa-challenge/send` (login MFA page, Default Device). Enrolment (1) issues one the same way for the new device.
 
 ```mermaid
 sequenceDiagram
     actor Client as Client or login MFA page
     participant EP as MfaChallengeEndPoint /<br/>MfaController
     participant PV as PermissionValidator
-    participant Sender as MfaChallengeSender
+    participant Issue as IssueMfaChallenge
     participant MfaRepo as «interface»<br/>MfaAccountMethodsRepository
     participant AccountRepo as «interface»<br/>AccountRepository
     participant OtpMfa as «interface»<br/>OtpMfa
@@ -262,27 +262,27 @@ sequenceDiagram
         EP->>PV: validate(authentication, session, mfa:always)
     end
     alt mfa-device-id given
-        EP->>Sender: sendMfaChallengeFor(userName, mfaDeviceId)
-        Sender->>MfaRepo: findBy(mfaDeviceId)
+        EP->>Issue: issueFor(userName, mfaDeviceId)
+        Issue->>MfaRepo: findBy(mfaDeviceId)
         MfaRepo->>MfaDB: read device
     else Default Device
-        EP->>Sender: sendMfaChallengeFor(userName)
-        Sender->>MfaRepo: getDefaultDevice(userName)
+        EP->>Issue: issueFor(userName)
+        Issue->>MfaRepo: getDefaultDevice(userName)
         MfaRepo->>MfaDB: read default
-        Note right of Sender: no default device → nothing is sent
-        Sender->>MfaRepo: findBy(defaultDeviceId)
+        Note right of Issue: no default device → no challenge is issued
+        Issue->>MfaRepo: findBy(defaultDeviceId)
     end
-    Sender->>AccountRepo: accountFor(userName)
+    Issue->>AccountRepo: accountFor(userName)
     AccountRepo->>AccountDB: read account
-    Sender->>OtpMfa: generateSecretKeyFor(account, mfaMethod, mfaChannel)
+    Issue->>OtpMfa: generateSecretKeyFor(account, mfaMethod, mfaChannel)
     OtpMfa->>MfaRepo: findBy(account email, mfaMethod, mfaChannel)
     Note right of OtpMfa: no such device on the account → MfaException
     OtpMfa->>KeyRepository: keyFor(device key, MFA)
     KeyRepository->>KeyStorage: findOne(kid, MFA)
     KeyStorage->>KeyDB: read key
     OtpMfa->>KeyDecrypter: decryptKey(encrypted data key)
-    Sender->>OtpMfa: getTOTPCode(secret)
-    Sender->>Events: dispatch(MfaChallengeIssuedEvent: account, mfaMethod, mfaChannel, mfaCode, validUntil)
+    Issue->>OtpMfa: getTOTPCode(secret)
+    Issue->>Events: dispatch(MfaChallengeIssuedEvent: account, mfaMethod, mfaChannel, mfaCode, validUntil)
     Note right of Events: published as MfaChallengeIssued on Kafka, the code in its secret part;<br/>the communication server sends it by email or SMS, as mfaMethod says, later
     EP-->>Client: 200 OK, or redirect to /mfa-challenge
 ```
@@ -318,7 +318,7 @@ sequenceDiagram
     Verifier->>AccountRepo: accountFor(userName)
     AccountRepo->>AccountDB: read account
     Verifier->>OtpMfa: verify(account, mfaMethod, mfaChannel, code)
-    Note right of OtpMfa: secret lookup: see 6. Send a challenge,<br/>wrong code → MfaException
+    Note right of OtpMfa: secret lookup: see 6. Issue a challenge,<br/>wrong code → MfaException
     alt verified
         Controller->>Publisher: publishEvent(MfaSuccessEvent)
         Controller->>Handlers: onAuthenticationSuccess → MFA step passed in the session,<br/>resume the saved authorization request

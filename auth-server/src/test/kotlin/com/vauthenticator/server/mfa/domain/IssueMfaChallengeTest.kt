@@ -31,7 +31,7 @@ import java.util.stream.Stream
 
 
 @ExtendWith(MockKExtension::class)
-class MfaChallengeSenderTest {
+class IssueMfaChallengeTest {
 
     @MockK
     lateinit var otp: OtpMfa
@@ -46,11 +46,11 @@ class MfaChallengeSenderTest {
     @MockK
     lateinit var mfaAccountMethodsRepository: MfaAccountMethodsRepository
 
-    lateinit var uut: MfaChallengeSender
+    lateinit var uut: IssueMfaChallenge
 
     @BeforeEach
     fun setUp() {
-        uut = MfaChallengeSender(
+        uut = IssueMfaChallenge(
             accountRepository,
             otp,
             eventsDispatcher,
@@ -69,7 +69,7 @@ class MfaChallengeSenderTest {
     ) {
         testSetup(mfaChannel, mfaMethod, testAccount)
 
-        uut.sendMfaChallengeFor(userName, mfaDeviceId)
+        uut.issueFor(userName, mfaDeviceId)
 
         assertChallengeIssued(mfaChannel, mfaMethod, testAccount)
     }
@@ -84,7 +84,7 @@ class MfaChallengeSenderTest {
         every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns mfaDeviceId
         testSetup(mfaChannel, mfaMethod, testAccount)
 
-        uut.sendMfaChallengeFor(userName)
+        uut.issueFor(userName)
 
         assertChallengeIssued(mfaChannel, mfaMethod, testAccount)
     }
