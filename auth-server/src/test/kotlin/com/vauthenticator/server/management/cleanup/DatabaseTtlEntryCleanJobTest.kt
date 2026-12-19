@@ -9,7 +9,6 @@ import com.vauthenticator.server.keys.domain.MasterKid
 import com.vauthenticator.server.support.AccountTestFixture
 import com.vauthenticator.server.support.ClientAppFixture
 import com.vauthenticator.server.support.JdbcUtils.jdbcClient
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.TicketFixture
 import com.vauthenticator.server.ticket.adapter.jdbc.JdbcTicketRepository
@@ -33,7 +32,7 @@ class DatabaseTtlEntryCleanJobTest {
         val ticketRepository = JdbcTicketRepository(jdbcClient, ObjectMapper(), Clock.systemUTC())
         val keyStorage = JdbcKeyStorage(jdbcClient, Clock.systemDefaultZone())
 
-        val uut = DatabaseTtlEntryCleanJob(jdbcTemplate, Clock.systemUTC())
+        val uut = DatabaseTtlEntryCleanJob(jdbcClient, Clock.systemUTC())
 
         val kid = Kid("")
         val anAccount = AccountTestFixture.anAccount()
@@ -54,7 +53,7 @@ class DatabaseTtlEntryCleanJobTest {
 
 
         // loadFor already hides an expired ticket: the row itself must be gone
-        val remainingTickets = jdbcTemplate.queryForObject("SELECT count(*) FROM TICKET WHERE ticket = 'A_TICKET'", Int::class.java)
+        val remainingTickets = jdbcClient.sql("SELECT count(*) FROM TICKET WHERE ticket = 'A_TICKET'").query(Int::class.java).single()
         assertTrue(remainingTickets == 0)
         assertThrows(NoSuchElementException::class.java) {
             keyStorage.findOne(kid, SIGNATURE)

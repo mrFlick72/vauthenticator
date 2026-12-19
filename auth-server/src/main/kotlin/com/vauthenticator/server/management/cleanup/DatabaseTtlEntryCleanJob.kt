@@ -4,14 +4,13 @@ import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
-import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.core.queryForList
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 
 @Transactional
 class DatabaseTtlEntryCleanJob(
-    private val jdbcTemplate: JdbcTemplate,
+    private val jdbcClient: JdbcClient,
     private val clock: Clock
 ) {
 
@@ -29,27 +28,29 @@ class DatabaseTtlEntryCleanJob(
 
     private fun deleteOldKeys(now: Long) {
         val keysToBeDeleted =
-            jdbcTemplate.queryForList(
-                "SELECT key_id,key_purpose  FROM KEYS WHERE key_expiration_date_timestamp < ?",
-                now
-            )
-        keysToBeDeleted.forEach {
-            jdbcTemplate.update(
-                "DELETE FROM KEYS WHERE  key_id = ? AND key_purpose = ?;", it["key_id"], it["key_purpose"]
-            )
+            jdbcClient.sql("SELECT key_id,key_purpose  FROM KEYS WHERE key_expiration_date_timestamp < :now")
+                .param("now", now)
+                .query { rs, _ -> rs.getString("key_id") to rs.getString("key_purpose") }
+                .list()
+        keysToBeDeleted.forEach { (keyId, keyPurpose) ->
+            jdbcClient.sql("DELETE FROM KEYS WHERE  key_id = :keyId AND key_purpose = :keyPurpose;")
+                .param("keyId", keyId)
+                .param("keyPurpose", keyPurpose)
+                .update()
         }
     }
 
     private fun deleteOldTicket(now: Long) {
         val ticketToBeDeleted =
-            jdbcTemplate.queryForList<String>(
-                "SELECT ticket FROM TICKET WHERE ttl < ?",
-                now
-            )
+            jdbcClient.sql("SELECT ticket FROM TICKET WHERE ttl < :now")
+                .param("now", now)
+                .query(String::class.java)
+                .list()
         ticketToBeDeleted.forEach {
-            jdbcTemplate.update("DELETE FROM TICKET WHERE ticket = ?", it)
+            jdbcClient.sql("DELETE FROM TICKET WHERE ticket = :ticket")
+                .param("ticket", it)
+                .update()
         }
     }
 
 }
-
