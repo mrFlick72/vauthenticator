@@ -222,16 +222,16 @@ Sends an MFA challenge code to the account's default enrolled device, or to a sp
 
 ### Challenge Delivery
 
-A challenge is not sent by this server: it publishes a Communication Request (an `MFA` email to the email channel, or
-an `MFA` SMS to the phone channel) to the communication server, which renders it from its MFA template and delivers
-it. The request carries the account values the templates use (`firstName`, `lastName`, `email`, ...), `phone` or
-`email` set to the device's channel, and `mfaCode`; it is valid for `mfa.otp.timeToLiveInSeconds`, after which the
-communication server drops it instead of sending a code that no longer works.
+A challenge is not sent by this server: it publishes an `MfaChallengeIssued` event naming the device's MFA Method and
+MFA Channel, with the account holder's values and, in its secret part, the code; the code is valid for
+`mfa.otp.timeToLiveInSeconds`. The communication server reacts to it with an `MFA` email to an email channel or an
+`MFA` SMS to a phone channel, rendered from its MFA template, and drops it past that deadline instead of sending a
+code that no longer works.
 
-`PUT /api/mfa/challenge` answers once the request is accepted by Kafka, not once the code is delivered: a template
-that is not set up or a refused number is set aside by the communication server, and the account holder asks for a
-new challenge. The templates, their API (`/api/email-template`, `/api/sms-template`, same scopes) and the contract
-are documented in `communication-server/README.md` and `communication-server/docs/communication-requests.md`.
+`PUT /api/mfa/challenge` answers once Kafka accepts the event, not once the code is delivered: a template that is not
+set up or a refused number is set aside by the communication server, and the account holder asks for a new
+challenge. The events contract is `docs/authorization-server-events.md`; the templates and their API
+(`/api/email-template`, `/api/sms-template`) are documented in `communication-server/README.md`.
 
 ### Verification
 

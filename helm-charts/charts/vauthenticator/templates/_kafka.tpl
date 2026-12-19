@@ -1,6 +1,5 @@
 {{/*
-Kafka carries the Communication Requests from the authorization server to the communication server
-(docs/adr/0002). The names below are a contract with the communication-server chart: it finds the broker, its
+Kafka carries the authorization server's events to the communication server (docs/adr/0003). The names below are a contract with the communication-server chart: it finds the broker, its
 CA and its password by them, so they do not depend on the release name.
 */}}
 

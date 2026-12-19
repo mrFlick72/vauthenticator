@@ -52,3 +52,11 @@ chart's own, made from adminAccount.password; empty when neither is set (the ser
 {{- print "password" }}
 {{- end }}
 {{- end }}
+
+{{/*
+The Secret holding the secret of the client app vauthenticator-communication-server: the operator's when named,
+else the chart's own. Its default name is a contract with the communication-server chart, which reads it too.
+*/}}
+{{- define "vauthenticator.tenantSetup.communicationServerClientSecretName" -}}
+{{- default "vauthenticator-communication-server-client" .Values.application.tenantSetup.communicationServer.clientSecret.name }}
+{{- end }}

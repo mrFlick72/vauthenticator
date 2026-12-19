@@ -1,11 +1,35 @@
 # VAuthenticator Communication Server
 
-Renders and sends the emails and SMS other VAuthenticator servers ask for. The authorization server sends a
-Communication Request on Kafka; this server renders it from the tenant's template and delivers it over SMTP or AWS SNS.
-It also serves the email and SMS template admin API used by the management UI.
+Sends the emails and SMS the authorization server's events call for. The authorization server publishes facts on
+Kafka, such as an account signing up or an MFA code being issued; this server reacts to the ones it knows, renders the
+message from the tenant's template and delivers it over SMTP or AWS SNS. It also serves the email and SMS template
+admin API used by the management UI, and the Welcome Resend.
 
-See `docs/communication-requests.md` for the request contract, `CONTEXT.md` for the vocabulary and the root
-`docs/adr/0002` for why it is a separate server.
+See `auth-server/docs/authorization-server-events.md` for the events contract, `CONTEXT.md` for the vocabulary, the
+root `docs/adr/0002` for why it is a separate server and `docs/adr/0003` for why it reacts to events.
+
+## What it sends
+
+| Event                              | Message                                                      |
+|------------------------------------|--------------------------------------------------------------|
+| `AccountSignedUp`                  | the `WELCOME` email, to the account's email                  |
+| `EmailVerificationChallengeIssued` | the `EMAIL_VERIFICATION` email, with `verificationEMailLink` |
+| `ResetPasswordChallengeIssued`     | the `RESET_PASSWORD` email, with `resetPasswordLink`         |
+| `MfaChallengeIssued`               | the `MFA` email or SMS, as its MFA Method says, to its MFA Channel, with `mfaCode` |
+
+Every template gets the account holder's values the event carries (`username`, `email`, `firstName`, `lastName`,
+`birthDate`, `phone`, `locale`, `enabled`, `authorities`); for an MFA code `email` or `phone` is the MFA Channel. Any
+other event is ignored. A message past the deadline of its code or link is dropped; one that can never be delivered
+(the template not set up, the destination refused) is set aside on `authorization-server-events-dead-letter` at once,
+any other failure after its retries.
+
+## Welcome Resend
+
+`PUT /api/sign-up/welcome` with `{"email": "..."}` and a token with the `admin:welcome` scope (or an Administrator's)
+sends an account's welcome email again: `204`, or `404` for an unknown account. The request names the account only, so
+this server reads its values from the authorization server's `GET /api/admin/accounts/{email}/email`, as the client app
+`vauthenticator-communication-server` (client credentials, `admin:account-reader` only), which the authorization
+server's tenant setup creates.
 
 ## Configuration
 
@@ -24,9 +48,18 @@ spring:
         jwt:                              # the authorization server that issues the admin tokens
           issuer-uri: https://auth.example.com
           jwk-set-uri: https://auth.example.com/oauth2/jwks
+      client:                             # the Welcome Resend, as the client app vauthenticator-communication-server
+        registration:
+          vauthenticator:
+            client-secret: ${AUTHORIZATION_SERVER_CLIENT_SECRET}  # the authorization server's tenant-setup.communication-server.client-secret
+        provider:
+          vauthenticator:
+            token-uri: https://auth.example.com/oauth2/token
 
 communication:
-  request-channel: communication-requests  # default
+  event-channel: authorization-server-events  # default
+  authorization-server:
+    base-url: https://auth.example.com    # where the Welcome Resend reads accounts
   cors:
     allowed-origins: https://management.example.com  # the management UI, which calls the template API from the browser
 
@@ -46,7 +79,7 @@ management:
   server:
     port: 8081                            # the actuator, never exposed outside the cluster
 
-messaging:                                # retries before a request goes to communication-requests-dead-letter
+messaging:                                # retries before an event goes to authorization-server-events-dead-letter
   retry:
     max-retries: 5
 ```

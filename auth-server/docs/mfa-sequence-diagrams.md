@@ -253,8 +253,7 @@ sequenceDiagram
     participant KeyRepository
     participant KeyStorage as «interface»<br/>KeyStorage
     participant KeyDecrypter as «interface»<br/>KeyDecrypter
-    participant Mail as «interface»<br/>EMailSenderService
-    participant Sms as «interface»<br/>SmsSenderService
+    participant Events as «interface»<br/>EventsDispatcher
     participant AccountDB as Account store<br/>(database)
     participant MfaDB as MFA device store<br/>(database)
     participant KeyDB as Key store<br/>(database)
@@ -283,12 +282,8 @@ sequenceDiagram
     KeyStorage->>KeyDB: read key
     OtpMfa->>KeyDecrypter: decryptKey(encrypted data key)
     Sender->>OtpMfa: getTOTPCode(secret)
-    alt EMAIL_MFA_METHOD
-        Sender->>Mail: sendFor(account, {email, mfaCode})
-    else SMS_MFA_METHOD
-        Sender->>Sms: sendFor(account, {phone, mfaCode})
-    end
-    Note right of Sender: both publish a Communication Request on Kafka, valid for the code's lifetime;<br/>the communication server renders and delivers it later
+    Sender->>Events: dispatch(MfaChallengeIssuedEvent: account, mfaMethod, mfaChannel, mfaCode, validUntil)
+    Note right of Events: published as MfaChallengeIssued on Kafka, the code in its secret part;<br/>the communication server sends it by email or SMS, as mfaMethod says, later
     EP-->>Client: 200 OK, or redirect to /mfa-challenge
 ```
 

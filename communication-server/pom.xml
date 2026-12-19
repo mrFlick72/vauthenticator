@@ -23,7 +23,7 @@
     </properties>
 
     <dependencies>
-        <!-- Document storage (templates) and messaging (Communication Requests), from the platform -->
+        <!-- Document storage (templates) and messaging (the authorization server's events), from the platform -->
         <dependency>
             <groupId>com.vauthenticator</groupId>
             <artifactId>vauthenticator-platform</artifactId>

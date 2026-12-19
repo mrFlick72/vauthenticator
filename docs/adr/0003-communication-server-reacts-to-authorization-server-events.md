@@ -46,8 +46,9 @@ path, so the synchronous call 0002 rejected is acceptable here.
 - A transition release reading both Channels. Rejected, as in 0002: throwaway code.
 
 **Consequences:** the Channel rule of the platform changes: a Channel's contract is kept by the server that publishes it.
-The `communication-requests` topic and its dead-letter topic go away; messages left on them at upgrade are never
-delivered, and account holders ask again. The communication server reads its Channel from the earliest offset, so events
+The `communication-requests` topic and its dead-letter topic go away before any release carried them (both came in
+0.11, still in development), so no installation has messages left on them. The communication server reads its Channel from the earliest offset, so events
 published before it first starts are not lost, and the deadline keeps late codes and links from being delivered. The
-`WELCOME` endpoint and its scope leave the authorization server; existing installations configure the new client secret
-on both servers and the authorization server's URL in the communication server.
+welcome endpoint leaves the authorization server, whose `admin:welcome` scope stays, since it still issues the tokens
+the communication server checks; existing installations create the client app themselves (their tenant setup is not
+run again) and configure its secret on both servers and the authorization server's URL in the communication server.

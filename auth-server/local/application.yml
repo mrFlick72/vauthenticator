@@ -6,10 +6,9 @@ event:
   consumer:
     enable:
       logger-event-consumer: true
-
-# emails and SMS are Communication Requests to the communication server (communication-server/README.md)
-communication:
-  request-channel: communication-requests
+  # the events other servers react to, such as the communication server sending emails and SMS
+  # (docs/authorization-server-events.md)
+  channel: authorization-server-events
 
 mfa:
   otp:
