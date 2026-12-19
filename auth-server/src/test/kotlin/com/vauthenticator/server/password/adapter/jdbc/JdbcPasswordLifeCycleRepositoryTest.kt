@@ -3,7 +3,7 @@ package com.vauthenticator.server.password.adapter.jdbc
 import com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleAction.ACCOUNT_LOCK
 import com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleRepository
 import com.vauthenticator.server.support.EMAIL
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
+import com.vauthenticator.server.support.JdbcUtils.jdbcClient
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.passwordLifeCycleRule
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -22,7 +22,7 @@ class JdbcPasswordLifeCycleRepositoryTest {
     @BeforeEach
     fun setUp() {
         resetDb()
-        uut = JdbcPasswordLifeCycleRepository(jdbcTemplate)
+        uut = JdbcPasswordLifeCycleRepository(jdbcClient)
     }
 
     @Test

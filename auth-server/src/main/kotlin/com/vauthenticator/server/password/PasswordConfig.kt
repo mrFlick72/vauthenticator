@@ -34,7 +34,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
 
@@ -81,12 +81,12 @@ class PasswordConfig {
     fun jdbcPasswordHistoryRepository(
         @Value("\${password.password-history.history-evaluation-limit}") historyEvaluationLimit: Int,
         @Value("\${password.password-history.max-history-allowed-size}") maxHistoryAllowedSize: Int,
-        jdbcTemplate: JdbcTemplate
+        jdbcClient: JdbcClient
     ): JdbcPasswordHistoryRepository = JdbcPasswordHistoryRepository(
         historyEvaluationLimit,
         maxHistoryAllowedSize,
         Clock.systemUTC(),
-        jdbcTemplate
+        jdbcClient
     )
 
     @Bean
@@ -163,8 +163,8 @@ class ResetPasswordConfig {
 class PasswordLifeCycleConfig {
 
     @Bean
-    fun passwordLifeCycleRepository(jdbcTemplate: JdbcTemplate): PasswordLifeCycleRepository =
-        JdbcPasswordLifeCycleRepository(jdbcTemplate)
+    fun passwordLifeCycleRepository(jdbcClient: JdbcClient): PasswordLifeCycleRepository =
+        JdbcPasswordLifeCycleRepository(jdbcClient)
 
     @Bean
     fun passwordLifeCycleRules(
