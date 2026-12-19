@@ -60,6 +60,7 @@ import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher
 import org.springframework.web.cors.CorsConfigurationSource
+import javax.sql.DataSource
 
 
 @Configuration(proxyBeanMethods = false)
@@ -123,12 +124,13 @@ class AuthorizationServerConfig {
         return ClientAppRegisteredClientRepository(storeClientApplication, clientRepository)
     }
 
+    // Spring Authorization Server takes only JdbcOperations, not JdbcClient: the one place that builds one (#488)
     @Bean("oAuth2AuthorizationService")
     fun jdbcOAuth2AuthorizationService(
-        jdbcTemplate: JdbcTemplate,
+        dataSource: DataSource,
         registeredClientRepository: RegisteredClientRepository
     ): OAuth2AuthorizationService {
-        return JdbcOAuth2AuthorizationService(jdbcTemplate, registeredClientRepository)
+        return JdbcOAuth2AuthorizationService(JdbcTemplate(dataSource), registeredClientRepository)
     }
 
     @Bean
