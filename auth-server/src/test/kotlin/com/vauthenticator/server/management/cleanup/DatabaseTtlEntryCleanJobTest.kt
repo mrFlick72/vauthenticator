@@ -30,7 +30,7 @@ class DatabaseTtlEntryCleanJobTest {
 
     @Test
     fun `when the old entries are deleted`() {
-        val ticketRepository = JdbcTicketRepository(jdbcTemplate, ObjectMapper(), Clock.systemUTC())
+        val ticketRepository = JdbcTicketRepository(jdbcClient, ObjectMapper(), Clock.systemUTC())
         val keyStorage = JdbcKeyStorage(jdbcClient, Clock.systemDefaultZone())
 
         val uut = DatabaseTtlEntryCleanJob(jdbcTemplate, Clock.systemUTC())

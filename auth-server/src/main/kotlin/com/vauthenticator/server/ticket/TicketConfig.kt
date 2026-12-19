@@ -7,7 +7,7 @@ import com.vauthenticator.server.ticket.domain.TicketRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.simple.JdbcClient
 import tools.jackson.databind.ObjectMapper
 import java.time.Clock
 import java.time.Duration
@@ -18,10 +18,10 @@ class TicketConfig {
 
     @Bean("ticketRepository")
     fun jdbCTicketRepository(
-        jdbcTemplate: JdbcTemplate,
+        jdbcClient: JdbcClient,
         objectMapper: ObjectMapper,
         clock: Clock
-    ) = JdbcTicketRepository(jdbcTemplate, objectMapper, clock)
+    ) = JdbcTicketRepository(jdbcClient, objectMapper, clock)
 
 
     @Bean
