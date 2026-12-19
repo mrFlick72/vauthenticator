@@ -7,7 +7,8 @@ import org.springframework.web.client.RestClient
 /**
  * Reads an account from the authorization server's `GET /api/admin/accounts/{email}/email`, as the
  * `vauthenticator-communication-server` client app (the [restClient] adds its access token). That API answers an
- * unknown email with an empty body. Only the account holder's values are kept, named as the events name them.
+ * unknown email with an empty body. Only the account holder's values it gives are kept, named as the events name
+ * them: email, names, enabled and authorities, not the birth date, phone or locale an event carries.
  */
 class RestClientAccountReader(private val restClient: RestClient) : AccountReader {
 
@@ -23,6 +24,6 @@ class RestClientAccountReader(private val restClient: RestClient) : AccountReade
             }
 
     private companion object {
-        val ACCOUNT_VALUES = listOf("email", "firstName", "lastName", "birthDate", "phone", "locale", "enabled", "authorities")
+        val ACCOUNT_VALUES = listOf("email", "firstName", "lastName", "enabled", "authorities")
     }
 }

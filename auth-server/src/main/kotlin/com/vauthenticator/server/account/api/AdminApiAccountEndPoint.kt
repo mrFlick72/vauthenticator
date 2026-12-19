@@ -43,12 +43,9 @@ data class AdminApiAccountApiRepresentation(
     val authorities: Set<String> = setOf(),
     val mandatoryAction: String = AccountMandatoryAction.NO_ACTION.name,
     val lockedUntil: Instant? = null,
-    // the account holder's values, as the events carry them: the communication server renders a resent welcome with them
+    // the account holder's names: the communication server renders a resent welcome with them
     val firstName: String = "",
-    val lastName: String = "",
-    val birthDate: String? = null,
-    val phone: String? = null,
-    val locale: String? = null
+    val lastName: String = ""
 )
 
 object AdminApiAccountApiConverter {
@@ -61,10 +58,7 @@ object AdminApiAccountApiConverter {
             domain.mandatoryAction.name,
             domain.lockedUntil,
             domain.firstName,
-            domain.lastName,
-            domain.birthDate?.iso8601FormattedDate(),
-            domain.phone?.formattedPhone()?.ifBlank { null },
-            domain.locale?.formattedLocale()
+            domain.lastName
         )
 
 }

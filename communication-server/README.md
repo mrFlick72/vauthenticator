@@ -29,7 +29,8 @@ any other failure after its retries.
 sends an account's welcome email again: `204`, or `404` for an unknown account. The request names the account only, so
 this server reads its values from the authorization server's `GET /api/admin/accounts/{email}/email`, as the client app
 `vauthenticator-communication-server` (client credentials, `admin:account-reader` only), which the authorization
-server's tenant setup creates.
+server's tenant setup creates. That API gives the email, the names, `enabled` and `authorities` only: a custom welcome
+template that uses `birthDate`, `phone` or `locale` renders them blank in a resent welcome.
 
 ## Configuration
 

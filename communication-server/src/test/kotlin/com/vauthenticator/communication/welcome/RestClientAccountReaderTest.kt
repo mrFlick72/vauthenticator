@@ -24,8 +24,7 @@ class RestClientAccountReaderTest {
             .andRespond(
                 withSuccess(
                     """{"accountLocked":false,"enabled":true,"email":"jane@example.com","authorities":["ROLE_USER"],
-                       "mandatoryAction":"NO_ACTION","lockedUntil":null,"firstName":"Jane","lastName":"Doe",
-                       "birthDate":"1990-01-01","phone":null,"locale":"it-IT"}""",
+                       "mandatoryAction":"NO_ACTION","lockedUntil":null,"firstName":"Jane","lastName":"Doe"}""",
                     MediaType.APPLICATION_JSON
                 )
             )
@@ -35,8 +34,6 @@ class RestClientAccountReaderTest {
                 "email" to "jane@example.com",
                 "firstName" to "Jane",
                 "lastName" to "Doe",
-                "birthDate" to "1990-01-01",
-                "locale" to "it-IT",
                 "enabled" to true,
                 "authorities" to listOf("ROLE_USER"),
                 "username" to "jane@example.com"
