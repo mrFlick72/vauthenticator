@@ -8,6 +8,7 @@ import com.vauthenticator.server.keys.domain.Kid
 import com.vauthenticator.server.keys.domain.MasterKid
 import com.vauthenticator.server.support.AccountTestFixture
 import com.vauthenticator.server.support.ClientAppFixture
+import com.vauthenticator.server.support.JdbcUtils.jdbcClient
 import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.TicketFixture
@@ -30,7 +31,7 @@ class DatabaseTtlEntryCleanJobTest {
     @Test
     fun `when the old entries are deleted`() {
         val ticketRepository = JdbcTicketRepository(jdbcTemplate, ObjectMapper(), Clock.systemUTC())
-        val keyStorage = JdbcKeyStorage(jdbcTemplate, Clock.systemDefaultZone())
+        val keyStorage = JdbcKeyStorage(jdbcClient, Clock.systemDefaultZone())
 
         val uut = DatabaseTtlEntryCleanJob(jdbcTemplate, Clock.systemUTC())
 

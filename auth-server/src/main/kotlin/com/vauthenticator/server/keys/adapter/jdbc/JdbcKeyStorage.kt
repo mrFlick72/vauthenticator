@@ -3,13 +3,13 @@ package com.vauthenticator.server.keys.adapter.jdbc
 import com.vauthenticator.platform.extensions.expirationTimeStampInSecondFromNow
 import com.vauthenticator.server.keys.domain.*
 import org.slf4j.LoggerFactory
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.simple.JdbcClient
 import java.sql.ResultSet
 import java.time.Clock
 import java.time.Duration
 
 class JdbcKeyStorage(
-    private val jdbcTemplate: JdbcTemplate,
+    private val jdbcClient: JdbcClient,
     private val clock: Clock,
     ) : KeyStorage {
 
@@ -22,7 +22,7 @@ class JdbcKeyStorage(
         keyType: KeyType,
         keyPurpose: KeyPurpose
     ) {
-        jdbcTemplate.update(
+        jdbcClient.sql(
             """
                 INSERT INTO KEYS(
                     key_id,
@@ -33,32 +33,35 @@ class JdbcKeyStorage(
                     public_key,
                     enabled,
                     key_expiration_date_timestamp
-                ) VALUES (?,?,?,?,?,?,?,?)
-                """.trimIndent(),
-            kid.content(),
-            masterKid.content(),
-            keyPurpose.name,
-            keyType.name,
-            dataKey.encryptedPrivateKeyAsString(),
-            dataKey.publicKeyAsString(),
-            true,
-            Duration.ofSeconds(0).toSeconds()
+                ) VALUES (:kid, :masterKid, :keyPurpose, :keyType, :encryptedPrivateKey, :publicKey, :enabled, :expirationDateTimestamp)
+                """.trimIndent()
         )
+            .param("kid", kid.content())
+            .param("masterKid", masterKid.content())
+            .param("keyPurpose", keyPurpose.name)
+            .param("keyType", keyType.name)
+            .param("encryptedPrivateKey", dataKey.encryptedPrivateKeyAsString())
+            .param("publicKey", dataKey.publicKeyAsString())
+            .param("enabled", true)
+            .param("expirationDateTimestamp", Duration.ofSeconds(0).toSeconds())
+            .update()
     }
 
     override fun signatureKeys(): Keys = Keys(
-        jdbcTemplate.query(
-            "SELECT * FROM KEYS WHERE key_purpose = ?;", { rs, _ -> keyFrom(rs) },
-            KeyPurpose.SIGNATURE.name
-        )
+        jdbcClient.sql("SELECT * FROM KEYS WHERE key_purpose = :keyPurpose;")
+            .param("keyPurpose", KeyPurpose.SIGNATURE.name)
+            .query { rs, _ -> keyFrom(rs) }
+            .list()
     )
 
 
     override fun findOne(kid: Kid, keyPurpose: KeyPurpose): Key {
-        return jdbcTemplate.query(
-            "SELECT * FROM KEYS WHERE key_id = ? AND key_purpose = ?;", { rs, _ -> keyFrom(rs) },
-            kid.content(), keyPurpose.name
-        ).first()
+        return jdbcClient.sql("SELECT * FROM KEYS WHERE key_id = :kid AND key_purpose = :keyPurpose;")
+            .param("kid", kid.content())
+            .param("keyPurpose", keyPurpose.name)
+            .query { rs, _ -> keyFrom(rs) }
+            .list()
+            .first()
     }
 
     private fun keyFrom(rs: ResultSet) = Key(
@@ -75,15 +78,19 @@ class JdbcKeyStorage(
     )
 
     override fun justDeleteKey(kid: Kid, keyPurpose: KeyPurpose) {
-        jdbcTemplate.update(
-            "DELETE FROM KEYS WHERE  key_id = ? AND key_purpose = ?;", kid.content(), keyPurpose.name
-        )
+        jdbcClient.sql("DELETE FROM KEYS WHERE  key_id = :kid AND key_purpose = :keyPurpose;")
+            .param("kid", kid.content())
+            .param("keyPurpose", keyPurpose.name)
+            .update()
     }
 
     override fun keyDeleteJodPlannedFor(kid: Kid, ttl: Duration, keyPurpose: KeyPurpose) {
-            jdbcTemplate.update("UPDATE KEYS SET key_expiration_date_timestamp=?, enabled=? WHERE key_id =? AND key_expiration_date_timestamp=0 AND key_purpose=?",
-                ttl.expirationTimeStampInSecondFromNow(clock), false, kid.content(), keyPurpose.name
-            )
+        jdbcClient.sql("UPDATE KEYS SET key_expiration_date_timestamp=:expirationDateTimestamp, enabled=:enabled WHERE key_id =:kid AND key_expiration_date_timestamp=0 AND key_purpose=:keyPurpose")
+            .param("expirationDateTimestamp", ttl.expirationTimeStampInSecondFromNow(clock))
+            .param("enabled", false)
+            .param("kid", kid.content())
+            .param("keyPurpose", keyPurpose.name)
+            .update()
     }
 
 }
