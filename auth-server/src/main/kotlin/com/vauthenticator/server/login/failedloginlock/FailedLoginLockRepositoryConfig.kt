@@ -7,17 +7,17 @@ import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.simple.JdbcClient
 
 @Configuration(proxyBeanMethods = false)
 class FailedLoginLockRepositoryConfig {
 
     @Bean("failedLoginLockRepository")
     fun failedLoginLockRepository(
-        jdbcTemplate: JdbcTemplate,
+        jdbcClient: JdbcClient,
         @Qualifier("accountCacheOperation") accountCacheOperation: ObjectProvider<CacheOperation<String, String>>
     ): FailedLoginLockRepository {
-        val jdbcFailedLoginLockRepository = JdbcFailedLoginLockRepository(jdbcTemplate)
+        val jdbcFailedLoginLockRepository = JdbcFailedLoginLockRepository(jdbcClient)
         return accountCacheOperation.ifAvailable
             ?.let { AccountCacheEvictingFailedLoginLockRepository(jdbcFailedLoginLockRepository, it) }
             ?: jdbcFailedLoginLockRepository

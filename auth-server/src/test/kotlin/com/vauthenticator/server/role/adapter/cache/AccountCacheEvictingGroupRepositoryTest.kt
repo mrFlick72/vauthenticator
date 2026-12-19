@@ -8,7 +8,6 @@ import com.vauthenticator.server.role.adapter.jdbc.JdbcGroupRepository
 import com.vauthenticator.server.role.domain.Group
 import com.vauthenticator.server.support.AccountTestFixture.anAccount
 import com.vauthenticator.server.support.JdbcUtils.jdbcClient
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.RedisUtils.aRedisTemplate
 import org.junit.jupiter.api.Assertions.assertEquals

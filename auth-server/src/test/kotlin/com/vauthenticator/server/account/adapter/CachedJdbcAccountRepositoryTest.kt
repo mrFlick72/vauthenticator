@@ -7,7 +7,6 @@ import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.platform.cache.RedisCacheOperation
 import com.vauthenticator.server.support.AccountTestFixture.anAccount
 import com.vauthenticator.server.support.JdbcUtils.jdbcClient
-import com.vauthenticator.server.support.JdbcUtils.jdbcTemplate
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.RedisUtils.aRedisTemplate
 import org.junit.jupiter.api.Assertions.assertEquals
