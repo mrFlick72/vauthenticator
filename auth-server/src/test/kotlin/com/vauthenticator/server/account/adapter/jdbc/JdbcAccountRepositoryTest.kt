@@ -42,6 +42,29 @@ class JdbcAccountRepositoryTest : AbstractAccountRepositoryTest() {
     }
 
     @Test
+    fun `when an account is saved its credentials expiry is stored apart from its account expiry`() {
+        val uut = JdbcAccountRepository(jdbcClient)
+        val account = anAccount().copy(accountNonExpired = true, credentialsNonExpired = false)
+
+        uut.save(account)
+        assertEquals(account, uut.accountFor(account.username))
+
+        val updated = account.copy(accountNonExpired = false, credentialsNonExpired = true)
+        uut.save(updated)
+        assertEquals(updated, uut.accountFor(account.username))
+    }
+
+    @Test
+    fun `when an account is created its credentials expiry is stored apart from its account expiry`() {
+        val uut = JdbcAccountRepository(jdbcClient)
+        val account = anAccount().copy(accountNonExpired = true, credentialsNonExpired = false)
+
+        uut.create(account)
+
+        assertEquals(account, uut.accountFor(account.username))
+    }
+
+    @Test
     fun `when an account under a failed-login lock is saved the lock end is stored and can be cleared`() {
         val uut = JdbcAccountRepository(jdbcClient)
         val locked = anAccount().lockUntil(Instant.parse("2026-10-25T10:16:30Z"))
