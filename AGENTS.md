@@ -40,6 +40,12 @@ This rule applies to every project, also where a closer AGENTS.md exists.
 
 Code that talks to a relational database uses Spring's `JdbcClient`, with named parameters (`:name` in the SQL, `.param("name", value)`) and explicit row mapping (`.query { rs, _ -> ... }`) for rows that become domain types (a single scalar column may use `.query(Type::class.java)`); never inject `JdbcTemplate` or `NamedParameterJdbcTemplate`. `auth-server`'s `JdbcGroupRepository` is the example to follow. A framework class that accepts only `JdbcOperations` gets one built from the `DataSource` in its bean method; the project's AGENTS.md names each such exception.
 
+## HTTP clients
+
+This rule applies to every project, also where a closer AGENTS.md exists.
+
+Code that calls an HTTP service uses Spring's `RestClient`, built from the injected `RestClient.Builder`, optionally behind an HTTP interface (`@HttpExchange`) backed by it; never `RestTemplate` or `WebClient`. A `RestTemplate` that a framework builds internally (the JWT decoder Spring Boot builds for `jwk-set-uri`) is not ours and stays. If we ever customise such a class and it accepts only `RestOperations`, the project's AGENTS.md names that exception.
+
 ## Release notes and generated files
 
 Release notes live only in the root `changelog/<version>.md`, which `.github/workflows/release.yml` publishes as the GitHub release body: one file per version, covering every project, with an `## :warning: Upgrade notes` section for database migrations and changed configuration or chart values. Inner projects never get a `changelog` folder; they carry documentation only, in their README files and `docs/` folders.
