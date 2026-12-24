@@ -91,6 +91,43 @@ data:
       endpoint:
         health:
           show-details: ALWAYS
+      # traces, metrics and logs over OTLP, only with a collector (root docs/adr/0004)
+      tracing:
+        sampling:
+          probability: {{ .Values.application.telemetry.tracing.samplingProbability }}
+      {{- with .Values.application.telemetry.otlp }}
+      {{- if .endpoint }}
+      {{- $collector := trimSuffix "/" .endpoint }}
+      opentelemetry:
+        # tells the replicas apart
+        resource-attributes:
+          "[service.instance.id]": "${HOSTNAME}"
+        tracing:
+          export:
+            otlp:
+              endpoint: {{ printf "%s/v1/traces" $collector | quote }}
+              {{- if .authorizationSecret.name }}
+              headers:
+                {{ .authorizationHeader | quote }}: "${OTLP_AUTHORIZATION}"
+              {{- end }}
+        logging:
+          export:
+            otlp:
+              endpoint: {{ printf "%s/v1/logs" $collector | quote }}
+              {{- if .authorizationSecret.name }}
+              headers:
+                {{ .authorizationHeader | quote }}: "${OTLP_AUTHORIZATION}"
+              {{- end }}
+      otlp:
+        metrics:
+          export:
+            url: {{ printf "%s/v1/metrics" $collector | quote }}
+            {{- if .authorizationSecret.name }}
+            headers:
+              {{ .authorizationHeader | quote }}: "${OTLP_AUTHORIZATION}"
+            {{- end }}
+      {{- end }}
+      {{- end }}
     {{- if .Values.aws.iamUser.enabled }}
     iamUserAwsCredentialsProvider: true
     {{- end }}

@@ -74,6 +74,8 @@ Lint and template do not exercise TLS, SASL or ACLs: a Kafka change is verified 
 - Generated secrets (Kafka passwords, CA, cluster id) are read back with `lookup` so they survive `helm upgrade`; a new
   cluster id would make the broker refuse its data, a new CA would break every client. Keep that when touching them.
 - The Kafka Secret and Service names are a contract with the communication-server chart: change both charts together.
+- `application.telemetry` and the `management` block it renders are the same in the `vauthenticator` and
+  `communication-server` charts: change both together.
 - Template-only changes to the broker must restart it: its checksum hashes the rendered ConfigMap
   (`vauthenticator.kafka.config`). Numbers Kafka reads as LONG go through `int64` (Helm prints large numbers as floats).
 - Preserve existing value names unless the migration is explicitly requested. Some keys, such as `lables`, are misspelled but part of the current chart API.

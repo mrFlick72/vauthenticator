@@ -106,6 +106,16 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.kafka.passwordSecret.name }}
                   key: {{ .Values.kafka.passwordSecret.key }}
+            {{- with .Values.application.telemetry.otlp }}
+            {{- if and .endpoint .authorizationSecret.name }}
+            # the collector's credentials, read by the ConfigMap's OTLP headers
+            - name: OTLP_AUTHORIZATION
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .authorizationSecret.name }}
+                  key: {{ .authorizationSecret.key }}
+            {{- end }}
+            {{- end }}
             - name: AUTHORIZATION_SERVER_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:

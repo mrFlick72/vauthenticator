@@ -526,6 +526,36 @@ application:
 | `application.ticket.ttl.resetPassword` | How long a reset-password link works, as a Spring duration. | `15m` |
 | `application.ticket.ttl.emailVerification` | How long an email-verification link works, as a Spring duration. | `24h` |
 
+### Telemetry
+
+The server sends its traces, metrics and logs to an OpenTelemetry collector over OTLP/HTTP, once it has an address:
+
+```yaml
+application:
+  telemetry:
+    otlp:
+      endpoint: http://otel-collector.observability:4318
+      authorizationHeader: Authorization
+      authorizationSecret:
+        name: ""
+        key: authorization
+    tracing:
+      samplingProbability: 1.0
+```
+
+| Key | Description | Default |
+| --- | --- | --- |
+| `application.telemetry.otlp.endpoint` | base address of an OpenTelemetry collector, over HTTP (port 4318, not gRPC); `/v1/traces`, `/v1/metrics` and `/v1/logs` are added. Empty: nothing is sent | `""` |
+| `application.telemetry.otlp.authorizationSecret.name` / `.key` | the Secret holding the whole value of the header the collector authenticates with, e.g. `Bearer <token>`. Empty name: no header | `""` / `authorization` |
+| `application.telemetry.otlp.authorizationHeader` | the name of that header | `Authorization` |
+| `application.telemetry.tracing.samplingProbability` | the share of requests traced, from `0` to `1`. A request that arrives with a `traceparent` header follows its caller's choice | `1.0` |
+
+Set the same values in the `communication-server` chart, so a trace goes on from a request to the email or SMS it causes. Each pod is told apart by its name (`service.instance.id`).
+
+Traces and metrics hold no secrets and no personal data; the logs are sent as they are written, and can name a user (root `docs/adr/0004`). `/actuator/prometheus` stays available: collecting metrics from both stores them twice, under different names (`http_server_requests_seconds` from Prometheus, `http_server_requests_milliseconds` over OTLP).
+
+A change to these values alone does not restart the authorization server's pods: run `kubectl rollout restart deployment/<name>` after the upgrade.
+
 ### Documents, MFA, Assets, Events
 
 ```yaml
