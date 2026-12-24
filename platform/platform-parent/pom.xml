@@ -30,6 +30,8 @@
         <io.mockk.version>1.14.6</io.mockk.version>
         <archunit.version>1.4.1</archunit.version>
         <aws.sdk.version>2.44.6</aws.sdk.version>
+        <!-- not managed by Spring Boot: move it with Boot, to the release built on Boot's OpenTelemetry version -->
+        <opentelemetry-logback-appender.version>2.28.1-alpha</opentelemetry-logback-appender.version>
     </properties>
 
     <dependencyManagement>
@@ -45,6 +47,11 @@
                 <groupId>com.vauthenticator</groupId>
                 <artifactId>vauthenticator-platform</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.opentelemetry.instrumentation</groupId>
+                <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+                <version>${opentelemetry-logback-appender.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.mockk</groupId>

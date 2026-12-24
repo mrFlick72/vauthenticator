@@ -51,7 +51,9 @@ vocabulary is in `CONTEXT.md`.
     request traced, Kafka observed, no metrics export without `management.otlp.metrics.export.url`; the server's
     configuration wins. `SafeSpanExporter` wraps every `SpanExporter` bean and keeps secrets and personal data inside:
     only the attributes in `EXPORTED_ATTRIBUTES` are exported, and an error only as its type. `UntracedActuatorHandler`
-    leaves actuator requests, and the work done for them, untraced; their metrics stay
+    leaves actuator requests, and the work done for them, untraced; their metrics stay. `LogExport` adds the OpenTelemetry
+    appender to the running Logback once a logs endpoint is configured, and takes it away on shutdown: log lines are exported as
+    they are written, and the lines of the first moments of a startup are only in the server's own output
   - `i18n`: `I18nMessageRepository` reads the messages and errors of a scope (a key prefix) from the server's
     `i18n/messages_<lang>.properties` bundle, falling back to `i18n/messages.properties`; `I18nMessages`. The scopes,
     the bundles and how messages reach a page stay in the server (auth-server `I18nScope`, `I18nMessageInjector`)
@@ -77,6 +79,8 @@ vocabulary is in `CONTEXT.md`.
   checking that none can hold a secret or say whose request it was (a path, a key, a parameter value, a message). Metrics
   are not filtered: call an HTTP service with a URI template and variables, never a built string, which would become the
   `uri` tag. Test what leaves with an `InMemorySpanExporter` bean, which goes through the same wrapping as the OTLP one.
+- The Logback appender is not managed by Spring Boot: when Boot moves to a new OpenTelemetry version, move
+  `opentelemetry-logback-appender.version` in the parent to the release built on it.
 - A `KafkaAdmin` gets a fixed cluster id: without it, tracing asks the broker for the id before each send, for a minute
   when the broker is unreachable, past `messaging.publish-timeout`.
 - Keep the `messaging.*` keys (`publish-timeout`, `retry.max-retries`, `retry.initial-interval`, `retry.multiplier`,

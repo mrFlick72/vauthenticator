@@ -3,3 +3,4 @@ com.vauthenticator.platform.messaging.autoconfigure.MessagingAutoConfiguration
 com.vauthenticator.platform.messaging.autoconfigure.MessagingRequirementsAutoConfiguration
 com.vauthenticator.platform.telemetry.autoconfigure.TelemetryAutoConfiguration
 com.vauthenticator.platform.telemetry.autoconfigure.UntracedActuatorAutoConfiguration
+com.vauthenticator.platform.telemetry.autoconfigure.LogExportAutoConfiguration
