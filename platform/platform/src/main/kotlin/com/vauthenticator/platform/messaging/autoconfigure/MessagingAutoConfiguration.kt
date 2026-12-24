@@ -10,6 +10,7 @@ import org.apache.kafka.clients.consumer.ConsumerConfig
 import org.apache.kafka.clients.producer.ProducerConfig
 import org.apache.kafka.common.TopicPartition
 import org.springframework.beans.factory.ObjectProvider
+import org.springframework.beans.factory.config.BeanPostProcessor
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
@@ -17,6 +18,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.kafka.autoconfigure.DefaultKafkaProducerFactoryCustomizer
 import org.springframework.context.annotation.Bean
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
+import org.springframework.kafka.core.KafkaAdmin
 import org.springframework.kafka.core.KafkaTemplate
 import org.springframework.kafka.listener.CommonErrorHandler
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer
@@ -28,6 +30,7 @@ import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries
 
 private const val DEAD_LETTER_SUFFIX = "-dead-letter"
 private const val GROUP_ID_KEY = "spring.kafka.consumer.group-id"
+private const val CLUSTER_LABEL = "messaging"
 
 /**
  * Messaging over Kafka, on top of Spring Boot's Kafka auto-configuration: only when Kafka is on the server's
@@ -43,6 +46,21 @@ class MessagingAutoConfiguration {
     init {
         // KafkaTemplate's debug and trace logs print the whole record, payload included
         KafkaUtils.setProducerRecordFormatter { record -> "${record.topic()}-${record.partition()}" }
+    }
+
+    companion object {
+        /**
+         * Tracing labels each span with the cluster's id, which Spring Kafka asks the broker for before sending: with an
+         * unreachable broker that wait is a minute, outside the publish timeout. A given id is never asked for.
+         */
+        @Bean
+        @JvmStatic
+        fun kafkaClusterIdNeverLookedUp() = object : BeanPostProcessor {
+            override fun postProcessBeforeInitialization(bean: Any, beanName: String): Any {
+                if (bean is KafkaAdmin && bean.clusterId == null) bean.setClusterId(CLUSTER_LABEL)
+                return bean
+            }
+        }
     }
 
     @Bean

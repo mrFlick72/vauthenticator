@@ -21,6 +21,17 @@
             <artifactId>spring-boot-starter</artifactId>
         </dependency>
 
+        <!-- telemetry: traces, metrics and logs of every server, see docs/adr/0004 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-opentelemetry</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk-testing</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- events: RequestContext reads the request bound to the current thread; servers run on a servlet container -->
         <dependency>
             <groupId>org.springframework</groupId>

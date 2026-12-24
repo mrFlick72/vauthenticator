@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+com.vauthenticator.platform.telemetry.autoconfigure.TelemetryDefaults

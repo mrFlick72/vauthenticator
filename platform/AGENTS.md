@@ -45,6 +45,13 @@ vocabulary is in `CONTEXT.md`.
     exponential backoff, then set aside on the `<channel>-dead-letter` topic; a `PermanentFailure` goes there at once, so
     it never holds up the messages behind it. Payloads may carry secrets and are never logged: `ReceivedMessage` masks its
     payload, the producer listener logs no contents and `KafkaUtils`' producer-record formatter prints topic and partition only
+  - `telemetry`: traces, metrics and logs over OTLP, on top of `spring-boot-starter-opentelemetry` (root `docs/adr/0004`), configured
+    with Boot's own `management.*` keys and exported only once they name a collector. `TelemetryDefaults` (an
+    `EnvironmentPostProcessor`, registered in `META-INF/spring.factories`) holds the defaults that differ from Boot's: every
+    request traced, Kafka observed, no metrics export without `management.otlp.metrics.export.url`; the server's
+    configuration wins. `SafeSpanExporter` wraps every `SpanExporter` bean and keeps secrets and personal data inside:
+    only the attributes in `EXPORTED_ATTRIBUTES` are exported, and an error only as its type. `UntracedActuatorHandler`
+    leaves actuator requests, and the work done for them, untraced; their metrics stay
   - `i18n`: `I18nMessageRepository` reads the messages and errors of a scope (a key prefix) from the server's
     `i18n/messages_<lang>.properties` bundle, falling back to `i18n/messages.properties`; `I18nMessages`. The scopes,
     the bundles and how messages reach a page stay in the server (auth-server `I18nScope`, `I18nMessageInjector`)
@@ -66,6 +73,12 @@ vocabulary is in `CONTEXT.md`.
 - Infrastructure clients come from the server: Document storage uses the server's `S3Client` bean. Integration SDKs are
   `optional` dependencies, loaded only by the code path that needs them, so a server that does not use them does not
   carry them.
+- A library that writes new span attributes gets them exported only by adding their names to `EXPORTED_ATTRIBUTES`, after
+  checking that none can hold a secret or say whose request it was (a path, a key, a parameter value, a message). Metrics
+  are not filtered: call an HTTP service with a URI template and variables, never a built string, which would become the
+  `uri` tag. Test what leaves with an `InMemorySpanExporter` bean, which goes through the same wrapping as the OTLP one.
+- A `KafkaAdmin` gets a fixed cluster id: without it, tracing asks the broker for the id before each send, for a minute
+  when the broker is unreachable, past `messaging.publish-timeout`.
 - Keep the `messaging.*` keys (`publish-timeout`, `retry.max-retries`, `retry.initial-interval`, `retry.multiplier`,
   `retry.max-interval`) and the `<channel>-dead-letter` topic name stable: the Helm chart renders the keys and creates the
   topics (a secured broker does not create them on first use), and a consuming server needs write access to its Channel's
@@ -81,5 +94,5 @@ From the repo root (the Maven wrapper is there):
 - `./mvnw test -pl platform/platform -am` for the platform only
 
 `S3DocumentRepositoryTest` expects LocalStack on `localhost:4566` and `RedisCacheOperationTest` Redis on `localhost:6379`, like the auth-server tests: CI provides it as a job
-service; locally use `auth-server/src/test/resources/docker-compose.yml`. `DocumentAutoConfigurationTest`, `MessagingAutoConfigurationTest` and
-`KafkaMessagingTest` (an embedded Kafka broker) need no infrastructure.
+service; locally use `auth-server/src/test/resources/docker-compose.yml`. `DocumentAutoConfigurationTest`, `MessagingAutoConfigurationTest`,
+the `telemetry` tests and `KafkaMessagingTest` (an embedded Kafka broker) need no infrastructure.

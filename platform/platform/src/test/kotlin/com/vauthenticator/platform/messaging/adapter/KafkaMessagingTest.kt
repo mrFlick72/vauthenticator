@@ -7,6 +7,11 @@ import com.vauthenticator.platform.messaging.domain.MessagePublishingException
 import com.vauthenticator.platform.messaging.domain.MessageSubscription
 import com.vauthenticator.platform.messaging.domain.PermanentFailure
 import com.vauthenticator.platform.messaging.domain.ReceivedMessage
+import com.vauthenticator.platform.telemetry.exportedSpans
+import com.vauthenticator.platform.telemetry.withTelemetry
+import io.micrometer.observation.Observation
+import io.micrometer.observation.ObservationRegistry
+import io.opentelemetry.api.trace.SpanKind
 import org.apache.kafka.clients.consumer.ConsumerConfig
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.common.serialization.StringDeserializer
@@ -147,6 +152,52 @@ class KafkaMessagingTest {
                 assertThatThrownBy { publisher.publish(newChannel(), "a-key", SECRET) }
                     .isInstanceOf(MessagePublishingException::class.java)
                 assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(5))
+            }
+    }
+
+    @Test
+    fun `publishing to an unreachable broker fails within the publish timeout when it is traced too`() {
+        ApplicationContextRunner()
+            .withConfiguration(
+                AutoConfigurations.of(MessagingAutoConfiguration::class.java, KafkaAutoConfiguration::class.java)
+            )
+            .withTelemetry()
+            .withPropertyValues("spring.kafka.bootstrap-servers=127.0.0.1:1", "messaging.publish-timeout=1s")
+            .run { context ->
+                val start = System.nanoTime()
+
+                assertThatThrownBy {
+                    context.getBean(MessagePublisher::class.java).publish(newChannel(), "a-key", SECRET)
+                }.isInstanceOf(MessagePublishingException::class.java)
+                assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(5))
+                assertThat(context.exportedSpans().filter { it.kind == SpanKind.PRODUCER }).hasSize(1)
+            }
+    }
+
+    @Test
+    fun `a message, its retries and its dead letter belong to the trace that published it`() {
+        val channel = newChannel()
+        val handler = MessageHandler { throw IllegalStateException("the provider is down") }
+
+        contextRunner()
+            .withTelemetry()
+            .withBean(MessageSubscription::class.java, { MessageSubscription(channel, handler) })
+            .run { context ->
+                Observation.createNotStarted("a request", context.getBean(ObservationRegistry::class.java)).observe {
+                    context.getBean(MessagePublisher::class.java).publish(channel, "a-key", SECRET)
+                }
+
+                eventually { assertThat(deadLettersOf(channel)).containsExactly(SECRET) }
+                eventually {
+                    val spans = context.exportedSpans()
+                    assertThat(spans.map { it.name }).containsExactlyInAnyOrder(
+                        "a request", "$channel send",
+                        "$channel process", "$channel process", "$channel process",
+                        "$channel-dead-letter send"
+                    )
+                    assertThat(spans.map { it.traceId }.distinct()).hasSize(1)
+                    assertThat(spans.toString()).doesNotContain(SECRET)
+                }
             }
     }
 
