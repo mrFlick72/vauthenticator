@@ -3,7 +3,7 @@
 The starting point of every VAuthenticator application:
 
 - `vauthenticator-platform-parent`: build conventions and managed versions that `vauthenticator-platform` and every server inherit
-- `vauthenticator-platform`: the shared mechanisms, starting with Document storage on S3 or the file system and messaging over Kafka
+- `vauthenticator-platform`: the shared mechanisms, starting with Document storage on S3 or the file system, messaging over Kafka and telemetry over OTLP
 
 ## Using the platform
 
@@ -46,5 +46,10 @@ messaging:
 ```
 
 A handler throwing `PermanentFailure` sends the message to `<channel>-dead-letter` at once, without retries.
+
+### Telemetry
+
+Every server on the platform can send its traces, metrics and logs to an OpenTelemetry collector: see
+[docs/telemetry.md](docs/telemetry.md).
 
 Build everything from the repo root with `./mvnw install`. See `AGENTS.md` and the root `docs/adr/0001`.

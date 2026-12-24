@@ -13,6 +13,7 @@ import io.micrometer.observation.Observation
 import io.micrometer.observation.ObservationRegistry
 import io.opentelemetry.api.trace.SpanKind
 import org.apache.kafka.clients.consumer.ConsumerConfig
+import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.common.serialization.StringDeserializer
 import org.assertj.core.api.Assertions.assertThat
@@ -175,6 +176,21 @@ class KafkaMessagingTest {
     }
 
     @Test
+    fun `a message carries its trace in the traceparent header`() {
+        val channel = newChannel()
+
+        contextRunner().withTelemetry().run { context ->
+            context.getBean(MessagePublisher::class.java).publish(channel, "a-key", "a payload")
+
+            eventually {
+                val sent = context.exportedSpans().filter { it.kind == SpanKind.PRODUCER }
+                val traceparents = recordsOf(channel).map { String(it.headers().lastHeader("traceparent").value()) }
+                assertThat(traceparents).hasSize(1).isEqualTo(sent.map { "00-${it.traceId}-${it.spanId}-${it.spanContext.traceFlags.asHex()}" })
+            }
+        }
+    }
+
+    @Test
     fun `a message, its retries and its dead letter belong to the trace that published it`() {
         val channel = newChannel()
         val handler = MessageHandler { throw IllegalStateException("the provider is down") }
@@ -208,15 +224,17 @@ class KafkaMessagingTest {
 
     private fun newChannel() = "channel-${UUID.randomUUID()}"
 
-    private fun deadLettersOf(channel: String): List<String> {
+    private fun deadLettersOf(channel: String) = recordsOf("$channel-dead-letter").map { it.value() }
+
+    private fun recordsOf(topic: String): List<ConsumerRecord<String, String>> {
         val config = mapOf(
             ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG to broker.brokersAsString,
-            ConsumerConfig.GROUP_ID_CONFIG to "dead-letter-reader-${UUID.randomUUID()}",
+            ConsumerConfig.GROUP_ID_CONFIG to "a-reader-${UUID.randomUUID()}",
             ConsumerConfig.AUTO_OFFSET_RESET_CONFIG to "earliest"
         )
         return KafkaConsumer(config, StringDeserializer(), StringDeserializer()).use { consumer ->
-            consumer.subscribe(listOf("$channel-dead-letter"))
-            consumer.poll(Duration.ofSeconds(2)).map { it.value() }
+            consumer.subscribe(listOf(topic))
+            consumer.poll(Duration.ofSeconds(2)).toList()
         }
     }
 

@@ -92,6 +92,26 @@ Each chart can publish its service through an Ingress or through the Gateway API
 
 The authorization server chart's HTTPRoute can also attach to a Gateway already in your cluster, such as a shared Traefik gateway.
 
+## Telemetry
+
+Both server charts can send traces, metrics and logs to an OpenTelemetry collector, over HTTP. Set the same values in the `vauthenticator` and `communication-server` charts:
+
+```yaml
+application:
+  telemetry:
+    otlp:
+      endpoint: http://otel-collector.observability:4318
+      authorizationSecret:
+        name: my-collector-credentials
+        key: authorization
+```
+
+The Secret holds the whole value of the `Authorization` header; leave it out if your collector asks for none. Without an endpoint nothing is sent.
+
+The Prometheus endpoint, `/actuator/prometheus` on the management port, stays available. Metrics sent to a collector can have other names there, in milliseconds instead of seconds, so check your dashboards before switching.
+
+[Read the telemetry guide](https://github.com/mrFlick72/vauthenticator/blob/main/platform/docs/telemetry.md).
+
 ## Upgrading from 0.10
 
 - The authorization server now needs Kafka and the communication server to send emails and SMS. The `vauthenticator` chart runs Kafka by default; install the `communication-server` chart next to it.
