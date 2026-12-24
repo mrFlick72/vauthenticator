@@ -59,9 +59,13 @@ postgresql:
     initdb:
       scriptsConfigMap: vauthenticator-postgres-initdb
 
+# The in-namespace Redis (Bitnami subchart values). It holds the login sessions, so it asks for a password: the chart
+# generates it once in the Secret vauthenticator-redis. For a Secret of your own, name it in existingSecret.
 redis:
   auth:
-    enabled: false
+    enabled: true
+    existingSecret: vauthenticator-redis
+    existingSecretPasswordKey: redis-password
   replica:
     replicaCount: 1
 
@@ -215,6 +219,10 @@ application:
   redis:
     database: 0
     host: vauthenticator-redis-master.auth.svc.cluster.local
+    # the Secret holding the password of an external Redis; empty: the in-namespace Redis's (redis.auth), or none
+    passwordSecret:
+      name: ""
+      key: redis-password
 
   server:
     port: 8080

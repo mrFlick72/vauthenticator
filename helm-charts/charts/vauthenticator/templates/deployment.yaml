@@ -108,6 +108,13 @@ spec:
                 secretKeyRef:
                   name: {{ include "vauthenticator.kafka.usersSecretName" . }}
                   key: {{ .Values.kafka.users.authServer.username }}-password
+            {{- with include "vauthenticator.redis.passwordSecretName" . }}
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: {{ include "vauthenticator.redis.passwordSecretKey" $ }}
+            {{- end }}
             # the communication server's client secret, read by the ConfigMap's tenant-setup.communication-server.client-secret
             - name: TENANT_SETUP_COMMUNICATION_SERVER_CLIENT_SECRET
               valueFrom:

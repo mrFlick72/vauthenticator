@@ -145,6 +145,9 @@ data:
         redis:
           database: {{ .Values.application.redis.database }}
           host: {{ .Values.application.redis.host }}
+          {{- if include "vauthenticator.redis.passwordSecretName" . }}
+          password: "${REDIS_PASSWORD}"
+          {{- end }}
 
     server:
       port: {{ .Values.application.server.port }}
