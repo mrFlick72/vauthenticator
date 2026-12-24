@@ -57,6 +57,14 @@ services:
       timeout: 10s
       retries: 30
 
+  # Grafana with a collector and a store for traces, metrics and logs, for local use only: http://localhost:3000.
+  # Anyone who reaches it is an administrator, so it listens on this machine only
+  grafana:
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:4318:4318"
+
   # built from the working tree: package its jar first (readme.md)
   communication-server:
     build:

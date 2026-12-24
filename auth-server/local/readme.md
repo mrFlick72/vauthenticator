@@ -17,7 +17,7 @@ That's way we provide one docker compose with all the needed infrastructure and 
     - the new user created by the tenant setup actuator endpoint need to be verified, it will make the user usable and will setup the required MFA to login to the management ui
 - the admin user and the management ui URLs above are defaults: the `tenant-setup` properties change them (see [management.md](../docs/management.md))
 
-The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka and the communication server, configured by [communication-server.yml](communication-server.yml). The authorization server runs on the host.
+The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka, Grafana (http://localhost:3000) and the communication server, configured by [communication-server.yml](communication-server.yml). The authorization server runs on the host.
 
 From the repo root, build both servers, then start the stack (run both commands again after changing the communication server):
 
@@ -41,6 +41,16 @@ curl -X POST http://local.api.vauthenticator.com:9091/actuator/tenant-setup
 ```
 
 The database schema is loaded on an empty database only. The email and SMS templates are kept in the `communication-documents` volume, which `docker compose down -v` deletes.
+
+## Telemetry
+
+Both servers send their traces, metrics and logs to the Grafana of the stack, http://localhost:3000 (no login). In *Explore*:
+
+- **Tempo** has the traces: search by service, `vauthenticator` or `vauthenticator-communication`. A trace started by a request goes on in the communication server, up to the email or SMS
+- **Loki** has the logs: `{service_name="vauthenticator"}`. Each line has its trace id, so this is where to find one person's request
+- **Prometheus** has the metrics
+
+Traces and metrics hold no secrets and no personal data; the logs are exported as they are written (root `docs/adr/0004`). To work without it, remove the `management.opentelemetry` and `management.otlp` keys from the two configuration files: nothing is exported then.
 
 # local host config
 

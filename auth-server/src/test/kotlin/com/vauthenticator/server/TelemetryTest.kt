@@ -32,7 +32,11 @@ private const val CLIENT_ID = "an-unknown-client"
         "spring.config.additional-location=file:local/application.yml",
         "management.server.port=0",
         "vauthenticator.cache.client-application.enabled=true",
-        "spring.kafka.bootstrap-servers=127.0.0.1:1"
+        "spring.kafka.bootstrap-servers=127.0.0.1:1",
+        // no collector: the local environment's is not there when the tests run
+        "management.tracing.export.otlp.enabled=false",
+        "management.logging.export.otlp.enabled=false",
+        "management.otlp.metrics.export.url="
     ]
 )
 @DirtiesContext // its scheduled jobs must not run next to other tests

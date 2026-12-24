@@ -70,6 +70,21 @@ management:
       enabled: true
     health:
       show-details: ALWAYS
+  # traces, metrics and logs go to the Grafana of docker-compose.yml: http://localhost:3000
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+    logging:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/logs
+  otlp:
+    metrics:
+      export:
+        url: http://localhost:4318/v1/metrics
+        step: 10s
 password:
   password-history:
     history-evaluation-limit: 1
