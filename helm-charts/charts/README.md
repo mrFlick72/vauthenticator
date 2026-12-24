@@ -331,7 +331,7 @@ application:
 
 | Name | Description | Default |
 | --- | --- | --- |
-| `application.sessionTimeout` | Server session timeout as a Spring duration. | `24h` |
+| `application.sessionTimeout` | How long a login session lasts without activity, as a Spring duration. Sessions are in Redis: they are shared by the replicas and outlive a restart. | `24h` |
 | `application.profiles` | Active Spring profiles: `kms` for AWS KMS key management, empty for plain-Java key management. | `kms` |
 | `application.masterKey` | Master key identifier used by key management configuration. | `ACCOUNT_KMS_KEY` |
 | `application.baseUrl` | Public authorization server base URL. | `http://application-example-host.com` |

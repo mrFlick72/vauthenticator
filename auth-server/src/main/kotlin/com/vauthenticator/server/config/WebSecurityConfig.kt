@@ -1,6 +1,7 @@
 package com.vauthenticator.server.config
 
 import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.login.SessionSafeFailureHandler
 import com.vauthenticator.server.login.failedloginlock.FailedLoginLock
 import com.vauthenticator.server.login.userdetails.AccountUserDetailsService
 import com.vauthenticator.server.login.workflow.LoginWorkflowEngine
@@ -55,6 +56,7 @@ class WebSecurityConfig {
     fun defaultSecurityFilterChain(
         http: HttpSecurity,
         loginWorkflowEngine: AuthenticationSuccessHandler,
+        failureHandler: AuthenticationFailureHandler,
         accountUserDetailsService: AccountUserDetailsService
     ): SecurityFilterChain {
         http.csrf {
@@ -71,6 +73,7 @@ class WebSecurityConfig {
 
         http.formLogin {
             it.successHandler(loginWorkflowEngine)
+                .failureHandler(failureHandler)
                 .loginProcessingUrl(LOG_IN_URL_PAGE)
                 .loginPage(LOG_IN_URL_PAGE)
                 .permitAll()
@@ -187,17 +190,17 @@ class WebSecurityConfig {
 
     @Bean
     fun mfaFailureHandler(): AuthenticationFailureHandler {
-        return SimpleUrlAuthenticationFailureHandler("/mfa-challenge?error")
+        return SessionSafeFailureHandler("/mfa-challenge?error")
     }
 
     @Bean
     fun changePasswordFailureHandler(): AuthenticationFailureHandler {
-        return SimpleUrlAuthenticationFailureHandler("/change-password?error")
+        return SessionSafeFailureHandler("/change-password?error")
     }
 
     @Bean
     fun failureHandler(): AuthenticationFailureHandler {
-        return SimpleUrlAuthenticationFailureHandler("/login?error")
+        return SessionSafeFailureHandler("/login?error")
     }
 
 }

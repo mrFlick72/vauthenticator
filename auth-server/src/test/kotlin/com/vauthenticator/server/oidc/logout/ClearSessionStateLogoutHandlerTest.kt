@@ -3,7 +3,6 @@ package com.vauthenticator.server.oidc.logout
 import com.vauthenticator.platform.extensions.toSha256
 import com.vauthenticator.server.oidc.sessionmanagement.OPBS_COOKIE_NAME
 import com.vauthenticator.server.oidc.sessionmanagement.OPBS_SESSION_ATTRIBUTE
-import com.vauthenticator.server.oidc.sessionmanagement.SessionManagementFactory
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
@@ -22,9 +21,6 @@ import org.springframework.mock.web.MockHttpServletResponse
 class ClearSessionStateLogoutHandlerTest {
 
     @MockK
-    private lateinit var sessionFactory: SessionManagementFactory
-
-    @MockK
     private lateinit var redisTemplate: RedisTemplate<String, String?>
 
     @MockK(relaxed = true)
@@ -32,17 +28,17 @@ class ClearSessionStateLogoutHandlerTest {
 
     @Test
     fun `when logout then opbs state is cleared from session cookie and redis`() {
-        every { sessionFactory.sessionIdFor(any()) } returns "session-id"
         every { redisTemplate.opsForHash<String, String?>() } returns hashOperations
         every { hashOperations.get("session-id", "session-id".toSha256()) } returns "session-state"
 
         val request = MockHttpServletRequest()
-        request.setCookies(Cookie("JSESSIONID", "session-id"), Cookie(OPBS_COOKIE_NAME, "opbs-value"))
+        request.requestedSessionId = "session-id"
+        request.setCookies(Cookie(OPBS_COOKIE_NAME, "opbs-value"))
         val session = request.getSession() ?: throw IllegalStateException("Expected test session")
         session.setAttribute(OPBS_SESSION_ATTRIBUTE, "opbs-value")
         val response = MockHttpServletResponse()
 
-        ClearSessionStateLogoutHandler(sessionFactory, redisTemplate).logout(request, response, null)
+        ClearSessionStateLogoutHandler(redisTemplate).logout(request, response, null)
 
         assertNull(session.getAttribute(OPBS_SESSION_ATTRIBUTE))
         val expiredOpbsCookie = response.cookies.single { it.name == OPBS_COOKIE_NAME }
@@ -52,5 +48,15 @@ class ClearSessionStateLogoutHandlerTest {
         assertEquals(false, expiredOpbsCookie.isHttpOnly)
         verify { hashOperations.delete("session-id", "session-id".toSha256()) }
         verify { hashOperations.delete("session-state", "session-state".toSha256()) }
+    }
+
+    @Test
+    fun `when the browser has no session then only the opbs cookie is cleared`() {
+        val response = MockHttpServletResponse()
+
+        ClearSessionStateLogoutHandler(redisTemplate).logout(MockHttpServletRequest(), response, null)
+
+        assertEquals(0, response.cookies.single { it.name == OPBS_COOKIE_NAME }.maxAge)
+        verify(exactly = 0) { redisTemplate.opsForHash<String, String?>() }
     }
 }

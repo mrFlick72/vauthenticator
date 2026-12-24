@@ -18,7 +18,7 @@ As additional capability I would suggest to use the context7 MCP server to gain 
 - Security: Spring Security, Spring Authorization Server, OAuth2 Resource Server
 - Persistence: PostgreSQL (DynamoDB was removed in 0.10, ADR 0012)
 - Database access: `JdbcClient` only (root AGENTS.md, "Database access"). The single exception is Spring Authorization Server's `JdbcOAuth2AuthorizationService`, which accepts only `JdbcOperations`: `AuthorizationServerConfig` builds a `JdbcTemplate` from the `DataSource` for it. Repository tests use `JdbcUtils.jdbcClient`, and `JdbcUtils.dataSource` for a test transaction
-- Cache/session: Redis, Spring Session
+- Cache/session: Redis, Spring Session (`spring-boot-starter-session-data-redis`; `spring-session-data-redis` alone configures nothing). What goes in the session is written to Redis with Java serialization: it must be `Serializable` and hold no secret, so a failed step uses `SessionSafeFailureHandler` (Spring's own keeps the password as typed). Never read the session cookie by name, and keep nothing about a login in memory: `RedisSessionRegistry` shares what the ID token's `sid` needs. `SharedSessionTest` logs in and out across two servers
 - Key management: AWS KMS or plain Java crypto depending on profile
 - Templating: Thymeleaf for pages
 - Messaging: Kafka (`spring-boot-starter-kafka`, `spring.kafka.*`) through the platform's `MessagePublisher`, for the events other servers react to, such as the communication server sending emails and SMS

@@ -19,7 +19,6 @@ import org.springframework.util.StringUtils
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.util.UriComponentsBuilder
 import java.util.*
-import java.util.Arrays.stream
 
 const val OPBS_COOKIE_NAME = "opbs"
 const val OPBS_SESSION_ATTRIBUTE = "opbs_session_value"
@@ -64,12 +63,7 @@ class SendAuthorizationResponseException(message: String) : RuntimeException(mes
 
 class SessionManagementFactory(private val providerSettings: AuthorizationServerSettings) {
     private val logger: Logger = LoggerFactory.getLogger(SessionManagementFactory::class.java)
-    fun sessionIdFor(request: HttpServletRequest) =
-        stream(request.cookies)
-            .filter { it.name.equals("JSESSIONID") }
-            .map { it.value }
-            .findFirst()
-            .orElseThrow()
+    fun sessionIdFor(request: HttpServletRequest): String = request.session.id
 
     fun opbsStateValue(request: HttpServletRequest): String {
         var opbs: String = (request.session.getAttribute(OPBS_SESSION_ATTRIBUTE) ?: "") as String

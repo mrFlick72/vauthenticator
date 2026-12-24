@@ -98,6 +98,7 @@ The authorization server chart's HTTPRoute can also attach to a Gateway already 
 - Copy the `email/` and `sms/` folders, as they are, from the authorization server's document store to the communication server's. Do not run the tenant setups on an existing installation.
 - Move the `application.emailProvider` and `application.email` values from the `vauthenticator` chart to the `communication-server` chart. The email-verification message now uses its own subject, `verificationEMailSubject`, instead of the welcome one.
 - Set `application.communicationBaseUrl`, now required, in the `management-ui` chart, and the management UI's address in `application.cors.allowedOrigins` in the `communication-server` chart.
+- Everyone is asked to sign in once: login sessions are now stored in Redis, shared by all replicas. The session cookie is `SESSION` instead of `JSESSIONID`, so change any ingress or firewall rule that names it.
 - The template APIs, `/api/email-template` and `/api/sms-template`, and the welcome email resend, `/api/sign-up/welcome`, moved to the communication server with the same paths and scopes. Point your integrations at its address.
 - The communication server resends welcome emails as the client `vauthenticator-communication-server`, which the tenant setup creates only on a new installation. On an existing one, register it yourself in the management UI, as the upgrade notes describe, with the secret the `vauthenticator` chart generated.
 
