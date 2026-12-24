@@ -1,5 +1,6 @@
 package com.vauthenticator.server.config
 
+import com.vauthenticator.platform.telemetry.AwsCallTracing
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
@@ -35,17 +36,21 @@ class AwsConfig {
     @Bean
     fun s3Client(
         awsCredentialsProvider: AwsCredentialsProvider,
+        awsCallTracing: AwsCallTracing,
         @Value("\${aws.s3.endpointOverride:}") endpointOverride: String
     ): S3Client = S3Client.builder().credentialsProvider(awsCredentialsProvider)
+        .overrideConfiguration { it.addExecutionInterceptor(awsCallTracing) }
         .applyMutation { setEndPoint(endpointOverride, it) }
         .build()
 
     @Bean
     fun kmsClient(
         awsCredentialsProvider: AwsCredentialsProvider,
+        awsCallTracing: AwsCallTracing,
         @Value("\${aws.kms.endpointOverride:}") endpointOverride: String
     ) = KmsClient.builder()
         .credentialsProvider(awsCredentialsProvider)
+        .overrideConfiguration { it.addExecutionInterceptor(awsCallTracing) }
         .applyMutation { setEndPoint(endpointOverride, it) }
         .build()
 
@@ -53,9 +58,11 @@ class AwsConfig {
     @Bean
     fun lambdaClient(
         awsCredentialsProvider: AwsCredentialsProvider,
+        awsCallTracing: AwsCallTracing,
         @Value("\${aws.lambda.endpointOverride:}") endpointOverride: String
     ) = LambdaClient.builder()
         .credentialsProvider(awsCredentialsProvider)
+        .overrideConfiguration { it.addExecutionInterceptor(awsCallTracing) }
         .applyMutation { setEndPoint(endpointOverride, it) }
         .build()
 

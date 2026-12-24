@@ -21,7 +21,11 @@ class TelemetryDefaults : EnvironmentPostProcessor, Ordered {
         val defaults = mutableMapOf<String, Any>(
             "management.tracing.sampling.probability" to "1.0",
             "spring.kafka.template.observation-enabled" to "true",
-            "spring.kafka.listener.observation-enabled" to "true"
+            "spring.kafka.listener.observation-enabled" to "true",
+            // a span for each query, not for each connection taken from the pool and each result read
+            "jdbc.includes" to "query",
+            // Boot's Redis health check is reactive: without it, its command would not belong to the actuator's request
+            "spring.reactor.context-propagation" to "auto"
         )
         if (environment.getProperty(METRICS_URL).isNullOrBlank()) {
             defaults["management.otlp.metrics.export.enabled"] = "false"

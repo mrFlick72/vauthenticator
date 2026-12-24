@@ -32,6 +32,7 @@
         <aws.sdk.version>2.44.6</aws.sdk.version>
         <!-- not managed by Spring Boot: move it with Boot, to the release built on Boot's OpenTelemetry version -->
         <opentelemetry-logback-appender.version>2.28.1-alpha</opentelemetry-logback-appender.version>
+        <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
     </properties>
 
     <dependencyManagement>
@@ -52,6 +53,11 @@
                 <groupId>io.opentelemetry.instrumentation</groupId>
                 <artifactId>opentelemetry-logback-appender-1.0</artifactId>
                 <version>${opentelemetry-logback-appender.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ttddyy.observation</groupId>
+                <artifactId>datasource-micrometer-spring-boot</artifactId>
+                <version>${datasource-micrometer.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.mockk</groupId>

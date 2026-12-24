@@ -37,6 +37,10 @@ internal val EXPORTED_ATTRIBUTES = setOf(
     "method", "uri", "status", "outcome", "exception", "client.name",
     // what is called, and where
     "peer.service", "net.peer.name", "net.peer.port", "network.peer.address", "network.peer.port", "net.transport",
+    // AWS
+    "aws.service", "aws.operation",
+    // PostgreSQL: the statement with its placeholders; the values are in jdbc.params
+    "jdbc.query[0]", "jdbc.datasource.name",
     // Redis
     "db.system", "db.operation", "db.redis.database_index",
     // Kafka

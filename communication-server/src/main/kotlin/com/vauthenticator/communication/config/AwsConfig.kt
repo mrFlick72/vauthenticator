@@ -1,5 +1,6 @@
 package com.vauthenticator.communication.config
 
+import com.vauthenticator.platform.telemetry.AwsCallTracing
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -37,8 +38,10 @@ class AwsConfig {
     @Bean
     fun snsClient(
         awsCredentialsProvider: AwsCredentialsProvider,
+        awsCallTracing: AwsCallTracing,
         @Value("\${aws.sns.endpointOverride:}") endpointOverride: String
     ): SnsClient = SnsClient.builder().credentialsProvider(awsCredentialsProvider)
+        .overrideConfiguration { it.addExecutionInterceptor(awsCallTracing) }
         .applyMutation { it.endpointOverrideIfSet(endpointOverride) }
         .build()
 
@@ -46,8 +49,10 @@ class AwsConfig {
     @ConditionalOnProperty("document.engine", havingValue = "s3")
     fun s3Client(
         awsCredentialsProvider: AwsCredentialsProvider,
+        awsCallTracing: AwsCallTracing,
         @Value("\${aws.s3.endpointOverride:}") endpointOverride: String
     ): S3Client = S3Client.builder().credentialsProvider(awsCredentialsProvider)
+        .overrideConfiguration { it.addExecutionInterceptor(awsCallTracing) }
         .applyMutation { it.endpointOverrideIfSet(endpointOverride) }
         .build()
 

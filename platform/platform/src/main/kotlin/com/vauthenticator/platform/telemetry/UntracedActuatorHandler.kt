@@ -25,6 +25,7 @@ class UntracedActuatorHandler<T : ReceiverContext<*>>(
         if (isForTheActuator(context)) builder.setParent(notSampled()) else builder
 
     private fun isForTheActuator(context: T): Boolean {
+        if (context is ActuatorRequestContext) return true
         val request = (context as? ServerRequestObservationContext)?.carrier ?: return false
         val path = request.requestURI.removePrefix(request.contextPath)
         return actuatorPath.isNotEmpty() && (path == actuatorPath || path.startsWith("$actuatorPath/"))

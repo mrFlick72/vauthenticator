@@ -1,6 +1,8 @@
 package com.vauthenticator.platform.telemetry.autoconfigure
 
+import com.vauthenticator.platform.telemetry.ACTUATOR_OBSERVATION
 import com.vauthenticator.platform.telemetry.UntracedActuatorHandler
+import io.micrometer.core.instrument.config.MeterFilter
 import io.micrometer.observation.transport.ReceiverContext
 import io.micrometer.tracing.Tracer
 import io.micrometer.tracing.handler.PropagatingReceiverTracingObservationHandler
@@ -23,6 +25,10 @@ import org.springframework.core.annotation.Order
 @ConditionalOnClass(HttpServletRequest::class)
 @ConditionalOnBean(Tracer::class, Propagator::class)
 class UntracedActuatorAutoConfiguration {
+
+    /** The observation around an actuator request is only there for the traces. */
+    @Bean
+    fun noActuatorObservationMeters(): MeterFilter = MeterFilter.denyNameStartsWith(ACTUATOR_OBSERVATION)
 
     /** In place of Boot's own receiving handler, and in its order. */
     @Bean
