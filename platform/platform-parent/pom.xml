@@ -30,6 +30,8 @@
         <io.mockk.version>1.14.6</io.mockk.version>
         <archunit.version>1.4.1</archunit.version>
         <aws.sdk.version>2.44.6</aws.sdk.version>
+        <!-- update opentelemetry.version of platform-otel-extension with it -->
+        <opentelemetry-javaagent.version>2.34.0</opentelemetry-javaagent.version>
     </properties>
 
     <dependencyManagement>
@@ -94,6 +96,49 @@
     <build>
         <sourceDirectory>src/main/kotlin</sourceDirectory>
         <testSourceDirectory>src/test/kotlin</testSourceDirectory>
+
+        <pluginManagement>
+            <plugins>
+                <!-- puts the OpenTelemetry agent and its extension in target/otel, for the server's image (docs/adr/0004) -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <executions>
+                        <execution>
+                            <id>otel-agent</id>
+                            <phase>package</phase>
+                            <goals>
+                                <goal>copy</goal>
+                            </goals>
+                            <configuration>
+                                <outputDirectory>${project.build.directory}/otel</outputDirectory>
+                                <stripVersion>true</stripVersion>
+                                <artifactItems>
+                                    <artifactItem>
+                                        <groupId>io.opentelemetry.javaagent</groupId>
+                                        <artifactId>opentelemetry-javaagent</artifactId>
+                                        <version>${opentelemetry-javaagent.version}</version>
+                                    </artifactItem>
+                                    <artifactItem>
+                                        <groupId>com.vauthenticator</groupId>
+                                        <artifactId>vauthenticator-otel-extension</artifactId>
+                                        <version>${project.version}</version>
+                                    </artifactItem>
+                                </artifactItems>
+                            </configuration>
+                        </execution>
+                    </executions>
+                    <!-- so that Maven builds the extension before the servers -->
+                    <dependencies>
+                        <dependency>
+                            <groupId>com.vauthenticator</groupId>
+                            <artifactId>vauthenticator-otel-extension</artifactId>
+                            <version>${project.version}</version>
+                        </dependency>
+                    </dependencies>
+                </plugin>
+            </plugins>
+        </pluginManagement>
 
         <plugins>
             <plugin>

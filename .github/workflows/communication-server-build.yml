@@ -21,7 +21,7 @@ jobs:
       # LocalStack and Redis and run in the auth-server workflow, which has them
       - name: Install the platform
         run: |
-          mvn install -q -pl platform/platform-parent,platform/platform -DskipTests
+          mvn install -q -pl platform/platform-parent,platform/platform,platform/platform-otel-extension -DskipTests
 
       # its tests need no services: Kafka is embedded and GreenMail is the SMTP server
       - name: Build

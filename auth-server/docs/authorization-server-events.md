@@ -11,6 +11,9 @@ read, are in `src/test/resources/authorization-server-events/`.
 - Name: `authorization-server-events` (`event.channel`), a Kafka topic of the same name
 - Message key: the event `id`
 - Payload: one JSON object, UTF-8
+- Headers: `traceparent` ([W3C Trace Context](https://www.w3.org/TR/trace-context/)), so a subscriber can continue the
+  trace of the request that caused the event. It is not part of the event: a subscriber may ignore it, and must accept an
+  event without it
 
 An event joins the Channel deliberately, its payload designed: once published it is a promise to every subscriber.
 Adding a field or an event type is safe, since subscribers ignore what they do not know; removing or renaming one is a

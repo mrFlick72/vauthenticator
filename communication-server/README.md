@@ -89,6 +89,11 @@ AWS credentials use the same switches as the authorization server (`iamUserAwsCr
 `iamServiceAccountAwsCredentialsProvider`), falling back to the SDK's default chain; `aws.sns.endpointOverride` and
 `aws.s3.endpointOverride` point at LocalStack locally. The region comes from `AWS_REGION`.
 
+## Telemetry
+
+Traces, metrics and logs can go to an OpenTelemetry collector; nothing is sent by default. An email or SMS belongs to the
+trace of the request that caused it. See `platform/docs/telemetry.md`.
+
 ## Tenant Setup
 
 For a new tenant, run this server's setup first, then the authorization server's (its first accounts are sent welcome

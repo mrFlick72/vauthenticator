@@ -33,6 +33,7 @@ Backend capabilities include:
 - Email and SMS delivery through the communication server, over SMTP and AWS SNS, from templates an administrator can edit (see [communication-server/README.md](communication-server/README.md))
 - RP-initiated logout and OIDC Session Management
 - Custom actuator management endpoints for setup and cleanup
+- Traces, metrics and logs of both servers sent to an OpenTelemetry collector, off until one is configured (see [platform/docs/telemetry.md](platform/docs/telemetry.md))
 
 Storage and infrastructure options include:
 

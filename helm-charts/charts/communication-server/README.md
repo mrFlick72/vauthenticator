@@ -61,6 +61,10 @@ defaults; change them together with its `kafka.*` values, or point them at an ex
 | `application.emailProvider.*` | the SMTP server (Spring Mail) | `localhost:587` |
 | `application.email.*` | the sender address and the subject of each Email Type (`no-reply.email.*`) | empty |
 | `application.messaging.retry.*` | retries before an event is set aside on `<eventChannel>-dead-letter` | 5, 1s to 10s |
+| `application.telemetry.otlp.endpoint` | base address of an OpenTelemetry collector, over HTTP (port 4318, not gRPC); `/v1/traces`, `/v1/metrics` and `/v1/logs` are added. Empty: nothing is sent | `""` |
+| `application.telemetry.otlp.authorizationSecret.name` / `.key` | the Secret holding the whole value of the header the collector authenticates with, e.g. `Bearer <token>`. Empty name: no header | `""` / `authorization` |
+| `application.telemetry.otlp.authorizationHeader` | the name of that header | `Authorization` |
+| `application.telemetry.tracing.samplingProbability` | the share of requests traced, from `0` to `1`. A request that arrives with a `traceparent` header follows its caller's choice | `1.0` |
 | `application.aws.s3.endpointOverride` / `sns.endpointOverride` | LocalStack or non-default AWS endpoints | empty |
 | `aws.region`, `aws.iamUser.*`, `aws.eks.serviceAccount.*` | AWS credentials, as in the `vauthenticator` chart (SNS for SMS, S3 for templates) | — |
 

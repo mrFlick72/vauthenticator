@@ -111,6 +111,11 @@
         <finalName>vauthenticator-communication</finalName>
 
         <plugins>
+            <!-- the OpenTelemetry agent of the image, configured in the platform parent -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

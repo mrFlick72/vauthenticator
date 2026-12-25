@@ -132,6 +132,21 @@ application:
     resetPasswordEMailSubject: ""
     mfaEMailSubject: ""
 
+  # traces, metrics and logs, sent to an OpenTelemetry collector over OTLP/HTTP; nothing is sent without an endpoint
+  telemetry:
+    otlp:
+      # the collector's base address, e.g. http://otel-collector:4318: /v1/traces, /v1/metrics and /v1/logs are added
+      endpoint: ""
+      # the header the collector authenticates with, and the Secret (created by you) holding its whole value,
+      # e.g. "Bearer <token>"; without a Secret name no header is sent
+      authorizationHeader: Authorization
+      authorizationSecret:
+        name: ""
+        key: authorization
+    tracing:
+      # the share of requests traced, from 0 to 1
+      samplingProbability: 1.0
+
   # retries before an event is set aside on <eventChannel>-dead-letter
   messaging:
     retry:

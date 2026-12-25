@@ -8,9 +8,15 @@ COPY --from=security_provider /etc/passwd /etc/passwd
 USER application
 
 ADD ../target/vauthenticator.jar /usr/local/vauthenticator/
+ADD ../target/otel /usr/local/vauthenticator/otel/
+
+# off until a collector is configured: see platform/docs/telemetry.md
+ENV OTEL_JAVAAGENT_ENABLED=false \
+    OTEL_JAVAAGENT_EXTENSIONS=/usr/local/vauthenticator/otel/vauthenticator-otel-extension.jar \
+    OTEL_SERVICE_NAME=vauthenticator
 
 VOLUME /var/log/onlyone-portal
 
 WORKDIR /usr/local/vauthenticator/
 
-CMD ["java", "-jar", "vauthenticator.jar"]
+CMD ["java", "-javaagent:otel/opentelemetry-javaagent.jar", "-jar", "vauthenticator.jar"]

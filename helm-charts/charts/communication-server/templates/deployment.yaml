@@ -78,6 +78,13 @@ spec:
               containerPort: {{ .Values.application.server.port }}
             - name: management
               containerPort: 8081
+          # the other probes wait for it: up to 5 minutes, since a start is slower with the OpenTelemetry agent on
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            periodSeconds: 5
+            failureThreshold: 60
           livenessProbe:
             httpGet:
               path: /actuator/health
@@ -101,6 +108,28 @@ spec:
             {{- end }}
             - name: AWS_REGION
               value: {{ .Values.aws.region }}
+            {{- with .Values.application.telemetry }}
+            {{- if .otlp.endpoint }}
+            # switches on the OpenTelemetry agent of the image (root docs/adr/0004)
+            - name: OTEL_JAVAAGENT_ENABLED
+              value: "true"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ .otlp.endpoint | quote }}
+            - name: OTEL_TRACES_SAMPLER
+              value: parentbased_traceidratio
+            - name: OTEL_TRACES_SAMPLER_ARG
+              value: {{ .tracing.samplingProbability | quote }}
+            {{- if .otlp.authorizationSecret.name }}
+            - name: OTLP_AUTHORIZATION
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .otlp.authorizationSecret.name }}
+                  key: {{ .otlp.authorizationSecret.key }}
+            - name: OTEL_EXPORTER_OTLP_HEADERS
+              value: "{{ .otlp.authorizationHeader }}=$(OTLP_AUTHORIZATION)"
+            {{- end }}
+            {{- end }}
+            {{- end }}
             - name: KAFKA_PASSWORD
               valueFrom:
                 secretKeyRef:

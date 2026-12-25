@@ -28,3 +28,8 @@ _Avoid_: poison message, fatal error
 Where a message is set aside when its consuming server gives up on it: a **Permanent Failure** at once, any other failure once its retries run out. It is kept, not handled, and is as sensitive as the channel it came from.
 _Avoid_: error queue, DLQ (as a domain term)
 
+### Observability
+
+**Telemetry**:
+What a server records about its own work, as traces, metrics and logs, so that the people running it can see what it did and why it was slow or failed. Its traces and metrics never say whose request it was, and no server reacts to it: a fact other servers react to is an event published on a **Channel**.
+_Avoid_: events, audit trail (a record of who did what)
