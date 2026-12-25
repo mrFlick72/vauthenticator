@@ -32,7 +32,9 @@ in-namespace:
 
 redis:
   auth:
-    enabled: false
+    enabled: true
+    existingSecret: vauthenticator-redis
+    existingSecretPasswordKey: redis-password
   replica:
     replicaCount: 1
 ```
@@ -41,6 +43,16 @@ redis:
 | --- | --- | --- |
 | `in-namespace.redis.enabled` | Install the Bitnami Redis dependency in the release namespace. | `true` |
 | `redis.*` | Values passed to the Bitnami Redis subchart. | See `values.yaml` |
+
+Redis holds the login sessions, so whoever can write to it can log in as anyone: it asks for a password. The chart
+generates it once in the Secret `vauthenticator-redis` and gives it to the authorization server.
+
+**A Secret of your own:** name it in `redis.auth.existingSecret`, with its key, and the chart generates none. Do it with
+`helm template` or a GitOps renderer such as Argo CD, where `lookup` sees no cluster and every render would generate a
+new password.
+
+**External Redis:** set `in-namespace.redis.enabled: false` and `application.redis.host`, and name the Secret with its
+password in `application.redis.passwordSecret`. The connection is not encrypted (no TLS): keep it inside a network you trust.
 
 ## PostgreSQL Dependency
 
@@ -327,11 +339,14 @@ application:
   redis:
     database: 0
     host: vauthenticator-redis-master.auth.svc.cluster.local
+    passwordSecret:
+      name: ""
+      key: redis-password
 ```
 
 | Name | Description | Default |
 | --- | --- | --- |
-| `application.sessionTimeout` | Server session timeout as a Spring duration. | `24h` |
+| `application.sessionTimeout` | How long a login session lasts without activity, as a Spring duration. Sessions are in Redis: they are shared by the replicas and outlive a restart. | `24h` |
 | `application.profiles` | Active Spring profiles: `kms` for AWS KMS key management, empty for plain-Java key management. | `kms` |
 | `application.masterKey` | Master key identifier used by key management configuration. | `ACCOUNT_KMS_KEY` |
 | `application.baseUrl` | Public authorization server base URL. | `http://application-example-host.com` |
@@ -339,6 +354,7 @@ application:
 | `application.server.port` | Application container port. | `8080` |
 | `application.redis.database` | Redis database index. | `0` |
 | `application.redis.host` | Redis host. This host is also used by the current management UI template. | `vauthenticator-redis-master.auth.svc.cluster.local` |
+| `application.redis.passwordSecret.name` / `.key` | The Secret with the password of an external Redis. Empty name: the in-namespace Redis's password, or none when it has none. | `""` / `redis-password` |
 
 ### Application AWS Endpoint Overrides
 

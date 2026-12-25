@@ -171,10 +171,7 @@ class AuthorizationServerConfig {
         http.cors { it.configurationSource(corsConfigurationSource) }
 
         val userInfoEnhancer = UserInfoEnhancer(accountRepository)
-        val clearSessionStateLogoutHandler = ClearSessionStateLogoutHandler(
-            SessionManagementFactory(providerSettings),
-            redisTemplate
-        )
+        val clearSessionStateLogoutHandler = ClearSessionStateLogoutHandler(redisTemplate)
         val oidcLogoutAuthenticationSuccessHandler = OidcLogoutAuthenticationSuccessHandler()
 
         val authorizationServerConfigurer = OAuth2AuthorizationServerConfigurer()

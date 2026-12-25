@@ -10,10 +10,11 @@ spec:
       {{- include "vauthenticator.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.pod.podAnnotations }}
       annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.pod.podAnnotations }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
       labels:
         {{- with .Values.labels }}
         {{- toYaml . | nindent 8 }}
@@ -107,6 +108,13 @@ spec:
                 secretKeyRef:
                   name: {{ include "vauthenticator.kafka.usersSecretName" . }}
                   key: {{ .Values.kafka.users.authServer.username }}-password
+            {{- with include "vauthenticator.redis.passwordSecretName" . }}
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: {{ include "vauthenticator.redis.passwordSecretKey" $ }}
+            {{- end }}
             # the communication server's client secret, read by the ConfigMap's tenant-setup.communication-server.client-secret
             - name: TENANT_SETUP_COMMUNICATION_SERVER_CLIENT_SECRET
               valueFrom:
