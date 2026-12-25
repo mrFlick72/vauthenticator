@@ -27,6 +27,14 @@ A separate React and TypeScript application lets administrators manage clients, 
 
 Persistence uses PostgreSQL, which also stores authorizations. Kafka carries the authorization server's events to the communication server, and every installation needs it. Redis supports distributed sessions, optional caching, and failed sign-in counts. Key management can use plain Java cryptography or AWS KMS. Documents and static assets can be loaded from the filesystem or Amazon S3.
 
+## Telemetry
+
+Both servers can send traces, metrics and logs to an OpenTelemetry collector. One trace follows a request across them: a password reset shows from the request, through its queries and Kafka, to the email sent. Traces and metrics never hold secrets or personal data, such as an email address or a reset link. Logs are sent as they are written, and can name a user.
+
+Nothing is sent until you configure a collector. The browser side, the management UI and the sign-in pages, is not covered.
+
+[Read the telemetry guide](https://github.com/mrFlick72/vauthenticator/blob/main/platform/docs/telemetry.md).
+
 ## Deployment
 
 The repository contains separate Helm charts for the authorization server, the communication server, and the management UI. Begin with the [local installation overview](../install/local/), then explore the [Kubernetes guide](../install/kubernetes/).

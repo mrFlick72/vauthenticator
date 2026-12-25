@@ -8,9 +8,17 @@ COPY --from=security_provider /etc/passwd /etc/passwd
 USER application
 
 ADD ../target/vauthenticator-communication.jar /usr/local/vauthenticator-communication/
+ADD ../target/otel /usr/local/vauthenticator-communication/otel/
+
+# off until a collector is configured: see platform/docs/telemetry.md
+# the agent has no span of its own for an email sent, so it makes one of the method that sends it
+ENV OTEL_JAVAAGENT_ENABLED=false \
+    OTEL_JAVAAGENT_EXTENSIONS=/usr/local/vauthenticator-communication/otel/vauthenticator-otel-extension.jar \
+    OTEL_SERVICE_NAME=vauthenticator-communication \
+    OTEL_INSTRUMENTATION_METHODS_INCLUDE=com.vauthenticator.communication.email.adapter.JavaMailEMailDelivery[deliver]
 
 VOLUME /var/log/onlyone-portal
 
 WORKDIR /usr/local/vauthenticator-communication/
 
-CMD ["java", "-jar", "vauthenticator-communication.jar"]
+CMD ["java", "-javaagent:otel/opentelemetry-javaagent.jar", "-jar", "vauthenticator-communication.jar"]

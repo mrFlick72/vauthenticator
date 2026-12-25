@@ -31,6 +31,7 @@ Read the tenant setup reference of the [authorization server](https://github.com
 - **Documents and assets:** filesystem or Amazon S3 storage.
 - **Email and SMS delivery:** SMTP for emails and AWS SNS for SMS, through the communication server.
 - **Messaging:** Kafka, required, between the authorization server and the communication server. The Helm chart runs a secured single-node broker by default, or you can use your own.
+- **Telemetry:** optional. Traces, metrics and logs can go to your OpenTelemetry collector; metrics are also available to Prometheus.
 - **Sessions, cache, and failed sign-in counts:** Redis. Authorizations are stored in PostgreSQL.
 
 These options let you choose a PostgreSQL-based installation or an installation integrated with AWS services. Each option requires its corresponding configuration and dependencies.

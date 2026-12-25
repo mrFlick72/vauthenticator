@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.vauthenticator</groupId>
+        <artifactId>vauthenticator-platform-parent</artifactId>
+        <version>0.11-SNAPSHOT</version>
+        <relativePath>../platform-parent/pom.xml</relativePath>
+    </parent>
+
+    <!--
+        An extension of the OpenTelemetry Java agent, loaded by the agent in the servers' images: no server depends on
+        it. Written in Java, since the agent loads it apart from the application, where there is no Kotlin library.
+    -->
+    <artifactId>vauthenticator-otel-extension</artifactId>
+
+    <name>vauthenticator-otel-extension</name>
+    <description>What the OpenTelemetry Java agent must do for VAuthenticator beyond its defaults</description>
+
+    <properties>
+        <!-- the version inside the agent (opentelemetry-javaagent.version in the platform parent), not Spring Boot's -->
+        <opentelemetry.version>1.68.0</opentelemetry.version>
+    </properties>
+
+    <!-- the agent brings these: the extension's jar holds its own classes only -->
+    <dependencies>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk-extension-autoconfigure-spi</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk-extension-autoconfigure</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk-testing</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <sourceDirectory>src/main/java</sourceDirectory>
+    </build>
+</project>

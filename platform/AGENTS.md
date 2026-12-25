@@ -51,6 +51,9 @@ vocabulary is in `CONTEXT.md`.
   - `extensions`: server-agnostic Kotlin extensions: `toSha256`, `escapedForLog` (the log-forging guard every server
     must use for client-controlled text), `expirationTimeStampInSecondFromNow`, the Base64 `encoder`/`decoder`. Extensions
     on a server's types stay in that server (the auth server's `extentions` package)
+- `platform-otel-extension` (`vauthenticator-otel-extension`): an extension of the OpenTelemetry Java agent (root `docs/adr/0004`,
+  `docs/telemetry.md`), loaded by the agent in the servers' images. `SafeSpanExporter` exports only the span attributes
+  on its list, and `UntracedActuatorSampler` leaves the actuator out. No server depends on it
 
 ## Conventions For Changes
 
@@ -72,6 +75,11 @@ vocabulary is in `CONTEXT.md`.
   dead-letter topic. Renaming one is a breaking change with an upgrade note.
 - Keep the `document.*` keys stable: `engine` (`s3` or `file-system`), `bucket-name`, `fs-base-path`. They are rendered
   by the Helm chart; renaming one is a breaking configuration change with an upgrade note.
+- Telemetry stays out of the servers and of `vauthenticator-platform`: use the agent's settings first, its extension when
+  there is none. The extension is Java, with no dependency in its jar: the agent loads it where there is no Kotlin library.
+- Add an attribute to `SafeSpanExporter`'s list only after checking that it cannot hold a secret or say whose request it was
+  (a path, a key, a parameter value, a message). When `opentelemetry-javaagent.version` changes in the parent, move the
+  extension's `opentelemetry.version` to the one inside the agent, and look at a trace: renamed attributes are dropped.
 
 ## Build And Test
 

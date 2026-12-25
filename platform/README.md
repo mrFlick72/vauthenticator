@@ -4,6 +4,7 @@ The starting point of every VAuthenticator application:
 
 - `vauthenticator-platform-parent`: build conventions and managed versions that `vauthenticator-platform` and every server inherit
 - `vauthenticator-platform`: the shared mechanisms, starting with Document storage on S3 or the file system and messaging over Kafka
+- `vauthenticator-otel-extension`: what the OpenTelemetry Java agent of the servers' images does beyond its defaults. No server depends on it: see [docs/telemetry.md](docs/telemetry.md)
 
 ## Using the platform
 
