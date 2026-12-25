@@ -53,7 +53,7 @@ vocabulary is in `CONTEXT.md`.
     only the attributes in `EXPORTED_ATTRIBUTES` are exported, and an error only as its type. `UntracedActuatorHandler`
     leaves actuator requests, and the work done for them, untraced; their metrics stay. An actuator on its own port has its own
     application context, where `UntracedActuatorFilter` does the same (registered in
-    `ManagementContextConfiguration.imports`). `AwsCallTracing` gives the calls of an AWS client a span naming the service and
+    `ManagementContextConfiguration.imports`). `AwsTraceInterceptor` gives the calls of an AWS client a span naming the service and
     the operation only, and `outgoingCall` does it for any other call no library observes. `LogExport` adds the OpenTelemetry
     appender to the running Logback once a logs endpoint is configured, and takes it away on shutdown: log lines are exported as
     they are written, and the lines of the first moments of a startup are only in the server's own output
@@ -78,8 +78,8 @@ vocabulary is in `CONTEXT.md`.
 - Infrastructure clients come from the server: Document storage uses the server's `S3Client` bean. Integration SDKs are
   `optional` dependencies, loaded only by the code path that needs them, so a server that does not use them does not
   carry them.
-- Every call a server makes to something else has a span: add the `AwsCallTracing` bean to each AWS client you build
-  (`overrideConfiguration { it.addExecutionInterceptor(awsCallTracing) }`), build each `RestClient` from the injected builder,
+- Every call a server makes to something else has a span: add the `AwsTraceInterceptor` bean to each AWS client you build
+  (`overrideConfiguration { it.addExecutionInterceptor(awsTraceInterceptor) }`), build each `RestClient` from the injected builder,
   and wrap a call no library observes in `outgoingCall`.
 - A library that writes new span attributes gets them exported only by adding their names to `EXPORTED_ATTRIBUTES`, after
   checking that none can hold a secret or say whose request it was (a path, a key, a parameter value, a message). Metrics

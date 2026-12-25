@@ -1,6 +1,6 @@
 package com.vauthenticator.platform.telemetry.autoconfigure
 
-import com.vauthenticator.platform.telemetry.AwsCallTracing
+import com.vauthenticator.platform.telemetry.AwsTraceInterceptor
 import io.micrometer.observation.ObservationRegistry
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass
@@ -11,8 +11,8 @@ import software.amazon.awssdk.core.interceptor.ExecutionInterceptor
 /** Only for a server that brings the AWS SDK. */
 @AutoConfiguration(after = [ObservationAutoConfiguration::class])
 @ConditionalOnClass(ExecutionInterceptor::class)
-class AwsCallTracingAutoConfiguration {
+class AwsTraceInterceptorAutoConfiguration {
 
     @Bean
-    fun awsCallTracing(registry: ObservationRegistry) = AwsCallTracing(registry)
+    fun awsTraceInterceptor(registry: ObservationRegistry) = AwsTraceInterceptor(registry)
 }

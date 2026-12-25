@@ -21,7 +21,7 @@ import java.net.URI
 
 private const val SECRET = "a-secret-name"
 
-class AwsCallTracingTest {
+class AwsTraceInterceptorTest {
 
     private val s3 = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     private var status = 200
@@ -77,6 +77,6 @@ class AwsCallTracingTest {
         .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create("id", "key")))
         .endpointOverride(URI("http://127.0.0.1:${s3.address.port}"))
         .forcePathStyle(true)
-        .overrideConfiguration { it.addExecutionInterceptor(AwsCallTracing(registry)) }
+        .overrideConfiguration { it.addExecutionInterceptor(AwsTraceInterceptor(registry)) }
         .build()
 }

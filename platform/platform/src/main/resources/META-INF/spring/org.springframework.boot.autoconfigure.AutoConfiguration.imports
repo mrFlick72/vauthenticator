@@ -4,4 +4,4 @@ com.vauthenticator.platform.messaging.autoconfigure.MessagingRequirementsAutoCon
 com.vauthenticator.platform.telemetry.autoconfigure.TelemetryAutoConfiguration
 com.vauthenticator.platform.telemetry.autoconfigure.UntracedActuatorAutoConfiguration
 com.vauthenticator.platform.telemetry.autoconfigure.LogExportAutoConfiguration
-com.vauthenticator.platform.telemetry.autoconfigure.AwsCallTracingAutoConfiguration
+com.vauthenticator.platform.telemetry.autoconfigure.AwsTraceInterceptorAutoConfiguration
