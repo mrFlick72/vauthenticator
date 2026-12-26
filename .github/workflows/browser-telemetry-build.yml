@@ -1,0 +1,25 @@
+name: build VAuthenticator Browser Telemetry
+
+on:
+  push: { }
+
+jobs:
+  build-browser-telemetry:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # the script both frontends load (docs/adr/0005): its tests hold the rules on what may leave the browser
+      - name: Build
+        run: |
+          cd platform/platform-browser-telemetry
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build

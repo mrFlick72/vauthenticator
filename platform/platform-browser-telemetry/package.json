@@ -1,0 +1,28 @@
+{
+  "name": "vauthenticator-browser-telemetry",
+  "version": "0.11-SNAPSHOT",
+  "private": true,
+  "description": "The script that reports telemetry from the pages of VAuthenticator",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --minify --sourcemap=external --format=iife --target=es2022 --outfile=dist/vauthenticator-telemetry.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "author": "mrFlick72",
+  "license": "ISC",
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/browser-instrumentation": "0.15.0",
+    "@opentelemetry/core": "3.2.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.303.0",
+    "@opentelemetry/resources": "3.2.0",
+    "@opentelemetry/sdk-trace": "3.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "esbuild": "0.28.2",
+    "typescript": "^5.9.3",
+    "vitest": "5.1.2"
+  }
+}
