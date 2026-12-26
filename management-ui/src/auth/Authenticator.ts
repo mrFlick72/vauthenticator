@@ -103,13 +103,16 @@ export const isInteractionRequired = (error: string | null) =>
     error === "login_required" || error === "interaction_required" ||
     error === "consent_required" || error === "account_selection_required"
 
+/**
+ * Exchanges the code for the tokens; it fails when the authorization server does not give them.
+ */
 export const authenticate = async (code: string) => {
     let oauth2Config = await applicationConfigLoader()
 
     let tokenUrl = `${oauth2Config.idpBaseUrl}/oauth2/token`
     const codeVerifier = window.sessionStorage.getItem("codeVerifier")
     const requestBody = `grant_type=authorization_code&client_id=${oauth2Config.clientApplicationId}&code=${code}&redirect_uri=${oauth2Config.redirectUri}&code_verifier=${codeVerifier}`
-    await fetch(tokenUrl, {
+    const response = await fetch(tokenUrl, {
         method: "POST",
         headers: {
             "Content-Type": "application/x-www-form-urlencoded",
@@ -117,18 +120,16 @@ export const authenticate = async (code: string) => {
         },
         body: requestBody,
     })
-        .then((response) => response.json())
-        .then((data) => {
-            let tokenResponse = data as TokenResponse
-
-            if (tokenResponse.id_token) {
-                window.sessionStorage.setItem("ID_TOKEN", tokenResponse.id_token);
-            }
-            if (tokenResponse.access_token) {
-                window.sessionStorage.setItem("ACCESS_TOKEN", tokenResponse.access_token);
-            }
-            window.sessionStorage.removeItem("codeVerifier")
-        })
+    if (!response.ok) {
+        throw new Error(`The token request failed with HTTP ${response.status}`)
+    }
+    const tokenResponse = await response.json() as TokenResponse
+    if (!tokenResponse.id_token || !tokenResponse.access_token) {
+        throw new Error("The token response has no tokens")
+    }
+    window.sessionStorage.setItem("ID_TOKEN", tokenResponse.id_token);
+    window.sessionStorage.setItem("ACCESS_TOKEN", tokenResponse.access_token);
+    window.sessionStorage.removeItem("codeVerifier")
 }
 
 export const invalidateSession = () => {

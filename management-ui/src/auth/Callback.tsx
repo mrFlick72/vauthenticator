@@ -1,23 +1,38 @@
-import React from 'react';
-
-import {useEffect} from "react";
+import React, {useEffect, useState} from 'react';
 import {authenticate, getAuthorizeUrlFor, isInteractionRequired} from "./Authenticator";
 import ComponentInitializer from '../utils/ComponentInitializer';
+import FailurePage from "../errors/FailurePage";
 
 const Callback = () => {
+    const [failed, setFailed] = useState(false)
 
-    let queryString = location.search
-    let params = new URLSearchParams(queryString)
+    const reportFailure = (error: unknown) => {
+        console.error("Login failed", error)
+        setFailed(true)
+    }
+
+    const authorize = (type: "login" | "none") =>
+        getAuthorizeUrlFor(type)
+            .then(url => {
+                window.location.href = url
+            })
+            .catch(reportFailure)
 
     useEffect(() => {
+        const params = new URLSearchParams(window.location.search)
+        const error = params.get("error")
         // a silent renewal (prompt=none) the authorization server answers with an interaction-required error:
         // only a login can continue, and returnTo still points at the page to come back to
-        if (isInteractionRequired(params.get("error"))) {
-            getAuthorizeUrlFor("login").then(url => window.location.href = url)
+        if (isInteractionRequired(error)) {
+            authorize("login")
             return
         }
-        let code = params.get("code")!!
-        let sessionState = params.get("session_state")
+        const code = params.get("code")
+        if (!code) {
+            reportFailure(error ?? "the callback has no code")
+            return
+        }
+        const sessionState = params.get("session_state")
         if (sessionState) {
             window.sessionStorage.setItem("SESSION_STATE", sessionState)
         }
@@ -26,8 +41,18 @@ const Callback = () => {
                 // a callback reached without a page to return to, such as a renewal from a fresh tab, lands home
                 window.location.href = window.sessionStorage.getItem("returnTo") ?? "/secure/admin/index"
             })
+            .catch(reportFailure)
     }, [])
-    return <div></div>
+
+    if (!failed) {
+        return <div></div>
+    }
+    // the admin asks for the retry: redirecting on a failure that lasts would loop. A living session needs no
+    // credentials, and the authorization server's answer brings back here when it does
+    return <FailurePage title="Login failed"
+                        message="The login could not be completed."
+                        actionLabel="Try again"
+                        onAction={() => authorize("none")}/>
 }
 
 
