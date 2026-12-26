@@ -8,7 +8,9 @@ import tools.jackson.databind.ObjectMapper
 @ConfigurationProperties("browser-telemetry")
 data class BrowserTelemetryProperties(
     val collectorUrl: String = "",
-    val samplingRate: Double = 1.0
+    val samplingRate: Double = 1.0,
+    /** The domain shared with management-ui, e.g. `example.com`: turns on the visit id. Empty: off. */
+    val visitDomain: String = ""
 ) {
     init {
         if (samplingRate !in 0.0..1.0) {
@@ -40,7 +42,8 @@ class BrowserTelemetry(
                 "samplingRate" to properties.samplingRate,
                 "page" to nameOf(assetBundle),
                 "servers" to listOf("/"),
-                "calls" to CALLS
+                "calls" to CALLS,
+                "visitDomain" to properties.visitDomain
             )
         )
 

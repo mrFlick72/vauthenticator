@@ -1,5 +1,6 @@
 import {APIRequestContext, expect} from '@playwright/test';
 import {AUTH_SERVER_URL, COMMUNICATION_SERVER_URL} from '../playwright.config';
+import {ClientApplication} from '../pages/client-application-editor-page';
 
 // the m2m "admin" client application seeded by the tenant-setup actuator endpoint
 const ADMIN_CLIENT_ID = 'admin';
@@ -55,6 +56,14 @@ export class AdminApi {
 
     async saveAccount(account: AdminAccount) {
         const response = await this.request.put(`${AUTH_SERVER_URL}/api/admin/accounts`, {headers: this.headers, data: account});
+        expect(response.status()).toBe(204);
+    }
+
+    async saveClientApplication({clientAppId, allowedOrigins, ...client}: ClientApplication) {
+        const response = await this.request.put(`${AUTH_SERVER_URL}/api/client-applications/${clientAppId}`, {
+            headers: this.headers,
+            data: {...client, allowedOrigins: [allowedOrigins], confidential: true, withPkce: false, storePassword: true},
+        });
         expect(response.status()).toBe(204);
     }
 

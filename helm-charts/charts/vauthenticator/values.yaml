@@ -327,6 +327,10 @@ application:
     # the share of traces sent, from 0 to 1; uncaught errors are always sent. Keep it equal to
     # telemetry.tracing.samplingProbability: the servers follow the browser's choice
     samplingRate: 1.0
+    # turns on the visit id, which links the steps of a login or a password reset: the domain this server and management-ui
+    # share, e.g. example.com, the same in both charts. It sets a cookie: any consent is yours to ask. Empty: off.
+    # Traces have the id as session.id
+    visitDomain: ""
 
   # what POST /actuator/tenant-setup creates: the first Administrator and the management UI client app.
   # An empty value is not rendered: the server's default (in comments) applies.

@@ -2,7 +2,7 @@ import type {Attributes} from "@opentelemetry/api"
 import type {ReadableSpan, SpanExporter} from "@opentelemetry/sdk-trace"
 import type {Names} from "./names"
 import {errorType} from "./failure"
-import {CLICK, ELEMENT, ERROR_TYPE, METHOD, PAGE_NAME, POSITIONS, SCOPE, STATUS, UNCAUGHT_ERROR, URL_FULL, URL_TEMPLATE} from "./spans"
+import {CLICK, ELEMENT, ERROR_TYPE, METHOD, PAGE_NAME, POSITIONS, SCOPE, STATUS, UNCAUGHT_ERROR, URL_FULL, URL_TEMPLATE, VISIT} from "./spans"
 
 const FETCH = "@opentelemetry/browser-instrumentation/fetch"
 const DOCUMENT_LOAD = "@opentelemetry/browser-instrumentation/document-load"
@@ -33,7 +33,7 @@ export class SafeSpanExporter implements SpanExporter {
         const known = this.nameAndAttributes(span)
         return known && {
             name: known.name,
-            attributes: {...known.attributes, [PAGE_NAME]: span.attributes[PAGE_NAME]},
+            attributes: {...known.attributes, [PAGE_NAME]: span.attributes[PAGE_NAME], ...visitOf(span)},
             kind: span.kind,
             spanContext: () => span.spanContext(),
             parentSpanContext: span.parentSpanContext,
@@ -78,4 +78,9 @@ export class SafeSpanExporter implements SpanExporter {
                 return undefined
         }
     }
+}
+
+/** Nothing when visits are off: an undefined attribute would still be sent, without a value. */
+function visitOf(span: ReadableSpan): Attributes {
+    return span.attributes[VISIT] === undefined ? {} : {[VISIT]: span.attributes[VISIT]}
 }

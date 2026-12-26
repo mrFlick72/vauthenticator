@@ -1,5 +1,6 @@
 package com.vauthenticator.platform.otel;
 
+import io.opentelemetry.context.propagation.TextMapPropagator;
 import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizer;
 import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizerProvider;
 import java.util.Map;
@@ -14,5 +15,8 @@ public class VAuthenticatorAgentExtension implements AutoConfigurationCustomizer
         agent.addPropertiesSupplier(() -> Map.of("otel.propagators", "tracecontext"));
         agent.addSpanExporterCustomizer((exporter, config) -> new SafeSpanExporter(exporter));
         agent.addSamplerCustomizer((sampler, config) -> new UntracedActuatorSampler(sampler));
+        // no switch: the cookie exists only where the adopter gave the pages a visit domain
+        agent.addPropagatorCustomizer((propagator, config) -> TextMapPropagator.composite(propagator, new Visit.FromCookie()));
+        agent.addTracerProviderCustomizer((tracing, config) -> tracing.addSpanProcessor(new Visit.OnEverySpan()));
     }
 }

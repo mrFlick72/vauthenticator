@@ -105,3 +105,4 @@ aws:
 # only tests/telemetry.spec.ts listens there: every other test shows that a page works without a collector
 browser-telemetry:
   collector-url: http://local.api.vauthenticator.com:4398
+  visit-domain: vauthenticator.com

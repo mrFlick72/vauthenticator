@@ -32,7 +32,8 @@ final class SafeSpanExporter implements SpanExporter {
             "messaging.system", "messaging.operation", "messaging.destination.name",
             "messaging.destination.partition.id", "messaging.kafka.consumer.group", "messaging.kafka.message.offset",
             "rpc.system", "rpc.service", "rpc.method",
-            "code.namespace", "code.function");
+            "code.namespace", "code.function",
+            Visit.ID);
 
     private static final AttributeKey<String> DATABASE = AttributeKey.stringKey("db.system");
     private static final String STATEMENT = "db.statement";

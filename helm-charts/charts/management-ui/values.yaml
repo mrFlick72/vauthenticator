@@ -93,3 +93,7 @@ application:
     collectorUrl: ""
     # the share of traces sent, from 0 to 1; uncaught errors are always sent
     samplingRate: 1.0
+    # turns on the visit id, which links the steps of a login or a password reset: the domain management-ui and the
+    # authorization server share, e.g. example.com, the same in both charts. It sets a cookie: any consent is yours to ask. Empty: off.
+    # Traces have the id as session.id
+    visitDomain: ""

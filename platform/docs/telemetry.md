@@ -44,6 +44,7 @@ switch and rate. Without them:
 | --- | --- | --- |
 | `browser-telemetry.collector-url` | `TELEMETRY_COLLECTOR_URL` | the collector's public base address, e.g. `https://collector.example.com`. Empty, the default, means off: no page loads the script |
 | `browser-telemetry.sampling-rate` | `TELEMETRY_SAMPLING_RATE` | share of traces to send, 0 to 1, default 1. Keep it equal to the server's: the server follows the browser. Uncaught errors are always sent |
+| `browser-telemetry.visit-domain` | `TELEMETRY_VISIT_DOMAIN` | turns on the visit id, which traces have as `session.id`: the domain both share, e.g. `example.com`, the same in both. Empty, the default, means off. See "Following a visit" |
 
 The collector is reached by every visitor's browser, so:
 
@@ -52,14 +53,40 @@ The collector is reached by every visitor's browser, so:
   and keep it apart from the one the servers use
 - it sees the visitors' IP addresses, as any web server does: a privacy notice or consent is yours to decide
 
-What is sent holds no address, text, error message or visitor id: `platform/platform-browser-telemetry/README.md` has the
-list. A crash of a customized page that has an error boundary of its own is reported only if the boundary
-calls `reportError(error)`.
+What is sent holds no address, text or error message, and no visitor id unless you turn on the one below:
+`platform/platform-browser-telemetry/README.md` has the list. A crash of a customized page that has an error boundary of
+its own is reported only if the boundary calls `reportError(error)`.
 
 An error has code positions, such as `login_bundle.js:125:19663`. Each release has `vauthenticator-source-maps-<version>.zip`
 attached, which turns them into source lines (same README). Take the version on the record, with one exception: a tenant
 keeps the Default Pages its Tenant Setup wrote, so after an upgrade the `*_bundle.js` positions belong to the release that
 wrote them. The maps of another release give wrong lines without any warning. A page you customized needs your own maps.
+
+### Following a visit
+
+Redirects and form submissions, most of a login, cannot carry a `traceparent`: each starts a trace of its own. With
+`visit-domain` set, one id ties them together. The script keeps a random value in the cookie `vauthenticator_visit`, the
+browser sends it to both sites, and the pages and the servers record it as `session.id`. Neither server
+needs more than its own telemetry on.
+
+To see a whole login or password reset, take the `session.id` from any of its spans and search for it. In Grafana Tempo:
+
+```
+{ span.session.id = "0123456789abcdef0123456789abcdef" }
+```
+
+It finds every trace with a span that has the id, the Kafka messages and emails those requests caused included.
+
+- **Domain:** the authorization server and management-ui must both be under it: `example.com` for `auth.example.com` and
+  `admin.example.com`. With a wrong one the browser refuses the cookie and no id is recorded.
+- **Cookie:** it lasts 30 minutes from its creation, and the browser sends it to every site under the domain.
+- **Privacy:** the id is random and no span holds an account. But a log line can name a user and has a trace id, so whoever
+  reads logs and traces can tell whose visit it was. Any consent or privacy notice is yours to decide.
+- **Collector:** one that lets only known attributes through must also let `session.id` through on the browser's spans.
+- **Missing steps:** the first request of a visit that starts on a page of the authorization server has no id, a visit
+  longer than 30 minutes has a second one, and a sampling rate below 1 leaves traces out. Where a browser's spans do not
+  arrive, for example because of an ad blocker, the search can miss calls to another site.
+- **Trust:** anyone can send a made-up id, also where the setting is off. It helps an investigation, it proves nothing.
 
 ## What is never sent
 
@@ -78,6 +105,6 @@ of their own: `http_server_request_duration_seconds` where Prometheus has `http_
 ## The extension
 
 `platform/platform-otel-extension` is all the telemetry code there is: `SafeSpanExporter` holds the list of exported
-attributes, `UntracedActuatorSampler` leaves the actuator out, and
-`VAuthenticatorAgentExtension` puts both in place and lets only `traceparent` through. The Maven build copies the agent
+attributes, `UntracedActuatorSampler` leaves the actuator out, `Visit` records the visit id, and
+`VAuthenticatorAgentExtension` puts them in place and lets only `traceparent` through. The Maven build copies the agent
 and the extension to each server's `target/otel`, and the image takes them from there.

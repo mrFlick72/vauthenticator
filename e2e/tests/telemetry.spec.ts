@@ -2,10 +2,14 @@ import {expect, test} from '@playwright/test';
 import {AUTH_SERVER_URL, MANAGEMENT_UI_URL} from '../playwright.config';
 import {AdminHomePage} from '../pages/admin-home-page';
 import {FailurePage} from '../pages/failure-page';
+import {LoginPage} from '../pages/login-page';
 import {ResetPasswordPage} from '../pages/reset-password-page';
-import {signUpActiveAccount} from '../support/accounts';
+import {ADMIN_ACCOUNT, signUpActiveAccount} from '../support/accounts';
+import {AdminApi} from '../support/admin-api';
+import {aClientApplication} from '../support/client-applications';
 import {accessToken} from '../support/session';
-import {Collector, startCollector} from '../support/telemetry';
+import {linkEmailedTo} from '../support/stack';
+import {Collector, sentByServers, startCollector, tracesOf, visitIn} from '../support/telemetry';
 
 // what the pages report to the collector, and what must never be in it (#499, docs/adr/0005)
 
@@ -143,5 +147,90 @@ test.describe('management ui', () => {
 
         await expect.poll(() => telemetry.spans().filter(span => span.name === 'uncaught error')
             .map(span => span.attributes['error.type']), {timeout: 15_000}).toContain('ChunkLoadError');
+    });
+});
+
+// a search for one id finds every step, in the browser and in both servers (#511)
+test.describe('a visit', () => {
+    test.use({storageState: {cookies: [], origins: []}});
+
+    let start: Date;
+    const found = (visit: string) => tracesOf(visit, [...telemetry.spans(), ...sentByServers(start).spans]);
+    const steps = (visit: string) => found(visit).map(span => `${span.service}: ${span.name}`);
+    const visitsIn = (visit: string) => new Set(found(visit).map(span => span.attributes['session.id']).filter(Boolean));
+    const sentOf = (secrets: string[]) => {
+        const sent = [...telemetry.raw, ...sentByServers(start).raw].join();
+        return secrets.filter(secret => sent.includes(secret));
+    };
+
+    test('ties a login together', async ({page, context}) => {
+        start = new Date();
+        const codes: string[] = [];
+        page.on('request', request => {
+            const url = new URL(request.url());
+            if (url.pathname === '/callback') {
+                codes.push(url.searchParams.get('code') ?? '');
+            }
+        });
+
+        const home = new AdminHomePage(page);
+        await home.goto();
+        await new LoginPage(page).login(ADMIN_ACCOUNT.email, ADMIN_ACCOUNT.password);
+        await expect(home.clientApplicationSection).toBeVisible();
+        const visit = await visitIn(context);
+
+        await expect.poll(() => steps(visit), {timeout: 20_000}).toEqual(expect.arrayContaining([
+            'vauthenticator-management-ui: load home',
+            'vauthenticator: GET /login',
+            'vauthenticator-pages: load login',
+            'vauthenticator-management-ui: load callback',
+            'vauthenticator-management-ui: POST /oauth2/token',
+            'vauthenticator: INSERT oauth2_authorization',
+        ]));
+        // the submitted form, which no traceparent can tie to a page: the token request is in a trace of its page
+        await expect.poll(() => {
+            const spans = found(visit);
+            const fromPages = new Set(spans.filter(span => span.service !== 'vauthenticator').map(span => span.traceId));
+            return spans.filter(span => span.name === 'POST /*' && !fromPages.has(span.traceId)).length;
+        }, {timeout: 20_000}).toBe(1);
+        expect(visitsIn(visit)).toEqual(new Set([visit]));
+
+        expect(codes[0]).toBeTruthy();
+        expect(sentOf([...codes, ADMIN_ACCOUNT.email, ADMIN_ACCOUNT.password])).toEqual([]);
+    });
+
+    test('ties a password reset together, its email included', async ({page, context, request}) => {
+        const account = await signUpActiveAccount(request);
+        // the login page offers the reset only to a client application with this scope, which the management ui has not
+        const client = aClientApplication({scopes: ['openid', 'admin:reset-password']});
+        await (await AdminApi.create(request)).saveClientApplication(client);
+        start = new Date();
+
+        await page.goto(`${AUTH_SERVER_URL}/oauth2/authorize?${new URLSearchParams({
+            response_type: 'code', client_id: client.clientAppId, redirect_uri: client.webServerRedirectUri, scope: 'openid', state: 'e2e',
+        })}`);
+        await (await new LoginPage(page).forgotPassword()).request(account.email);
+        let link = '';
+        await expect.poll(() => link = linkEmailedTo(account.email, '/reset-password/') ?? '', {timeout: 30_000}).toBeTruthy();
+        const ticket = link.split('/').pop() as string;
+        const newPassword = 'New-Secret!12';
+        const resetPassword = new ResetPasswordPage(page);
+        await resetPassword.goto(ticket);
+        await resetPassword.reset(newPassword);
+        const visit = await visitIn(context);
+
+        await expect.poll(() => steps(visit), {timeout: 20_000}).toEqual(expect.arrayContaining([
+            'vauthenticator-pages: load login',
+            'vauthenticator: GET /reset-password/reset-password-challenge-sender',
+            'vauthenticator-pages: PUT /api/reset-password-challenge',
+            'vauthenticator: PUT /api/reset-password-challenge',
+            'vauthenticator-communication: JavaMailEMailDelivery.deliver',
+            'vauthenticator: GET /reset-password/{ticket}',
+            'vauthenticator-pages: PUT /api/reset-password/{ticket}',
+            'vauthenticator: PUT /api/reset-password/{ticket}',
+            'vauthenticator-pages: load successful password reset',
+        ]));
+        expect(visitsIn(visit)).toEqual(new Set([visit]));
+        expect(sentOf([ticket, newPassword, account.email, encodeURIComponent(account.email)])).toEqual([]);
     });
 });

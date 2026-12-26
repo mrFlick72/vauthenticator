@@ -1,9 +1,13 @@
+import {BrowserContext, expect} from '@playwright/test';
 import {createServer} from 'node:http';
+import {serverLogs} from './stack';
 
 /** The port of the collector in e2e/auth-server/application.yml and e2e/management-ui.env. */
 const COLLECTOR_PORT = 4398;
 
 export interface SentSpan {
+    traceId: string;
+    service: string;
     name: string;
     attributes: Record<string, unknown>;
 }
@@ -27,13 +31,7 @@ export async function startCollector() {
     });
     await new Promise<void>((resolve, reject) => server.once('error', reject).listen(COLLECTOR_PORT, resolve));
 
-    const spans = (): SentSpan[] => raw.flatMap(body => JSON.parse(body).resourceSpans)
-        .flatMap(resource => resource.scopeSpans)
-        .flatMap(scope => scope.spans)
-        .map(({name, attributes}) => ({
-            name,
-            attributes: Object.fromEntries(attributes.map(({key, value}: {key: string, value: object}) => [key, Object.values(value)[0]])),
-        }));
+    const spans = (): SentSpan[] => raw.flatMap(body => JSON.parse(body).resourceSpans).flatMap(spansOf);
     const stop = () => new Promise(resolve => {
         server.close(resolve);
         server.closeAllConnections();
@@ -42,3 +40,40 @@ export async function startCollector() {
 }
 
 export type Collector = Awaited<ReturnType<typeof startCollector>>;
+
+/** What the servers would have sent to a collector since then: their agent writes it to their log (docker-compose.yml). */
+export function sentByServers(since: Date) {
+    // the agent puts its own prefix before the JSON
+    const raw = serverLogs(since).split('\n').filter(line => line.includes('{"resource":'))
+        .map(line => line.slice(line.indexOf('{"resource":')));
+    return {raw, spans: raw.flatMap(line => spansOf(JSON.parse(line)))};
+}
+
+/** What a search for the visit finds: every trace with a span that has its id. */
+export function tracesOf(visit: string, spans: SentSpan[]) {
+    const traces = new Set(spans.filter(span => span.attributes['session.id'] === visit).map(span => span.traceId));
+    return spans.filter(span => traces.has(span.traceId));
+}
+
+/** The id of the one visit both sites share in this browser. */
+export async function visitIn(context: BrowserContext) {
+    const visits = (await context.cookies()).filter(cookie => cookie.name === 'vauthenticator_visit').map(cookie => cookie.value);
+    expect(visits).toEqual([expect.stringMatching(/^[0-9a-f]{32}$/)]);
+    return visits[0];
+}
+
+type Attribute = {key: string, value: object};
+type ResourceSpans = {
+    resource: {attributes: Attribute[]},
+    scopeSpans: {spans: {traceId: string, name: string, attributes?: Attribute[]}[]}[],
+};
+
+function spansOf({resource, scopeSpans}: ResourceSpans): SentSpan[] {
+    const service = String(valuesOf(resource.attributes)['service.name']);
+    return scopeSpans.flatMap(scope => scope.spans)
+        .map(({traceId, name, attributes}) => ({traceId, service, name, attributes: valuesOf(attributes)}));
+}
+
+function valuesOf(attributes: Attribute[] = []): Record<string, unknown> {
+    return Object.fromEntries(attributes.map(({key, value}) => [key, Object.values(value)[0]]));
+}

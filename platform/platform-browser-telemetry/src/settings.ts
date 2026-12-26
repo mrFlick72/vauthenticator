@@ -14,6 +14,8 @@ export interface TelemetrySettings {
     servers: string[]
     /** The path patterns the frontend calls on those servers, e.g. `/api/roles/{roleId}`. */
     calls: string[]
+    /** The domain our sites share, e.g. `example.com`: turns on the visit id. Empty, the default, means off. */
+    visitDomain?: string
 }
 
 /** The settings, or `undefined` when telemetry is off. Throws on settings that cannot be right. */

@@ -60,6 +60,12 @@ services:
       - AWS_ACCESS_KEY_ID=e2e
       - AWS_SECRET_ACCESS_KEY=e2e
       - AWS_REGION=eu-central-1
+      # the agent writes each span to the container's log as JSON, where support/telemetry.ts reads it
+      - OTEL_JAVAAGENT_ENABLED=true
+      - OTEL_TRACES_EXPORTER=logging-otlp
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_BSP_SCHEDULE_DELAY=500
     volumes:
       - ./communication-server/application.yml:/usr/local/vauthenticator-communication/config/application.yml:ro
       # its own document storage, created empty by run.sh: its tenant setup saves the Default Templates into it
@@ -87,6 +93,12 @@ services:
       - AWS_ACCESS_KEY_ID=e2e
       - AWS_SECRET_ACCESS_KEY=e2e
       - AWS_REGION=eu-central-1
+      # the agent writes each span to the container's log as JSON, where support/telemetry.ts reads it
+      - OTEL_JAVAAGENT_ENABLED=true
+      - OTEL_TRACES_EXPORTER=logging-otlp
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_BSP_SCHEDULE_DELAY=500
     volumes:
       # Spring Boot picks up ./config/application.yml relative to the working directory
       - ./auth-server/application.yml:/usr/local/vauthenticator/config/application.yml:ro
