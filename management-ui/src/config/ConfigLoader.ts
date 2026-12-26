@@ -17,7 +17,6 @@ type ApplicationConfigResponse = {
 
 const appConfigStorageKey = "appConfig"
 const defaultScope = "openid email profile"
-const appConfigEndpoint = "/config.json"
 let applicationConfigRequest: Promise<ApplicationConfig> | null = null
 
 const isLogoutRequest = () => {
@@ -50,7 +49,7 @@ const loadApplicationConfigFromCache = (): ApplicationConfig | null => {
 }
 
 const loadApplicationConfigFromServer = async (): Promise<ApplicationConfig> => {
-    const response = await fetch(appConfigEndpoint, {
+    const response = await fetch("/config.json", {
         method: "GET",
         headers: {
             "Accept": "application/json",

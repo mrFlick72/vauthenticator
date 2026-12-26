@@ -19,6 +19,9 @@ jobs:
         run: |
           cd management-ui
           ./production-build.sh
+          cd src
+          npm run typecheck
+          npm test
 
       - name: docker push
         run: |

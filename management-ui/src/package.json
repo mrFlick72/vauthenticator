@@ -6,7 +6,8 @@
     "build": "webpack --config webpack.config.js --mode=development",
     "production-build": "NODE_ENV=production webpack --config webpack.config.js --mode=production",
     "watch": "webpack --config webpack.config.js --mode=development --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test"
   },
   "author": "mrFlick72",
   "license": "ISC",

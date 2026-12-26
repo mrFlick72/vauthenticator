@@ -110,7 +110,15 @@ The Secret holds the whole value of the `Authorization` header; leave it out if 
 
 The OpenTelemetry agent that sends them makes a pod slower to start and uses more memory, so check your limits. The Prometheus endpoint, `/actuator/prometheus` on the management port, stays available; the metrics sent to a collector have names of their own.
 
-The sign-in pages can report from the browser to a collector with a public address, through the authorization server's `browser-telemetry.collector-url`. The chart has no value for it yet.
+The sign-in pages and the management UI can report from the browser too, to a collector with a public address. Set the same values in the `vauthenticator` and `management-ui` charts:
+
+```yaml
+application:
+  browserTelemetry:
+    collectorUrl: https://collector.example.com
+```
+
+Anyone can reach that collector, and it can ask for no credentials: keep it apart from the servers' one, behind a rate limit, and let it answer CORS requests from both addresses.
 
 [Read the telemetry guide](https://github.com/mrFlick72/vauthenticator/blob/main/platform/docs/telemetry.md).
 

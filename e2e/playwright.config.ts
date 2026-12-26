@@ -25,7 +25,7 @@ export default defineConfig({
         },
         {
             name: 'chromium',
-            testIgnore: /keys\.spec\.ts/,
+            testIgnore: /(keys|telemetry)\.spec\.ts/,
             use: {...devices['Desktop Chrome'], storageState: ADMIN_STORAGE_STATE},
             dependencies: ['setup'],
         },
@@ -35,6 +35,13 @@ export default defineConfig({
             testMatch: /keys\.spec\.ts/,
             use: {...devices['Desktop Chrome'], storageState: ADMIN_STORAGE_STATE},
             dependencies: ['chromium'],
+        },
+        {
+            // its collector would also receive what the pages of other scenarios send: run it alone
+            name: 'telemetry',
+            testMatch: /telemetry\.spec\.ts/,
+            use: {...devices['Desktop Chrome'], storageState: ADMIN_STORAGE_STATE},
+            dependencies: ['keys'],
         },
     ],
 });

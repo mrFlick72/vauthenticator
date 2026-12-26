@@ -132,6 +132,9 @@ application:
   redirectUri: http://management-ui-example-host.com/callback
   apiBaseUrl: http://application-example-host.com/api
   communicationBaseUrl: http://communication-example-host.com
+  browserTelemetry:
+    collectorUrl: ""
+    samplingRate: 1.0
 ```
 
 | Name | Environment variable | Description | Default |
@@ -141,9 +144,11 @@ application:
 | `application.redirectUri` | `REDIRECT_URI` | OAuth2 authorization code redirect URI, must match the client app's registered callback. | placeholder |
 | `application.apiBaseUrl` | `API_BASE_URL` | Base URL the admin SPA calls for management API requests. | placeholder |
 | `application.communicationBaseUrl` | `COMMUNICATION_BASE_URL` | Base URL of the communication server, which serves the email and SMS template API; it must allow the SPA's origin (`communication.cors.allowed-origins`). | placeholder |
+| `application.browserTelemetry.collectorUrl` | `TELEMETRY_COLLECTOR_URL` | Public base address of an OpenTelemetry collector the pages report to from the browser (`platform/docs/telemetry.md`); it must allow the SPA's origin (CORS). Empty: off. | `""` |
+| `application.browserTelemetry.samplingRate` | `TELEMETRY_SAMPLING_RATE` | Share of traces sent, from `0` to `1`. Uncaught errors are always sent. | `1.0` |
 
 This chart renders these into a `ConfigMap` (`templates/configmap.yaml`), wired into the
-Deployment via `envFrom`. All five are required by the ConfigMap template (`required`
+Deployment via `envFrom`. The first five are required by the ConfigMap template (`required`
 fails `helm template`/`helm install` with a clear error instead of deploying a pod that
 serves broken config).
 

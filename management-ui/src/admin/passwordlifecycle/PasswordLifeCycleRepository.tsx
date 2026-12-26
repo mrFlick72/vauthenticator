@@ -37,14 +37,9 @@ async function bulkResultOf(response: Response): Promise<PasswordLifeCycleBulkRe
 
 const authorizationHeader = () => `Bearer ${window.sessionStorage.getItem("ACCESS_TOKEN")}`
 
-const accountRulesUrl = async (userName: string) =>
-    `${await getIdpBaseUrl()}/api/admin/accounts/${encodeURIComponent(userName)}/password/lifecycle`
-
-const bulkRulesUrl = async (action: PasswordLifeCycleAction) =>
-    `${await getIdpBaseUrl()}/api/admin/accounts/password/lifecycle/${action}/bulk`
-
 export async function findRulesFor(userName: string): Promise<PasswordLifeCycleRule[]> {
-    const response = await fetch(await accountRulesUrl(userName),
+    const baseUrl = await getIdpBaseUrl()
+    const response = await fetch(`${baseUrl}/api/admin/accounts/${encodeURIComponent(userName)}/password/lifecycle`,
         {
             method: "GET",
             headers: {
@@ -58,7 +53,8 @@ export async function findRulesFor(userName: string): Promise<PasswordLifeCycleR
 }
 
 export async function saveRuleFor(userName: string, action: PasswordLifeCycleAction, intervalSeconds: number): Promise<void> {
-    const response = await fetch(`${await accountRulesUrl(userName)}/${action}`,
+    const baseUrl = await getIdpBaseUrl()
+    const response = await fetch(`${baseUrl}/api/admin/accounts/${encodeURIComponent(userName)}/password/lifecycle/${action}`,
         {
             method: "PUT",
             headers: {
@@ -73,7 +69,8 @@ export async function saveRuleFor(userName: string, action: PasswordLifeCycleAct
 }
 
 export async function removeRuleFor(userName: string, action: PasswordLifeCycleAction): Promise<void> {
-    const response = await fetch(`${await accountRulesUrl(userName)}/${action}`,
+    const baseUrl = await getIdpBaseUrl()
+    const response = await fetch(`${baseUrl}/api/admin/accounts/${encodeURIComponent(userName)}/password/lifecycle/${action}`,
         {
             method: "DELETE",
             headers: {
@@ -88,7 +85,8 @@ export async function removeRuleFor(userName: string, action: PasswordLifeCycleA
 export async function saveRuleForAccountPattern(accountPattern: string,
                                                 action: PasswordLifeCycleAction,
                                                 intervalSeconds: number): Promise<PasswordLifeCycleBulkResult> {
-    const response = await fetch(await bulkRulesUrl(action),
+    const baseUrl = await getIdpBaseUrl()
+    const response = await fetch(`${baseUrl}/api/admin/accounts/password/lifecycle/${action}/bulk`,
         {
             method: "POST",
             headers: {
@@ -104,7 +102,8 @@ export async function saveRuleForAccountPattern(accountPattern: string,
 }
 
 export async function removeRuleForAccountPattern(accountPattern: string, action: PasswordLifeCycleAction): Promise<PasswordLifeCycleBulkResult> {
-    const response = await fetch(`${await bulkRulesUrl(action)}?accountPattern=${encodeURIComponent(accountPattern)}`,
+    const baseUrl = await getIdpBaseUrl()
+    const response = await fetch(`${baseUrl}/api/admin/accounts/password/lifecycle/${action}/bulk?accountPattern=${encodeURIComponent(accountPattern)}`,
         {
             method: "DELETE",
             headers: {
