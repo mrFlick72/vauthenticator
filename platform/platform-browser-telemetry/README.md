@@ -1,0 +1,43 @@
+# Browser telemetry
+
+The script that reports page loads, clicks, API calls and uncaught errors from the pages of VAuthenticator to an
+OpenTelemetry collector. Root `docs/adr/0005` has the decisions. **No page loads it yet** (#499).
+
+```html
+<script defer src="/vauthenticator-telemetry.js" data-telemetry='{"collector": "https://collector.example.com", ...}'></script>
+```
+
+Put it before the page's own scripts, or it misses their first calls and errors. The settings are JSON:
+
+| Setting | Value |
+| --- | --- |
+| `collector` | public base address of the collector; the script adds `/v1/traces`. Empty means off |
+| `service` | the frontend's name |
+| `version` | the release, which finds the source maps for an error's positions |
+| `samplingRate` | share of traces to send, 0 to 1, default 1. Uncaught errors are always sent |
+| `page` | the page's name, or an object from path pattern to name: `{"/reset-password/{ticket}": "reset password"}` |
+| `servers` | base addresses of our servers; `/` is the one that served the page |
+| `calls` | path patterns of the calls the frontend makes to them: `["/api/roles/{roleId}"]` |
+
+A page or call without a pattern is reported as `unknown`. A wrong setting turns telemetry off, with a warning in the
+console.
+
+## What it sends
+
+| Span | Attributes, besides `page.name` |
+| --- | --- |
+| `load <page>` | |
+| `<method> <pattern>` | `http.request.method`, `url.template`, `http.response.status_code`, `error.type` |
+| `click` | `element`, the tag name |
+| `uncaught error` | `error.type`, and `code.stacktrace` as `file:line:column` lines |
+
+A call that got no answer has an `error.type`, such as `TypeError`, and no status code. A script that could not be
+downloaded is an uncaught error of type `ScriptNotLoaded`.
+
+Not seen: calls made with `XMLHttpRequest`, and a crash that an error boundary catches, unless the boundary passes it
+on with `reportError(error)`.
+
+## Build and test
+
+`npm ci`, then `npm test`, `npm run typecheck` and `npm run build`, which writes `dist/vauthenticator-telemetry.js` and
+its source map.

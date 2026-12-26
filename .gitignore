@@ -41,3 +41,6 @@ management-ui/src/node_modules/
 helm-charts/charts/*/charts/*.tgz
 
 platform/*/target/
+
+platform/platform-browser-telemetry/node_modules/
+platform/platform-browser-telemetry/dist/

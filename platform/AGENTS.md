@@ -54,6 +54,9 @@ vocabulary is in `CONTEXT.md`.
 - `platform-otel-extension` (`vauthenticator-otel-extension`): an extension of the OpenTelemetry Java agent (root `docs/adr/0004`,
   `docs/telemetry.md`), loaded by the agent in the servers' images. `SafeSpanExporter` exports only the span attributes
   on its list, and `UntracedActuatorSampler` leaves the actuator out. No server depends on it
+- `platform-browser-telemetry` (npm, not in the Maven build): the script the frontends load to report telemetry from the browser
+  (root `docs/adr/0005`, its own `README.md`). `SafeSpanExporter` builds each span again from the values it knows, `Names` turns an
+  address into a declared name or `unknown`, and `OurServersPropagator` decides which calls carry a `traceparent`
 
 ## Conventions For Changes
 
@@ -80,6 +83,9 @@ vocabulary is in `CONTEXT.md`.
 - Add an attribute to `SafeSpanExporter`'s list only after checking that it cannot hold a secret or say whose request it was
   (a path, a key, a parameter value, a message). When `opentelemetry-javaagent.version` changes in the parent, move the
   extension's `opentelemetry.version` to the one inside the agent, and look at a trace: renamed attributes are dropped.
+- The browser script follows the same rule: never send a URL, a message or an element's text, and never let its failure reach
+  the page. Its OpenTelemetry packages are experimental and pinned to exact versions: after an upgrade look at the spans in a
+  browser, since a renamed instrumentation or attribute is dropped without an error.
 
 ## Build And Test
 
@@ -87,6 +93,7 @@ From the repo root (the Maven wrapper is there):
 
 - `./mvnw install` builds the platform and every server
 - `./mvnw test -pl platform/platform -am` for the platform only
+- in `platform/platform-browser-telemetry`: `npm ci`, `npm test`, `npm run typecheck`, `npm run build`
 
 `S3DocumentRepositoryTest` expects LocalStack on `localhost:4566` and `RedisCacheOperationTest` Redis on `localhost:6379`, like the auth-server tests: CI provides it as a job
 service; locally use `auth-server/src/test/resources/docker-compose.yml`. `DocumentAutoConfigurationTest`, `MessagingAutoConfigurationTest` and
