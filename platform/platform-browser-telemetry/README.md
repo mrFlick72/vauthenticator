@@ -1,7 +1,8 @@
 # Browser telemetry
 
 The script that reports page loads, clicks, API calls and uncaught errors from the pages of VAuthenticator to an
-OpenTelemetry collector. Root `docs/adr/0005` has the decisions. **No page loads it yet** (#499).
+OpenTelemetry collector. Root `docs/adr/0005` has the decisions. The authorization server's pages load it; management-ui
+does not yet (#499).
 
 ```html
 <script defer src="/vauthenticator-telemetry.js" data-telemetry='{"collector": "https://collector.example.com", ...}'></script>
@@ -41,3 +42,6 @@ on with `reportError(error)`.
 
 `npm ci`, then `npm test`, `npm run typecheck` and `npm run build`, which writes `dist/vauthenticator-telemetry.js` and
 its source map.
+
+The Maven build packages the script in the jar `vauthenticator-browser-telemetry`: a server that depends on it serves it
+at `/telemetry/vauthenticator-telemetry.js`. `-Dskip.npm` leaves the jar without it.

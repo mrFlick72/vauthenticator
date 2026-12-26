@@ -19,6 +19,7 @@
         <module>platform/platform-parent</module>
         <module>platform/platform</module>
         <module>platform/platform-otel-extension</module>
+        <module>platform/platform-browser-telemetry</module>
         <module>auth-server</module>
         <module>communication-server</module>
     </modules>

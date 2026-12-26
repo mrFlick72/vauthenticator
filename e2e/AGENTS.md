@@ -54,6 +54,8 @@ The hosts entries are a prerequisite, see `README.md`.
   without reaching the auth-server, so a stubbed write changes nothing. Do not use `route.fetch()` for a write.
 - Prefer locating elements by the ids and labels the UI already renders. If a test needs a UI change to be
   locatable, that is a `management-ui` change and must be called out as cross-project.
+- The auth-server's pages send telemetry to an address nobody listens on. `support/telemetry.ts` (`collectTelemetry`) answers for the
+  collector: a scenario that looks at it also checks that no secret it used was sent.
 - `storageState` does not capture `sessionStorage`: do not try to reuse management UI tokens across tests.
 
 ## Commands

@@ -36,7 +36,7 @@ As additional capability I would suggest to use the context7 MCP server to gain 
 - `src/main/kotlin/com/vauthenticator/server`: backend source
 - `src/test/kotlin/com/vauthenticator/server`: tests
 - `src/main/resources`: Spring config, SQL schema, i18n messages, HTML templates
-- `src/main/frontend`: React/TypeScript source of the Default Pages and webpack config; Maven builds them (`frontend-maven-plugin`, pinned Node) into the jar under `pages/default` (`target/classes/pages/default`); `-Dskip.npm` skips them. Every page renders through `utils/ComponentInitializer.tsx`, whose `ErrorBoundary` shows a message when the page crashes
+- `src/main/frontend`: React/TypeScript source of the Default Pages and webpack config; Maven builds them (`frontend-maven-plugin`, pinned Node) into the jar under `pages/default` (`target/classes/pages/default`); `-Dskip.npm` skips them. Every page renders through `utils/ComponentInitializer.tsx`, whose `ErrorBoundary` shows a message when the page crashes and passes the crash on to the telemetry script
 - `docs`: focused feature docs for profiles, management endpoints, MFA, the login workflow, password lifecycle, the Failed-Login Lock, events, and lambda integration
 - `local`: local development compose files, sample config, helper script, and HTTP requests
 - `iac/terraform`: infrastructure-as-code assets
@@ -57,7 +57,7 @@ The backend is organized by domain-oriented packages. The important ones are:
 - `password`: password reset, change, generation, policy/history logic, and password lifecycle rules (`domain/lifecycle`) evaluated by a scheduled job
 - `role`: groups, roles, and permission validation
 - `ticket`: ticket creation and storage used by multi-step flows; a ticket expires on read after a lifetime per purpose (`ticket.ttl.*`, ADR 0014)
-- `page`: the `Page` enum (one entry per webpack entry, checked by `PageTest`) used by the page controllers for `assetBundle`, and `PageLocation`, the storage path pages are served from and seeded to
+- `page`: the `Page` enum (one entry per webpack entry, checked by `PageTest`) used by the page controllers for `assetBundle`, `PageLocation`, the storage path pages are served from and seeded to, and `BrowserTelemetry` (`browser-telemetry.*`, off by default, root ADR 0005): what the two templates tell the platform's telemetry script, which they load before the page. A new call in a page goes in its `CALLS`, or `BrowserTelemetryTest` fails
 - `web`: shared MVC/web helpers, error pages, static assets, CORS configuration
 - Document storage (S3 or file system, `document.*` keys) comes from the platform (`platform/platform`, `com.vauthenticator.platform.document`). The auth server keeps its own Document Types and caches: `PageDocumentType` and the static-asset cache in `PageConfig`; the email and SMS templates are the communication server's Documents. Its `S3Client` bean (`AwsConfig`) is the one the platform uses when `document.engine=s3`
 - `config`: Spring configuration for auth server, AWS, security, time, and the opt-in Redis cache regions (`CacheConfig`, on top of the platform's `com.vauthenticator.platform.cache`); each domain's beans live in a config class in its own package (for example `AccountConfig`, `RoleRepositoryConfig`)

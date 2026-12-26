@@ -1,6 +1,5 @@
 {
   "name": "vauthenticator-browser-telemetry",
-  "version": "0.11-SNAPSHOT",
   "private": true,
   "description": "The script that reports telemetry from the pages of VAuthenticator",
   "type": "module",
