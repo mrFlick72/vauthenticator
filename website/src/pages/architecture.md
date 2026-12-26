@@ -31,7 +31,7 @@ Persistence uses PostgreSQL, which also stores authorizations. Kafka carries the
 
 Both servers can send traces, metrics and logs to an OpenTelemetry collector. One trace follows a request across them: a password reset shows from the request, through its queries and Kafka, to the email sent. Traces and metrics never hold secrets or personal data, such as an email address or a reset link. Logs are sent as they are written, and can name a user.
 
-The management UI and the authorization server's pages, such as sign-in and password reset, can report from the browser too: page loads, clicks, API calls and errors, including those that never reach a server. They never send an address, a text, an error message or a visitor id.
+The management UI and the authorization server's pages, such as sign-in and password reset, can report from the browser too: page loads, clicks, API calls and errors, including those that never reach a server. They never send an address, a text, an error message or a visitor id. An error comes with its positions in the code, and each release has the source maps attached that turn them into source lines.
 
 Nothing is sent until you configure a collector: one for the servers, and a public one for the pages.
 

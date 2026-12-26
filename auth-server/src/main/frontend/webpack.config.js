@@ -1,8 +1,16 @@
 var path = require('path');
+const {SourceMapDevToolPlugin} = require('webpack');
 
 // the Default Pages ship in the jar: Maven runs this build, and the bundles land on the classpath under
 // pages/default, where tenant setup reads them from
 const BUID_DIR = path.resolve(__dirname, "../../../target/classes/pages/default");
+
+// the maps that turn a telemetry record's code positions into source lines: published with the release, never shipped,
+// so they are written out of the classpath, in target/source-maps, and the bundles do not name them (root docs/adr/0005)
+const sourceMaps = new SourceMapDevToolPlugin({
+    filename: '../../../source-maps/[file].map',
+    append: false
+});
 
 module.exports = {
     entry: {
@@ -24,7 +32,7 @@ module.exports = {
     resolve: {
         extensions: ['.tsx', '.ts', ".js", ".jsx"]
     },
-    plugins: [],
+    plugins: process.env.NODE_ENV === 'production' ? [sourceMaps] : [],
     module: {
         rules: [
             {
