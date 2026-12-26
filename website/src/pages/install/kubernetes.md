@@ -120,6 +120,17 @@ application:
 
 Anyone can reach that collector, and it can ask for no credentials: keep it apart from the servers' one, behind a rate limit, and let it answer CORS requests from both addresses.
 
+To follow a whole login or password reset with one search, also set `visitDomain`, in the same two charts, to the domain both sites share:
+
+```yaml
+application:
+  browserTelemetry:
+    collectorUrl: https://collector.example.com
+    visitDomain: example.com
+```
+
+It adds a cookie with a random id that lasts 30 minutes, and traces have the id as `session.id`. It is off by default, and any consent the cookie needs is yours to ask.
+
 [Read the telemetry guide](https://github.com/mrFlick72/vauthenticator/blob/main/platform/docs/telemetry.md).
 
 ## Upgrading from 0.10
