@@ -54,7 +54,7 @@ vocabulary is in `CONTEXT.md`.
 - `platform-otel-extension` (`vauthenticator-otel-extension`): an extension of the OpenTelemetry Java agent (root `docs/adr/0004`,
   `docs/telemetry.md`), loaded by the agent in the servers' images. `SafeSpanExporter` exports only the span attributes
   on its list, and `UntracedActuatorSampler` leaves the actuator out. No server depends on it
-- `platform-browser-telemetry` (npm, not in the Maven build): the script the frontends load to report telemetry from the browser
+- `platform-browser-telemetry` (`vauthenticator-browser-telemetry`; npm, which Maven runs to package the script in a jar): the script the frontends load to report telemetry from the browser
   (root `docs/adr/0005`, its own `README.md`). `SafeSpanExporter` builds each span again from the values it knows, `Names` turns an
   address into a declared name or `unknown`, and `OurServersPropagator` decides which calls carry a `traceparent`
 

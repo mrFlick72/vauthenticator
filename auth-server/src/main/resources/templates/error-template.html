@@ -5,6 +5,10 @@
     <!-- Required meta tags -->
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/>
+    <!-- before the page's script, or it misses the page's first calls and errors -->
+    <script defer th:if="${browserTelemetry.enabled}"
+            th:src="@{/telemetry/vauthenticator-telemetry.js(v=${browserTelemetry.version})}"
+            th:data-telemetry="${browserTelemetry.settingsFor(assetBundle)}"></script>
     <script defer th:src="@{${assetServerBaseUrl} + '/' + ${assetBundle}}"></script>
 </head>
 <body>

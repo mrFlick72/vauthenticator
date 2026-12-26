@@ -40,6 +40,14 @@
             <artifactId>vauthenticator-platform</artifactId>
         </dependency>
 
+        <!-- the script that reports telemetry from the pages, which the templates load (platform/platform-browser-telemetry) -->
+        <dependency>
+            <groupId>com.vauthenticator</groupId>
+            <artifactId>vauthenticator-browser-telemetry</artifactId>
+            <version>${project.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-cache</artifactId>
