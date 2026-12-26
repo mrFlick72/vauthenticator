@@ -15,7 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * PROTOTYPE. The visit a request belongs to: a random id the browser's telemetry script keeps in a cookie, so that
+ * The visit a request belongs to: a random id the browser's telemetry script keeps in a cookie, so that
  * redirects and form submissions, which cannot carry a traceparent, are found together. Anyone can send one, so only its
  * exact shape counts.
  *

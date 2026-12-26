@@ -8,9 +8,6 @@ import java.util.Map;
 /** What the OpenTelemetry agent does for VAuthenticator beyond its defaults (root ADR 0004). */
 public class VAuthenticatorAgentExtension implements AutoConfigurationCustomizerProvider {
 
-    /** VAUTHENTICATOR_TELEMETRY_VISIT_ENABLED; off by default: it links the steps of one visit. */
-    private static final String VISIT_ENABLED = "vauthenticator.telemetry.visit.enabled";
-
     @Override
     public void customize(AutoConfigurationCustomizer agent) {
         // the agent's default adds baggage: whatever a caller puts in it would go on to AWS and the adopter's Lambda.
@@ -18,11 +15,8 @@ public class VAuthenticatorAgentExtension implements AutoConfigurationCustomizer
         agent.addPropertiesSupplier(() -> Map.of("otel.propagators", "tracecontext"));
         agent.addSpanExporterCustomizer((exporter, config) -> new SafeSpanExporter(exporter));
         agent.addSamplerCustomizer((sampler, config) -> new UntracedActuatorSampler(sampler));
-        agent.addPropagatorCustomizer((propagator, config) -> config.getBoolean(VISIT_ENABLED, false)
-                ? TextMapPropagator.composite(propagator, new Visit.FromCookie())
-                : propagator);
-        agent.addTracerProviderCustomizer((tracing, config) -> config.getBoolean(VISIT_ENABLED, false)
-                ? tracing.addSpanProcessor(new Visit.OnEverySpan())
-                : tracing);
+        // no switch: the cookie exists only where the adopter gave the pages a visit domain
+        agent.addPropagatorCustomizer((propagator, config) -> TextMapPropagator.composite(propagator, new Visit.FromCookie()));
+        agent.addTracerProviderCustomizer((tracing, config) -> tracing.addSpanProcessor(new Visit.OnEverySpan()));
     }
 }

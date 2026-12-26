@@ -9,7 +9,7 @@ import tools.jackson.databind.ObjectMapper
 data class BrowserTelemetryProperties(
     val collectorUrl: String = "",
     val samplingRate: Double = 1.0,
-    /** PROTOTYPE: the domain shared with management-ui, to follow a visit across both. Empty: off. */
+    /** The domain shared with management-ui, e.g. `example.com`: turns on the visit id. Empty: off. */
     val visitDomain: String = ""
 ) {
     init {

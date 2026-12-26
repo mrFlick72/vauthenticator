@@ -40,6 +40,11 @@ test("a cookie of another shape is replaced", () => {
     expect(new Visit("example.com").id()).toMatch(/^[0-9a-f]{32}$/)
 })
 
+test("without its cookie there is no visit, rather than a new one for every record", () => {
+    vi.stubGlobal("document", {get cookie() { return "" }, set cookie(_: string) { /* refused */ }})
+    expect(new Visit("another-domain.com").id()).toBeUndefined()
+})
+
 test.each([[ID, {"page.name": "login", "session.id": ID}], [undefined, {"page.name": "login"}]])("a record of visit %s", async (id, attributes) => {
     const sent = new InMemorySpanExporter()
     const provider = new TracerProvider({spanProcessors: [new SimpleSpanProcessor({exporter: new SafeSpanExporter(sent, names)})]})

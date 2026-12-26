@@ -15,7 +15,11 @@ private const val VISIT = "0123456789abcdef0123456789abcdef"
 
 class VisitTest {
 
-    private var sdk = sdk(enabled = true)
+    private val sdk = AutoConfiguredOpenTelemetrySdk.builder()
+        .addPropertiesSupplier {
+            mapOf("otel.traces.exporter" to "memory", "otel.metrics.exporter" to "none", "otel.logs.exporter" to "none")
+        }
+        .build().openTelemetrySdk
 
     @AfterEach
     fun tearDown() = sdk.close()
@@ -54,11 +58,9 @@ class VisitTest {
     }
 
     @Test
-    fun `off by default`() {
-        sdk.close()
-        sdk = sdk(enabled = false)
-
-        assertNull(visitOf("cookie" to "vauthenticator_visit=$VISIT"))
+    fun `a request without the cookie has no visit`() {
+        assertNull(visitOf())
+        assertNull(visitOf("cookie" to "SESSION=secret"))
     }
 
     private fun visitOf(vararg headers: Pair<String, String>): String? {
@@ -74,15 +76,6 @@ class VisitTest {
 
     private fun received(vararg headers: Pair<String, String>): Context =
         sdk.propagators.textMapPropagator.extract(Context.root(), headers.toMap(), Headers)
-
-    private fun sdk(enabled: Boolean) = AutoConfiguredOpenTelemetrySdk.builder()
-        .addPropertiesSupplier {
-            mapOf(
-                "otel.traces.exporter" to "memory", "otel.metrics.exporter" to "none", "otel.logs.exporter" to "none",
-                "vauthenticator.telemetry.visit.enabled" to "$enabled"
-            )
-        }
-        .build().openTelemetrySdk
 
     private object Headers : TextMapGetter<Map<String, String>> {
         override fun keys(carrier: Map<String, String>) = carrier.keys

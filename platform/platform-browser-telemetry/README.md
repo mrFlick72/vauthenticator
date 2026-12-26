@@ -15,6 +15,7 @@ Put it before the page's own scripts, or it misses their first calls and errors.
 | `service` | the frontend's name |
 | `version` | the release, which finds the source maps for an error's positions |
 | `samplingRate` | share of traces to send, 0 to 1, default 1. Uncaught errors are always sent |
+| `visitDomain` | the domain our sites share: turns on the visit id, a random value kept in the cookie `vauthenticator_visit` for 30 minutes and sent as `session.id` on every span. Empty, the default, means off |
 | `page` | the page's name, or an object from path pattern to name: `{"/reset-password/{ticket}": "reset password"}` |
 | `servers` | base addresses of our servers; `/` is the one that served the page |
 | `calls` | path patterns of the calls the frontend makes to them: `["/api/roles/{roleId}"]` |

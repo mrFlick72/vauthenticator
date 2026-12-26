@@ -34,9 +34,10 @@ through cross-origin redirects.
 [#511](https://github.com/mrFlick72/vauthenticator/issues/511)). It is a random value in a cookie shared by the
 adopter's sites, lasts 30 minutes and is never recorded with an account. It links the steps of one visit, which this ADR
 first rejected: without it, redirects and form submissions, most of a login, cannot be tied together. The browser sends
-the cookie with them, and the servers' agent extension records it as `session.id`. The id is never passed on, neither by
-a page's calls nor by a server: these are already in one trace with a record that has it, so a search for the id finds
-them. Any consent the cookie needs is the adopter's responsibility.
+the cookie with them, and the servers' agent extension records it as `session.id`. The one setting is the domain the
+sites share, given to both frontends: without it no page makes the cookie, so the servers need no switch. The id is
+never passed on, neither by a page's calls nor by a server: these are already in one trace with a record that has it, so
+a search for the id finds them. Any consent the cookie needs is the adopter's responsibility.
 
 **Considered options:**
 - Failures only. It met the goal with less data and perhaps no SDK. Set aside for traces that start in the browser.

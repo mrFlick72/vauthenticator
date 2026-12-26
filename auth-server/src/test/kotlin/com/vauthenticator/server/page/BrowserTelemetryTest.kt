@@ -33,7 +33,7 @@ class BrowserTelemetryTest {
 
     @Test
     fun `the script is told the page by name`() {
-        val telemetry = telemetry(BrowserTelemetryProperties("https://collector.example.com", 0.5))
+        val telemetry = telemetry(BrowserTelemetryProperties("https://collector.example.com", 0.5, "example.com"))
 
         val settings = objectMapper.readTree(telemetry.settingsFor(Page.RESET_PASSWORD.bundle))
 
@@ -41,6 +41,7 @@ class BrowserTelemetryTest {
         assertThat(settings["collector"].asString()).isEqualTo("https://collector.example.com")
         assertThat(settings["version"].asString()).isEqualTo("0.11")
         assertThat(settings["samplingRate"].asDouble()).isEqualTo(0.5)
+        assertThat(settings["visitDomain"].asString()).isEqualTo("example.com")
         assertThat(settings["page"].asString()).isEqualTo("reset password")
         assertThat(objectMapper.readTree(telemetry.settingsFor("custom.js"))["page"].asString()).isEqualTo("unknown")
     }

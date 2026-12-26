@@ -44,6 +44,7 @@ switch and rate. Without them:
 | --- | --- | --- |
 | `browser-telemetry.collector-url` | `TELEMETRY_COLLECTOR_URL` | the collector's public base address, e.g. `https://collector.example.com`. Empty, the default, means off: no page loads the script |
 | `browser-telemetry.sampling-rate` | `TELEMETRY_SAMPLING_RATE` | share of traces to send, 0 to 1, default 1. Keep it equal to the server's: the server follows the browser. Uncaught errors are always sent |
+| `browser-telemetry.visit-domain` | `TELEMETRY_VISIT_DOMAIN` | turns on the visit id, which traces have as `session.id`: the domain both share, e.g. `example.com`, the same in both. Empty, the default, means off. The servers need no setting: they record the id when a request brings its cookie |
 
 The collector is reached by every visitor's browser, so:
 

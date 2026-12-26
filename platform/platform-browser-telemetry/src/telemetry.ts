@@ -48,8 +48,9 @@ function pageAndVisitOnEverySpan(names: Names, visit?: Visit): SpanProcessor {
     return {
         onStart: span => {
             span.setAttribute(PAGE_NAME, names.ofPage(location.pathname))
-            if (visit) {
-                span.setAttribute(VISIT, visit.id())
+            const id = visit?.id()
+            if (id) {
+                span.setAttribute(VISIT, id)
             }
         },
         onEnd: () => undefined,
