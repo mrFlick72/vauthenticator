@@ -42,5 +42,17 @@ on with `reportError(error)`.
 `npm ci`, then `npm test`, `npm run typecheck` and `npm run build`, which writes `dist/vauthenticator-telemetry.js` and
 its source map.
 
+## From code positions to source lines
+
+Every release has the source maps of its pages and of this script attached, in `vauthenticator-source-maps-<version>.zip`.
+They are never served. Unpack the zip of the version on the record, and give the positions to the script inside:
+
+```
+$ node source-lines.mjs login_bundle.js:125:19663
+webpack:///./app/utils/getDataFromDomUtils.tsx:3:32
+```
+
+It takes them from the standard input too, one per line, as the record has them.
+
 The Maven build packages the script in the jar `vauthenticator-browser-telemetry`: a server that depends on it serves it
 at `/telemetry/vauthenticator-telemetry.js`. `-Dskip.npm` leaves the jar without it.

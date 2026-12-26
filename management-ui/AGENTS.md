@@ -128,6 +128,7 @@ The same script adds the platform's telemetry script (root `docs/adr/0005`, `pla
 pages, from `docker/telemetry.html.template`, when `TELEMETRY_COLLECTOR_URL` is set. It is a tag in the page, not something
 `/config.json` switches on, because it must run before the page's first calls. `add-telemetry-script.sh` builds the script from
 `platform/platform-browser-telemetry` into `dist/telemetry`, so the build needs the whole repo.
+The production build writes the source maps to `source-maps/`, out of `dist` and of the image: only the release publishes them.
 
 ## Build And Run Commands
 
