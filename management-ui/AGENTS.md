@@ -23,6 +23,7 @@ The package manifest is `src/package.json` and the webpack config is `src/webpac
 - `src/auth`: OAuth callback, logout, authentication helpers, and OIDC session-management iframe integration
 - `src/components`: shared UI components used across pages
 - `src/config`: runtime config loading from `GET /config.json`
+- `src/telemetry`: the test that keeps the telemetry's list of pages and calls complete
 - `src/theme`: MUI theme setup
 - `src/utils`: shared frontend utilities
 - `local`: docker-compose file and local client app provisioning for local static serving
@@ -123,6 +124,11 @@ via `envFrom`. `GET /config.json` is served with `Cache-Control: no-store` so a 
 new values are never served stale. See `helm-charts/charts/management-ui/README.md` for
 the chart side.
 
+The same script adds the platform's telemetry script (root `docs/adr/0005`, `platform/docs/telemetry.md`) to the three HTML
+pages, from `docker/telemetry.html.template`, when `TELEMETRY_COLLECTOR_URL` is set. It is a tag in the page, not something
+`/config.json` switches on, because it must run before the page's first calls. `add-telemetry-script.sh` builds the script from
+`platform/platform-browser-telemetry` into `dist/telemetry`, so the build needs the whole repo.
+
 ## Build And Run Commands
 
 From `management-ui/src`:
@@ -131,6 +137,7 @@ From `management-ui/src`:
 - `npm run build`
 - `npm run production-build`
 - `npm run watch`
+- `npm test`
 
 From `management-ui`:
 
@@ -155,7 +162,8 @@ Notes:
 - Every repository call goes through `src/utils/ApiError.ts`: `ensureOk` throws an `ApiError` (status and body text) for any non-2xx status, `jsonOf` parses only a successful body. Never check `=== 200` or call `response.json()` directly, and never parse the body of a 201/204. See `docs/adr/0001-api-failures-go-through-api-error.md`.
 - Pages turn a failure into text with `failureMessage(action, error, subject)`: "Could not <action>: <reason>", e.g. "Could not delete the role: it is a protected role". The action names what the call was doing; the reason comes from the status, worded with the `ApiSubject` the repository exports (`CLIENT_APPLICATIONS`, `ROLES`, ...) for the resource that call reached, not for the page. A status with an api-specific meaning gets its reason as an override (`{412: "it is a protected role"}`).
 - A failed load shows an inline `Alert` in place of its table or form, so an unloaded form cannot be saved over stored data. A failed write shows `components/ErrorToast`; a dialog with input stays open, keeping the input, until its call succeeds, and closing it forgets the input. Confirmation dialogs (no input) close at once. Password lifecycle is the exception: each card reports success and failure alike in its own feedback `Alert`.
-- Every entry point renders inside `errors/ErrorBoundary.tsx` (`ComponentInitializer` adds it; `admin/index.tsx` does it itself), so a page that crashes, or whose code cannot be downloaded, shows a message and a reload instead of a blank page.
+- Every entry point renders inside `errors/ErrorBoundary.tsx` (`ComponentInitializer` adds it; `admin/index.tsx` does it itself), so a page that crashes, or whose code cannot be downloaded, shows a message and a reload instead of a blank page. It passes the crash on to the telemetry script with `reportError`.
+- A new api call or route goes in `docker/telemetry.html.template` too, or `npm test` fails: telemetry reports what is not there as `unknown`. Write the path in the `fetch` itself, so that the test can read it.
 - Avoid mixing `management-ui` edits with `auth-server` or Helm changes unless explicitly requested.
 
 ## Files Worth Reading First

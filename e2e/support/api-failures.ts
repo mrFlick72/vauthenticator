@@ -7,7 +7,7 @@ const corsHeaders = {
     'access-control-allow-origin': MANAGEMENT_UI_URL,
     'access-control-allow-credentials': 'true',
     'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE',
-    'access-control-allow-headers': 'authorization, content-type, accept',
+    'access-control-allow-headers': 'authorization, content-type, accept, traceparent',
 };
 
 /**

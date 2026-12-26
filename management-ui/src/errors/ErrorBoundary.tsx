@@ -20,6 +20,11 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
         return {failed: true}
     }
 
+    /** React does not count a crash caught here as an error of the window, where the telemetry script listens. */
+    componentDidCatch(error: unknown) {
+        window.reportError(error)
+    }
+
     render() {
         if (!this.state.failed) {
             return this.props.children

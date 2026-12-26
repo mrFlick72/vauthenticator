@@ -1,8 +1,7 @@
 # Browser telemetry
 
 The script that reports page loads, clicks, API calls and uncaught errors from the pages of VAuthenticator to an
-OpenTelemetry collector. Root `docs/adr/0005` has the decisions. The authorization server's pages load it; management-ui
-does not yet (#499).
+OpenTelemetry collector. Root `docs/adr/0005` has the decisions. The authorization server's pages and management-ui load it.
 
 ```html
 <script defer src="/vauthenticator-telemetry.js" data-telemetry='{"collector": "https://collector.example.com", ...}'></script>

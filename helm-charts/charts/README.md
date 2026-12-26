@@ -574,6 +574,17 @@ The agent decodes the header's value like a URL: in the Secret, write `+` as `%2
 
 Traces hold no secrets and no personal data; the logs are sent as they are written, and can name a user (`platform/docs/telemetry.md`). `/actuator/prometheus` stays available, without its `lettuce_*` metrics while the agent is on.
 
+#### From the browser
+
+The server's pages can report page loads, clicks, API calls and uncaught errors from the visitor's browser, to a collector with a public address:
+
+| Key | Description | Default |
+| --- | --- | --- |
+| `application.browserTelemetry.collectorUrl` | public base address of the collector; `/v1/traces` is added. It must allow the server's address (CORS), and it can ask for no credentials. Empty: off | `""` |
+| `application.browserTelemetry.samplingRate` | the share of traces sent, from `0` to `1`; uncaught errors are always sent. Keep it equal to `application.telemetry.tracing.samplingProbability` | `1.0` |
+
+The `management-ui` chart has the same values for its own pages. `platform/docs/telemetry.md` has what is sent, and what to put in front of a public collector.
+
 ### Documents, MFA, Assets, Events
 
 ```yaml

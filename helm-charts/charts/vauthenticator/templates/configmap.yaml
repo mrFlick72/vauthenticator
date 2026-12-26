@@ -46,6 +46,10 @@ data:
         bundle-version: {{ .Values.application.assetServer.onS3.bundleVersion }}
       baseUrl: {{ .Values.application.assetServer.baseUrl }}
 
+    browser-telemetry:
+      collector-url: {{ .Values.application.browserTelemetry.collectorUrl | quote }}
+      sampling-rate: {{ .Values.application.browserTelemetry.samplingRate }}
+
     document:
       engine: {{ .Values.application.documentRepository.engine }}
       fs-base-path: {{ .Values.application.documentRepository.fsBasePath }}

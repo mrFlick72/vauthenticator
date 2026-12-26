@@ -319,6 +319,15 @@ application:
       # the share of requests traced, from 0 to 1
       samplingProbability: 1.0
 
+  # telemetry from the server's pages in the browser: page loads, clicks, API calls and uncaught errors. Same keys as the
+  # management-ui chart
+  browserTelemetry:
+    # the public base address of an OpenTelemetry collector, reached by the visitors' browsers; empty: off
+    collectorUrl: ""
+    # the share of traces sent, from 0 to 1; uncaught errors are always sent. Keep it equal to
+    # telemetry.tracing.samplingProbability: the servers follow the browser's choice
+    samplingRate: 1.0
+
   # what POST /actuator/tenant-setup creates: the first Administrator and the management UI client app.
   # An empty value is not rendered: the server's default (in comments) applies.
   tenantSetup:
