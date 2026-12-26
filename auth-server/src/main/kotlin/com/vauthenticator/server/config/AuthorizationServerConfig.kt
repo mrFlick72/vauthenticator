@@ -179,7 +179,8 @@ class AuthorizationServerConfig {
             .securityMatcher(
                 authorizationServerRequestMatcher(
                     authorizationServerConfigurer.endpointsMatcher,
-                    providerSettings.oidcUserInfoEndpoint
+                    providerSettings.oidcUserInfoEndpoint,
+                    providerSettings.tokenEndpoint
                 )
             )
             .with(
