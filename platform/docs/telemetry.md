@@ -26,6 +26,7 @@ A server started from its jar needs the agent on its command line: see `auth-ser
 A trace starts at a request and goes on over Kafka, so a password reset is one trace, from the request to the email. It
 has a span for each query, Redis command, AWS call, email sent, HTTP call and Kafka message. A request that arrives with
 a `traceparent` header joins its caller's trace, and follows the caller's choice on sampling.
+A `baggage` header is ignored and never passed on, unless you set `OTEL_PROPAGATORS` to include it.
 
 Not traced: the actuator. An endpoint Spring Security answers itself, such as `/oauth2/token`,
 shows as `POST /*`, without its path.
@@ -77,5 +78,6 @@ of their own: `http_server_request_duration_seconds` where Prometheus has `http_
 ## The extension
 
 `platform/platform-otel-extension` is all the telemetry code there is: `SafeSpanExporter` holds the list of exported
-attributes, `UntracedActuatorSampler` leaves the actuator out. The Maven build copies the agent and the extension to
-each server's `target/otel`, and the image takes them from there.
+attributes, `UntracedActuatorSampler` leaves the actuator out, and
+`VAuthenticatorAgentExtension` puts both in place and lets only `traceparent` through. The Maven build copies the agent
+and the extension to each server's `target/otel`, and the image takes them from there.
