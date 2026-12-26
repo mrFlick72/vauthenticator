@@ -14,4 +14,10 @@ export class ResetPasswordPage {
     async goto(ticket: string) {
         await this.page.goto(`${AUTH_SERVER_URL}/reset-password/${ticket}`);
     }
+
+    async reset(newPassword: string) {
+        await this.newPassword.fill(newPassword);
+        await this.submit.click();
+        await this.page.waitForURL('**/reset-password/successful-password-reset');
+    }
 }

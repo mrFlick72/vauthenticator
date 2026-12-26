@@ -68,7 +68,8 @@ Some management UI screens change state that every scenario shares:
 - signature keys: `tests/keys.spec.ts` runs in its own `keys` project, after the `chromium` project and serially,
   and only rotates or deletes keys it created
 - telemetry: every page reports to one address, so `tests/telemetry.spec.ts`, which listens there, runs last and alone in its
-  own `telemetry` project
+  own `telemetry` project; both servers run with their OpenTelemetry agent on, which writes each span to the container's log,
+  where `support/telemetry.ts` reads it
 - email and SMS templates: only the `MFA` templates are edited, and the original is put back through the communication
   server's template api (`AdminApi`, `COMMUNICATION_SERVER_URL`)
 - accounts: scenarios sign up accounts of their own and never edit the admin; bulk password lifecycle rules use a

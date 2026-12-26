@@ -55,7 +55,7 @@ The hosts entries are a prerequisite, see `README.md`.
 - Prefer locating elements by the ids and labels the UI already renders. If a test needs a UI change to be
   locatable, that is a `management-ui` change and must be called out as cross-project.
 - The auth-server's pages and the management UI send telemetry to an address only `support/telemetry.ts` (`startCollector`)
-  listens on. Its scenarios belong to the `telemetry` project, which runs alone; each also checks that no secret it used was sent.
+  listens on; the servers' agent writes its spans to their logs, read by `sentByServers`. Its scenarios belong to the `telemetry` project, which runs alone; each also checks that no secret it used was sent.
 - `storageState` does not capture `sessionStorage`: do not try to reuse management UI tokens across tests.
 
 ## Commands
