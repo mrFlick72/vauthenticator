@@ -9,7 +9,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 private const val VISIT = "0123456789abcdef0123456789abcdef"
 
@@ -26,15 +25,17 @@ class VisitTest {
 
     @Test
     fun `a request belongs to the visit in its cookie, among others`() {
-        assertEquals(VISIT, visitOf("cookie" to "SESSION=secret; vauthenticator_visit=$VISIT; other=1"))
+        assertEquals(listOf<String?>(VISIT), visitsOf("SESSION=secret; vauthenticator_visit=$VISIT; other=1"))
     }
 
     @Test
     fun `anything but the exact shape is no visit`() {
-        for (false_ in listOf("user@email.com", VISIT + "0", VISIT.uppercase(), "")) {
-            assertNull(visitOf("cookie" to "vauthenticator_visit=$false_"))
-        }
-        assertNull(visitOf("cookie" to "not_vauthenticator_visit=$VISIT"))
+        val visits = visitsOf(
+            "vauthenticator_visit=user@email.com", "vauthenticator_visit=${VISIT}0", "vauthenticator_visit=${VISIT.uppercase()}",
+            "vauthenticator_visit=", "not_vauthenticator_visit=$VISIT"
+        )
+
+        assertEquals(List<String?>(5) { null }, visits)
     }
 
     @Test
@@ -59,16 +60,19 @@ class VisitTest {
 
     @Test
     fun `a request without the cookie has no visit`() {
-        assertNull(visitOf())
-        assertNull(visitOf("cookie" to "SESSION=secret"))
+        assertEquals(listOf<String?>(null, null), visitsOf(null, "SESSION=secret"))
     }
 
-    private fun visitOf(vararg headers: Pair<String, String>): String? {
-        InMemoryExporterProvider.exporter.reset()
-        sdk.getTracer("test").spanBuilder("GET").setParent(received(*headers)).startSpan().end()
-        return exported().single().attributes.get(stringKey("session.id"))
+    /** The visit of one request for each `Cookie` header, `null` being a request without one. */
+    private fun visitsOf(vararg cookies: String?): List<String?> {
+        for (cookie in cookies) {
+            val headers = listOfNotNull(cookie?.let { "cookie" to it }).toTypedArray()
+            sdk.getTracer("test").spanBuilder("GET").setParent(received(*headers)).startSpan().end()
+        }
+        return exported().map { it.attributes.get(stringKey("session.id")) }
     }
 
+    /** Once in a test: a flush asked for while the one before it is ending returns without exporting. */
     private fun exported(): List<SpanData> {
         sdk.sdkTracerProvider.forceFlush().join(5, TimeUnit.SECONDS)
         return InMemoryExporterProvider.exporter.finishedSpanItems
