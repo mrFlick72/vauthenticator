@@ -1,6 +1,7 @@
 import React, {lazy, Suspense} from 'react';
 import {createRoot} from 'react-dom/client';
 
+import ErrorBoundary from "../errors/ErrorBoundary";
 import {BrowserRouter, Navigate, Route, Routes} from "react-router";
 
 const HomePage = lazy(() => import("./home/HomePage"));
@@ -49,6 +50,6 @@ if (document.getElementById('app')) {
     const container = document.getElementById('app');
     if (container) {
         const root = createRoot(container); // createRoot(container!) if you use TypeScript
-        root.render(<VAuthenticatorAdminApp/>);
+        root.render(<ErrorBoundary><VAuthenticatorAdminApp/></ErrorBoundary>);
     }
 }
