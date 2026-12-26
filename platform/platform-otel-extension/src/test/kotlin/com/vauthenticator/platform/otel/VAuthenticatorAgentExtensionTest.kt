@@ -8,6 +8,7 @@ import io.opentelemetry.api.trace.SpanBuilder
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.api.trace.StatusCode
 import io.opentelemetry.context.Context
+import io.opentelemetry.context.propagation.TextMapGetter
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdk
 import io.opentelemetry.sdk.trace.data.SpanData
 import org.junit.jupiter.api.AfterEach
@@ -134,6 +135,23 @@ class VAuthenticatorAgentExtensionTest {
         server("/actuators").startSpan().end()
 
         assertEquals(1, exportedSpans().size)
+    }
+
+    @Test
+    fun `the trace goes on to what a server calls, the caller's baggage does not`() {
+        val traceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+        val propagator = sdk.propagators.textMapPropagator
+        val received = propagator.extract(Context.root(), mapOf("traceparent" to traceparent, "baggage" to "a=caller"), Headers)
+        val sent = mutableMapOf<String, String>()
+
+        propagator.inject(received, sent) { to, key, value -> to!![key] = value }
+
+        assertEquals(mapOf("traceparent" to traceparent), sent)
+    }
+
+    private object Headers : TextMapGetter<Map<String, String>> {
+        override fun keys(carrier: Map<String, String>) = carrier.keys
+        override fun get(carrier: Map<String, String>?, key: String) = carrier?.get(key)
     }
 
     private fun server(path: String): SpanBuilder =
