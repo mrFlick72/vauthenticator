@@ -10,11 +10,13 @@ import {OurServersPropagator} from "./OurServersPropagator"
 import {SafeSpanExporter} from "./SafeSpanExporter"
 import {samplerFor} from "./sampler"
 import type {TelemetrySettings} from "./settings"
-import {PAGE_NAME, SCOPE} from "./spans"
+import {PAGE_NAME, SCOPE, VISIT} from "./spans"
+import {Visit} from "./visit"
 
 export function startTelemetry(settings: TelemetrySettings): TracerProvider {
     const names = new Names(settings, location.href)
     const collector = `${new URL(settings.collector, location.href).href.replace(/\/+$/, "")}/v1/traces`
+    const visit = settings.visitDomain ? new Visit(settings.visitDomain) : undefined
     const browser = browserOf(navigator.userAgent)
     const tracerProvider = new TracerProvider({
         resource: resourceFromAttributes({
@@ -25,7 +27,7 @@ export function startTelemetry(settings: TelemetrySettings): TracerProvider {
         }),
         sampler: samplerFor(settings.samplingRate),
         spanProcessors: [
-            pageNameOnEverySpan(names),
+            pageAndVisitOnEverySpan(names, visit),
             new BatchSpanProcessor({exporter: new SafeSpanExporter(new OTLPTraceExporter({url: collector}), names)})
         ]
     })
@@ -34,7 +36,7 @@ export function startTelemetry(settings: TelemetrySettings): TracerProvider {
     reportUncaughtErrors(tracer)
     reportClicks(tracer)
 
-    const dependencies = {tracerProvider, propagator: new OurServersPropagator(names)}
+    const dependencies = {tracerProvider, propagator: new OurServersPropagator(names, visit)}
     // the propagator decides which calls carry the header, so the instrumentation lets it see them all
     new FetchInstrumentation({ignoreUrls: [collector], propagateTraceHeaderCorsUrls: [/^/]}).enable(dependencies)
     new DocumentLoadInstrumentation().enable(dependencies)
@@ -42,10 +44,13 @@ export function startTelemetry(settings: TelemetrySettings): TracerProvider {
 }
 
 /** Taken when a span starts: by the time it is sent, the visitor can be on another page. */
-function pageNameOnEverySpan(names: Names): SpanProcessor {
+function pageAndVisitOnEverySpan(names: Names, visit?: Visit): SpanProcessor {
     return {
         onStart: span => {
             span.setAttribute(PAGE_NAME, names.ofPage(location.pathname))
+            if (visit) {
+                span.setAttribute(VISIT, visit.id())
+            }
         },
         onEnd: () => undefined,
         forceFlush: () => Promise.resolve(),

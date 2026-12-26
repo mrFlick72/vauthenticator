@@ -2,7 +2,8 @@ import {type Context, type TextMapPropagator, type TextMapSetter, trace} from "@
 import {W3CTraceContextPropagator} from "@opentelemetry/core"
 import type {ReadableSpan} from "@opentelemetry/sdk-trace"
 import type {Names} from "./names"
-import {URL_FULL} from "./spans"
+import {URL_FULL, VISIT} from "./spans"
+import type {Visit} from "./visit"
 
 /**
  * Adds `traceparent` only to the calls that may carry it: the instrumentation would add it to every call to the page's
@@ -11,13 +12,16 @@ import {URL_FULL} from "./spans"
 export class OurServersPropagator implements TextMapPropagator {
     private readonly traceContext = new W3CTraceContextPropagator()
 
-    constructor(private readonly names: Names) {
+    constructor(private readonly names: Names, private readonly visit?: Visit) {
     }
 
     inject(context: Context, carrier: unknown, setter: TextMapSetter): void {
         const call = trace.getSpan(context) as Partial<ReadableSpan> | undefined
         if (this.names.carriesTraceparent(String(call?.attributes?.[URL_FULL]))) {
             this.traceContext.inject(context, carrier, setter)
+            if (this.visit) {
+                setter.set(carrier, "baggage", `${VISIT}=${this.visit.id()}`)
+            }
         }
     }
 
@@ -27,6 +31,6 @@ export class OurServersPropagator implements TextMapPropagator {
     }
 
     fields(): string[] {
-        return this.traceContext.fields()
+        return [...this.traceContext.fields(), "baggage"]
     }
 }

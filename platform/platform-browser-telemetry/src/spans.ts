@@ -3,6 +3,7 @@ export const CLICK = "click"
 export const UNCAUGHT_ERROR = "uncaught error"
 
 export const PAGE_NAME = "page.name"
+export const VISIT = "session.id"
 export const ELEMENT = "element"
 export const ERROR_TYPE = "error.type"
 export const POSITIONS = "code.stacktrace"
