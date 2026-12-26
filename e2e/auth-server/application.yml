@@ -102,7 +102,6 @@ aws:
   kms:
     endpointOverride: "http://localstack:4566"
 
-# nothing listens there: tests/telemetry.spec.ts answers for the collector, and every other test shows that a page
-# works without one
+# only tests/telemetry.spec.ts listens there: every other test shows that a page works without a collector
 browser-telemetry:
-  collector-url: http://local.api.vauthenticator.com:4318
+  collector-url: http://local.api.vauthenticator.com:4398

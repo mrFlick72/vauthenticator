@@ -73,6 +73,7 @@ Lint and template do not exercise TLS, SASL or ACLs: a Kafka change is verified 
 - Do not put secrets directly in default values; document secret integration or value overrides instead.
 - `application.telemetry` and the `OTEL_*` variables it renders are the same in the `vauthenticator` and
   `communication-server` charts: change both together.
+- `application.browserTelemetry` is the same in the `vauthenticator` and `management-ui` charts: change both together.
 - Generated secrets (Kafka passwords, CA, cluster id, Redis password) are read back with `lookup` so they survive `helm upgrade`; a new
   cluster id would make the broker refuse its data, a new CA would break every client. Keep that when touching them.
 - The Kafka Secret and Service names are a contract with the communication-server chart: change both charts together.

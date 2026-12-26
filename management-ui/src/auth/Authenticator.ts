@@ -109,10 +109,9 @@ export const isInteractionRequired = (error: string | null) =>
 export const authenticate = async (code: string) => {
     let oauth2Config = await applicationConfigLoader()
 
-    let tokenUrl = `${oauth2Config.idpBaseUrl}/oauth2/token`
     const codeVerifier = window.sessionStorage.getItem("codeVerifier")
     const requestBody = `grant_type=authorization_code&client_id=${oauth2Config.clientApplicationId}&code=${code}&redirect_uri=${oauth2Config.redirectUri}&code_verifier=${codeVerifier}`
-    const response = await fetch(tokenUrl, {
+    const response = await fetch(`${oauth2Config.idpBaseUrl}/oauth2/token`, {
         method: "POST",
         headers: {
             "Content-Type": "application/x-www-form-urlencoded",
