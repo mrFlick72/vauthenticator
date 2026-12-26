@@ -1,0 +1,12 @@
+export const SCOPE = "vauthenticator-browser-telemetry"
+export const CLICK = "click"
+export const UNCAUGHT_ERROR = "uncaught error"
+
+export const PAGE_NAME = "page.name"
+export const ELEMENT = "element"
+export const ERROR_TYPE = "error.type"
+export const POSITIONS = "code.stacktrace"
+export const METHOD = "http.request.method"
+export const STATUS = "http.response.status_code"
+export const URL_FULL = "url.full"
+export const URL_TEMPLATE = "url.template"
