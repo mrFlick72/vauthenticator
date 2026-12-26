@@ -15,7 +15,7 @@ public class VAuthenticatorAgentExtension implements AutoConfigurationCustomizer
         agent.addSpanExporterCustomizer((exporter, config) -> new SafeSpanExporter(exporter));
         agent.addSamplerCustomizer((sampler, config) -> new UntracedActuatorSampler(sampler));
         agent.addPropagatorCustomizer((propagator, config) -> config.getBoolean(VISIT_ENABLED, false)
-                ? TextMapPropagator.composite(propagator, new Visit.Propagator())
+                ? TextMapPropagator.composite(propagator, new Visit.FromCookie())
                 : propagator);
         agent.addTracerProviderCustomizer((tracing, config) -> config.getBoolean(VISIT_ENABLED, false)
                 ? tracing.addSpanProcessor(new Visit.OnEverySpan())

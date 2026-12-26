@@ -31,11 +31,12 @@ turning telemetry on breaks the login of management-ui. `/oauth2/authorize` is l
 through cross-origin redirects.
 
 **An adopter can turn on a visit id, off by default and separate from telemetry** (issue
-[#511](https://github.com/mrFlick72/vauthenticator/issues/511)). It is a random value in a cookie shared by the adopter's
-sites, lasts 30 minutes and is never recorded with an account. It links the steps of one visit, which this ADR first
-rejected: without it, redirects and form submissions, most of a login, cannot be tied together. The browser sends the
-cookie with them, calls carry the id in `baggage`, and the servers' agent extension records it as `session.id` and passes
-it on through Kafka. Any consent the cookie needs is the adopter's responsibility.
+[#511](https://github.com/mrFlick72/vauthenticator/issues/511)). It is a random value in a cookie shared by the
+adopter's sites, lasts 30 minutes and is never recorded with an account. It links the steps of one visit, which this ADR
+first rejected: without it, redirects and form submissions, most of a login, cannot be tied together. The browser sends
+the cookie with them, and the servers' agent extension records it as `session.id`. The id is never passed on, neither by
+a page's calls nor by a server: these are already in one trace with a record that has it, so a search for the id finds
+them. Any consent the cookie needs is the adopter's responsibility.
 
 **Considered options:**
 - Failures only. It met the goal with less data and perhaps no SDK. Set aside for traces that start in the browser.
@@ -48,6 +49,7 @@ it on through Kafka. Any consent the cookie needs is the adopter's responsibilit
   person's steps through login; now the visit id above, which the adopter has to turn on.
 - An id of one login attempt, from a hash of OAuth's `state`. Rejected: it covers login only and needs changes in the
   login code.
+- The visit id in `baggage`. Rejected: the agent adds it to every call, so it reached AWS and the adopter's Lambda.
 - A copy of the script in each frontend. Rejected: a leak fixed in one copy would stay in the other.
 
 **Consequences:** with the visit id on, the first request of a visit that starts on one of the authorization server's

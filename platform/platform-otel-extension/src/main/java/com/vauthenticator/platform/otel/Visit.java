@@ -1,7 +1,7 @@
 package com.vauthenticator.platform.otel;
 
-import io.opentelemetry.api.baggage.Baggage;
 import io.opentelemetry.context.Context;
+import io.opentelemetry.context.ContextKey;
 import io.opentelemetry.context.propagation.TextMapGetter;
 import io.opentelemetry.context.propagation.TextMapPropagator;
 import io.opentelemetry.context.propagation.TextMapSetter;
@@ -15,51 +15,42 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * PROTOTYPE. The visit a request belongs to: a random id the browser's telemetry script makes, so that redirects and form
- * submissions, which cannot carry a traceparent, are found together with the calls. It comes in a cookie, or in the
- * baggage of a call or a Kafka message, and goes on in the baggage. Anyone can send one, so only its exact shape counts.
+ * PROTOTYPE. The visit a request belongs to: a random id the browser's telemetry script keeps in a cookie, so that
+ * redirects and form submissions, which cannot carry a traceparent, are found together. Anyone can send one, so only its
+ * exact shape counts.
+ *
+ * <p>It never leaves the server but in its spans. It is not in the baggage, which the agent adds to every call, those to
+ * AWS and to the adopter's Lambda included: what a call or a Kafka message starts is in the same trace already.
  */
 final class Visit {
 
     static final String ID = "session.id";
     static final String COOKIE = "vauthenticator_visit";
 
-    private static final Pattern SHAPE = Pattern.compile("[0-9a-f]{32}");
+    private static final ContextKey<String> KEY = ContextKey.named("vauthenticator-visit");
     private static final Pattern IN_COOKIES = Pattern.compile("(?:^|;)\\s*" + COOKIE + "=([0-9a-f]{32})\\s*(?=;|$)");
 
     private Visit() {
     }
 
-    /** Runs after the agent's own propagators, so the baggage is already in the context. */
-    static final class Propagator implements TextMapPropagator {
+    static final class FromCookie implements TextMapPropagator {
 
         @Override
         public <C> Context extract(Context context, C carrier, TextMapGetter<C> getter) {
-            Baggage baggage = Baggage.fromContext(context);
-            String visit = baggage.getEntryValue(ID);
-            if (visit == null && carrier != null) {
-                visit = inCookies(getter.getAll(carrier, "cookie"));
-            }
-            if (visit == null) {
+            if (carrier == null) {
                 return context;
             }
-            boolean valid = SHAPE.matcher(visit).matches();
-            return context.with(valid
-                    ? baggage.toBuilder().put(ID, visit).build()
-                    : baggage.toBuilder().remove(ID).build());
-        }
-
-        private static String inCookies(Iterator<String> headers) {
+            Iterator<String> headers = getter.getAll(carrier, "cookie");
             while (headers.hasNext()) {
                 Matcher cookie = IN_COOKIES.matcher(headers.next());
                 if (cookie.find()) {
-                    return cookie.group(1);
+                    return context.with(KEY, cookie.group(1));
                 }
             }
-            return null;
+            return context;
         }
 
-        /** The agent's baggage propagator sends it on. */
+        /** Nothing: see the class. */
         @Override
         public <C> void inject(Context context, C carrier, TextMapSetter<C> setter) {
         }
@@ -74,8 +65,8 @@ final class Visit {
 
         @Override
         public void onStart(Context parent, ReadWriteSpan span) {
-            String visit = Baggage.fromContext(parent).getEntryValue(ID);
-            if (visit != null && SHAPE.matcher(visit).matches()) {
+            String visit = parent.get(KEY);
+            if (visit != null) {
                 span.setAttribute(ID, visit);
             }
         }

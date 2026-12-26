@@ -4,6 +4,7 @@ import io.opentelemetry.api.common.AttributeKey.stringKey
 import io.opentelemetry.context.Context
 import io.opentelemetry.context.propagation.TextMapGetter
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdk
+import io.opentelemetry.sdk.trace.data.SpanData
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import java.util.concurrent.TimeUnit
@@ -11,7 +12,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 private const val VISIT = "0123456789abcdef0123456789abcdef"
-private const val OTHER = "ffffffffffffffffffffffffffffffff"
 
 class VisitTest {
 
@@ -26,26 +26,31 @@ class VisitTest {
     }
 
     @Test
-    fun `a call and a message belong to the visit in their baggage`() {
-        assertEquals(VISIT, visitOf("baggage" to "session.id=$VISIT"))
-        assertEquals(VISIT, visitOf("baggage" to "session.id=$VISIT", "cookie" to "vauthenticator_visit=$OTHER"))
-    }
-
-    @Test
     fun `anything but the exact shape is no visit`() {
         for (false_ in listOf("user@email.com", VISIT + "0", VISIT.uppercase(), "")) {
             assertNull(visitOf("cookie" to "vauthenticator_visit=$false_"))
-            assertNull(visitOf("baggage" to "session.id=$false_"))
         }
         assertNull(visitOf("cookie" to "not_vauthenticator_visit=$VISIT"))
     }
 
     @Test
-    fun `the visit goes on in the baggage`() {
-        val sent = mutableMapOf<String, String>()
-        sdk.propagators.textMapPropagator.inject(received("cookie" to "vauthenticator_visit=$VISIT"), sent) { to, key, value -> to!![key] = value }
+    fun `what the request does inside the server belongs to its visit`() {
+        val request = received("cookie" to "vauthenticator_visit=$VISIT")
+        val span = sdk.getTracer("test").spanBuilder("GET").setParent(request).startSpan()
+        sdk.getTracer("test").spanBuilder("SELECT").setParent(request.with(span)).startSpan().end()
+        span.end()
 
-        assertEquals("session.id=$VISIT", sent["baggage"])
+        assertEquals(listOf<String?>(VISIT, VISIT), exported().map { it.attributes.get(stringKey("session.id")) })
+    }
+
+    @Test
+    fun `the visit is not sent to what the server calls`() {
+        val request = received("cookie" to "vauthenticator_visit=$VISIT")
+        val call = sdk.getTracer("test").spanBuilder("POST").setParent(request).startSpan()
+        val sent = mutableMapOf<String, String>()
+        sdk.propagators.textMapPropagator.inject(request.with(call), sent) { to, key, value -> to!![key] = value }
+
+        assertEquals(setOf("traceparent"), sent.keys)
     }
 
     @Test
@@ -54,14 +59,17 @@ class VisitTest {
         sdk = sdk(enabled = false)
 
         assertNull(visitOf("cookie" to "vauthenticator_visit=$VISIT"))
-        assertNull(visitOf("baggage" to "session.id=$VISIT"))
     }
 
     private fun visitOf(vararg headers: Pair<String, String>): String? {
         InMemoryExporterProvider.exporter.reset()
         sdk.getTracer("test").spanBuilder("GET").setParent(received(*headers)).startSpan().end()
+        return exported().single().attributes.get(stringKey("session.id"))
+    }
+
+    private fun exported(): List<SpanData> {
         sdk.sdkTracerProvider.forceFlush().join(5, TimeUnit.SECONDS)
-        return InMemoryExporterProvider.exporter.finishedSpanItems.single().attributes.get(stringKey("session.id"))
+        return InMemoryExporterProvider.exporter.finishedSpanItems
     }
 
     private fun received(vararg headers: Pair<String, String>): Context =

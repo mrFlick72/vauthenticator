@@ -36,7 +36,7 @@ export function startTelemetry(settings: TelemetrySettings): TracerProvider {
     reportUncaughtErrors(tracer)
     reportClicks(tracer)
 
-    const dependencies = {tracerProvider, propagator: new OurServersPropagator(names, visit)}
+    const dependencies = {tracerProvider, propagator: new OurServersPropagator(names)}
     // the propagator decides which calls carry the header, so the instrumentation lets it see them all
     new FetchInstrumentation({ignoreUrls: [collector], propagateTraceHeaderCorsUrls: [/^/]}).enable(dependencies)
     new DocumentLoadInstrumentation().enable(dependencies)
