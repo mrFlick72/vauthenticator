@@ -105,11 +105,18 @@ jobs:
           docker build -t mrflick72/vauthenticator-management-ui-k8s:$RELEASE_VERSION -f Dockerfile .
           docker push mrflick72/vauthenticator-management-ui-k8s:$RELEASE_VERSION
 
+      - name: Package the source maps
+        env:
+          RELEASE_VERSION: ${{ github.event.inputs.version }}
+        run: .github/scripts/package-source-maps.sh "vauthenticator-source-maps-$RELEASE_VERSION.zip"
+
       - name: Create tag
         uses: ncipollo/release-action@v1
         with:
           bodyFile: changelog/${{ github.event.inputs.version }}.md
           tag: ${{ github.event.inputs.version }}
+          artifacts: vauthenticator-source-maps-${{ github.event.inputs.version }}.zip
+          artifactErrorsFailBuild: true
 
       - name: Update helm chart dependencies
         run: |

@@ -1,7 +1,7 @@
 #! /bin/bash
 set -e
 
-rm -rf dist/
+rm -rf dist/ source-maps/
 cd src/
 rm -rf node_modules/
 npm ci

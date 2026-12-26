@@ -52,9 +52,13 @@ The collector is reached by every visitor's browser, so:
 - it sees the visitors' IP addresses, as any web server does: a privacy notice or consent is yours to decide
 
 What is sent holds no address, text, error message or visitor id: `platform/platform-browser-telemetry/README.md` has the
-list. An error's code positions belong to the version of the page the tenant stores, which can be older than the server's
-version on the record. A crash of a customized page that has an error boundary of its own is reported only if the boundary
+list. A crash of a customized page that has an error boundary of its own is reported only if the boundary
 calls `reportError(error)`.
+
+An error has code positions, such as `login_bundle.js:125:19663`. Each release has `vauthenticator-source-maps-<version>.zip`
+attached, which turns them into source lines (same README). Take the version on the record, with one exception: a tenant
+keeps the Default Pages its Tenant Setup wrote, so after an upgrade the `*_bundle.js` positions belong to the release that
+wrote them. The maps of another release give wrong lines without any warning. A page you customized needs your own maps.
 
 ## What is never sent
 

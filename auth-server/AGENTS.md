@@ -36,7 +36,7 @@ As additional capability I would suggest to use the context7 MCP server to gain 
 - `src/main/kotlin/com/vauthenticator/server`: backend source
 - `src/test/kotlin/com/vauthenticator/server`: tests
 - `src/main/resources`: Spring config, SQL schema, i18n messages, HTML templates
-- `src/main/frontend`: React/TypeScript source of the Default Pages and webpack config; Maven builds them (`frontend-maven-plugin`, pinned Node) into the jar under `pages/default` (`target/classes/pages/default`); `-Dskip.npm` skips them. Every page renders through `utils/ComponentInitializer.tsx`, whose `ErrorBoundary` shows a message when the page crashes and passes the crash on to the telemetry script
+- `src/main/frontend`: React/TypeScript source of the Default Pages and webpack config; Maven builds them (`frontend-maven-plugin`, pinned Node) into the jar under `pages/default` (`target/classes/pages/default`); `-Dskip.npm` skips them. Their source maps go to `target/source-maps`, out of the jar, for the release to publish. Every page renders through `utils/ComponentInitializer.tsx`, whose `ErrorBoundary` shows a message when the page crashes and passes the crash on to the telemetry script
 - `docs`: focused feature docs for profiles, management endpoints, MFA, the login workflow, password lifecycle, the Failed-Login Lock, events, and lambda integration
 - `local`: local development compose files, sample config, helper script, and HTTP requests
 - `iac/terraform`: infrastructure-as-code assets

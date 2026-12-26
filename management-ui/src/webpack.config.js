@@ -1,6 +1,14 @@
 const path = require('path');
 const BUILD_DIR = path.resolve(__dirname, "../dist");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
+const {SourceMapDevToolPlugin} = require("webpack");
+
+// the maps that turn a telemetry record's code positions into source lines: published with the release, never shipped,
+// so they are written out of dist and the bundles do not name them (root docs/adr/0005)
+const sourceMaps = new SourceMapDevToolPlugin({
+    filename: '../source-maps/[file].map',
+    append: false
+});
 
 module.exports = {
     entry: {
@@ -43,6 +51,7 @@ module.exports = {
             chunks: ["admin"],
             template: "template.html"
         }),
+        ...(process.env.NODE_ENV === "production" ? [sourceMaps] : []),
     ],
     output: {
         filename: '[name].[fullhash].js',
