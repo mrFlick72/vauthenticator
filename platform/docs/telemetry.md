@@ -45,12 +45,13 @@ switch and rate. Without them:
 | `browser-telemetry.collector-url` | `TELEMETRY_COLLECTOR_URL` | the collector's public base address, e.g. `https://collector.example.com`. Empty, the default, means off: no page loads the script |
 | `browser-telemetry.sampling-rate` | `TELEMETRY_SAMPLING_RATE` | share of traces to send, 0 to 1, default 1. Keep it equal to the server's: the server follows the browser. Uncaught errors are always sent |
 | `browser-telemetry.visit-domain` | `TELEMETRY_VISIT_DOMAIN` | turns on the visit id, which traces have as `session.id`: the domain both share, e.g. `example.com`, the same in both. Empty, the default, means off. See "Following a visit" |
+| `browser-telemetry.ingest-key` | `TELEMETRY_INGEST_KEY` | the Ingest Key, sent as `Authorization: Bearer <key>`: letters, digits, `-` and `_`. Empty, the default, sends no header. See "The Ingest Key" |
 
 The collector is reached by every visitor's browser, so:
 
 - it must accept OTLP over HTTP with JSON, and answer CORS requests from the authorization server's and management-ui's addresses
-- it can ask for no credentials, and anyone can send false data to it: put a rate limit and a body size limit in front of it,
-  and keep it apart from the one the servers use
+- anyone can send false data to it, and no setting prevents that: put a rate limit and a body size limit in front of it,
+  and keep it apart from the one the servers use. An Ingest Key refuses senders that never looked at a page
 - it sees the visitors' IP addresses, as any web server does: a privacy notice or consent is yours to decide
 
 What is sent holds no address, text or error message, and no visitor id unless you turn on the one below:
@@ -61,6 +62,39 @@ An error has code positions, such as `login_bundle.js:125:19663`. Each release h
 attached, which turns them into source lines (same README). Take the version on the record, with one exception: a tenant
 keeps the Default Pages its Tenant Setup wrote, so after an upgrade the `*_bundle.js` positions belong to the release that
 wrote them. The maps of another release give wrong lines without any warning. A page you customized needs your own maps.
+
+### The Ingest Key
+
+With `ingest-key` set, the pages send `Authorization: Bearer <key>`, and the collector, or a gateway in front of it, can
+refuse what comes without it. **It is not a secret**: it is in the HTML of the login page, so it stops scanners and scripts
+that never looked at your pages, and nobody else. Keep the limits above, and never use a value that opens anything else.
+
+With the OpenTelemetry Collector:
+
+```yaml
+extensions:
+  bearertokenauth:
+    tokens: [my-ingest-key]
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        auth:
+          authenticator: bearertokenauth
+        cors:
+          allowed_origins: [https://auth.example.com, https://admin.example.com]
+          allowed_headers: [Authorization, Content-Type]
+service:
+  extensions: [bearertokenauth]
+```
+
+- **CORS:** list both headers. The list replaces the collector's own, and without `Content-Type` in it browsers send nothing.
+- **Turning it on:** first allow the header in `cors`, then set the key in the authorization server and management-ui, and
+  only then ask for it with `auth`. In another order the pages' telemetry is lost in between.
+- **Replacing it:** add the new key to `tokens`, set it in both frontends, and remove the old one a day later. A page left open
+  for longer loses its telemetry until it is loaded again; nothing else breaks.
+- **A gateway that checks it** must let `OPTIONS` requests through without the key: browsers cannot send it there.
 
 ### Following a visit
 

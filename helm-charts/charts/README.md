@@ -580,9 +580,10 @@ The server's pages can report page loads, clicks, API calls and uncaught errors 
 
 | Key | Description | Default |
 | --- | --- | --- |
-| `application.browserTelemetry.collectorUrl` | public base address of the collector; `/v1/traces` is added. It must allow the server's address (CORS), and it can ask for no credentials. Empty: off | `""` |
+| `application.browserTelemetry.collectorUrl` | public base address of the collector; `/v1/traces` is added. It must allow the server's address (CORS). Empty: off | `""` |
 | `application.browserTelemetry.samplingRate` | the share of traces sent, from `0` to `1`; uncaught errors are always sent. Keep it equal to `application.telemetry.tracing.samplingProbability` | `1.0` |
 | `application.browserTelemetry.visitDomain` | turns on the visit id, which links the steps of a login or a password reset: the domain management-ui and the authorization server share, e.g. `example.com`, the same in both charts. Traces have the id as `session.id`. It sets the cookie `vauthenticator_visit` for 30 minutes; any consent is yours to ask. Needs `collectorUrl`. Empty: off | `""` |
+| `application.browserTelemetry.ingestKey` | the Ingest Key, sent to the collector as `Authorization: Bearer <key>`, so that it can refuse other senders. Letters, digits, `-` and `_`. Not a secret: anyone who opens a page can read it. Empty: not sent | `""` |
 
 The `management-ui` chart has the same values for its own pages. `platform/docs/telemetry.md` has what is sent, and what to put in front of a public collector.
 

@@ -10,11 +10,16 @@ data class BrowserTelemetryProperties(
     val collectorUrl: String = "",
     val samplingRate: Double = 1.0,
     /** The domain shared with management-ui, e.g. `example.com`: turns on the visit id. Empty: off. */
-    val visitDomain: String = ""
+    val visitDomain: String = "",
+    /** Sent to the collector, which can refuse other senders by it. Public: it is in the page. Empty: not sent. */
+    val ingestKey: String = ""
 ) {
     init {
         if (samplingRate !in 0.0..1.0) {
             throw BrowserTelemetryConfigurationException("browser-telemetry.sampling-rate must be from 0 to 1, it is $samplingRate")
+        }
+        if (!ingestKey.matches(Regex("[A-Za-z0-9_-]*"))) {
+            throw BrowserTelemetryConfigurationException("browser-telemetry.ingest-key can have only letters, digits, - and _")
         }
     }
 }
@@ -43,7 +48,8 @@ class BrowserTelemetry(
                 "page" to nameOf(assetBundle),
                 "servers" to listOf("/"),
                 "calls" to CALLS,
-                "visitDomain" to properties.visitDomain
+                "visitDomain" to properties.visitDomain,
+                "ingestKey" to properties.ingestKey
             )
         )
 

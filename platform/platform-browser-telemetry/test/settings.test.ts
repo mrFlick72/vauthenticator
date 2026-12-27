@@ -14,6 +14,6 @@ test("everything is sent unless a rate says otherwise", () => {
     expect(parseSettings(JSON.stringify({...given, samplingRate: 0}))?.samplingRate).toBe(0)
 })
 
-test.each([{samplingRate: 2}, {samplingRate: "0.5"}, {service: ""}, {version: ""}])("refuses %j", wrong => {
+test.each([{samplingRate: 2}, {samplingRate: "0.5"}, {service: ""}, {version: ""}, {ingestKey: "a key"}, {ingestKey: 1}])("refuses %j", wrong => {
     expect(() => parseSettings(JSON.stringify({...given, ...wrong}))).toThrow()
 })

@@ -97,3 +97,6 @@ application:
     # authorization server share, e.g. example.com, the same in both charts. It sets a cookie: any consent is yours to ask. Empty: off.
     # Traces have the id as session.id
     visitDomain: ""
+    # the Ingest Key: sent to the collector as "Authorization: Bearer <key>", so that it can refuse other senders. Letters,
+    # digits, - and _. Not a secret: anyone who opens a page can read it. Empty: not sent
+    ingestKey: ""

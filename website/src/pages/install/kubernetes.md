@@ -118,7 +118,38 @@ application:
     collectorUrl: https://collector.example.com
 ```
 
-Anyone can reach that collector, and it can ask for no credentials: keep it apart from the servers' one, behind a rate limit, and let it answer CORS requests from both addresses.
+Anyone can reach that collector: keep it apart from the servers' one, behind a rate limit, and let it answer CORS requests from both addresses.
+
+To let the collector refuse senders that never opened your pages, choose an Ingest Key of letters, digits, `-` and `_`, and set it in the same two charts:
+
+```yaml
+application:
+  browserTelemetry:
+    collectorUrl: https://collector.example.com
+    ingestKey: my-ingest-key
+```
+
+The pages send it as `Authorization: Bearer my-ingest-key`. An OpenTelemetry Collector checks it with its `bearertokenauth` extension:
+
+```yaml
+extensions:
+  bearertokenauth:
+    tokens: [my-ingest-key]
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        auth:
+          authenticator: bearertokenauth
+        cors:
+          allowed_origins: [https://auth.example.com, https://admin.example.com]
+          allowed_headers: [Authorization, Content-Type]
+service:
+  extensions: [bearertokenauth]
+```
+
+The key is not a secret: anyone who opens a page can read it, so keep the rate limit. To replace it, add the new key to `tokens`, set it in both charts, and remove the old one a day later. The telemetry guide below has the order to turn it on in.
 
 To follow a whole login or password reset with one search, also set `visitDomain`, in the same two charts, to the domain both sites share:
 

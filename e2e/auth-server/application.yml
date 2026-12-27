@@ -106,3 +106,4 @@ aws:
 browser-telemetry:
   collector-url: http://local.api.vauthenticator.com:4398
   visit-domain: vauthenticator.com
+  ingest-key: e2e-ingest-key

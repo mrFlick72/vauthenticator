@@ -4,6 +4,7 @@ import {OTLPTraceExporter} from "@opentelemetry/exporter-trace-otlp-http"
 import {resourceFromAttributes} from "@opentelemetry/resources"
 import {BatchSpanProcessor, type SpanProcessor, TracerProvider} from "@opentelemetry/sdk-trace"
 import {browserOf} from "./browser"
+import {collectorOf} from "./collector"
 import {reportClicks, reportUncaughtErrors} from "./listeners"
 import {Names} from "./names"
 import {OurServersPropagator} from "./OurServersPropagator"
@@ -15,7 +16,7 @@ import {Visit} from "./visit"
 
 export function startTelemetry(settings: TelemetrySettings): TracerProvider {
     const names = new Names(settings, location.href)
-    const collector = `${new URL(settings.collector, location.href).href.replace(/\/+$/, "")}/v1/traces`
+    const collector = collectorOf(settings, location.href)
     const visit = settings.visitDomain ? new Visit(settings.visitDomain) : undefined
     const browser = browserOf(navigator.userAgent)
     const tracerProvider = new TracerProvider({
@@ -28,7 +29,7 @@ export function startTelemetry(settings: TelemetrySettings): TracerProvider {
         sampler: samplerFor(settings.samplingRate),
         spanProcessors: [
             pageAndVisitOnEverySpan(names, visit),
-            new BatchSpanProcessor({exporter: new SafeSpanExporter(new OTLPTraceExporter({url: collector}), names)})
+            new BatchSpanProcessor({exporter: new SafeSpanExporter(new OTLPTraceExporter(collector), names)})
         ]
     })
 
@@ -38,7 +39,7 @@ export function startTelemetry(settings: TelemetrySettings): TracerProvider {
 
     const dependencies = {tracerProvider, propagator: new OurServersPropagator(names)}
     // the propagator decides which calls carry the header, so the instrumentation lets it see them all
-    new FetchInstrumentation({ignoreUrls: [collector], propagateTraceHeaderCorsUrls: [/^/]}).enable(dependencies)
+    new FetchInstrumentation({ignoreUrls: [collector.url], propagateTraceHeaderCorsUrls: [/^/]}).enable(dependencies)
     new DocumentLoadInstrumentation().enable(dependencies)
     return tracerProvider
 }
