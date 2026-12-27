@@ -34,6 +34,10 @@ _Avoid_: error queue, DLQ (as a domain term)
 What a server, or a page in the browser, records about its own work, as traces, metrics and logs, so that the people running it can see what it did and why it was slow or failed. Its traces and metrics, and everything a page records, never say whose request it was, and no server reacts to it: a fact other servers react to is an event published on a **Channel**.
 _Avoid_: events, audit trail (a record of who did what)
 
+**Page View**:
+One opening of one page in a browser, with everything that happens on it until the browser shows another page: its load, clicks, errors and API calls. Its **Telemetry** is one trace.
+_Avoid_: page load (only its beginning), visit (many Page Views)
+
 **Visit**:
 What one browser does across our sites within half an hour, such as a login or a password reset from its first page to its last. It ties the **Telemetry** of those steps together without saying whose they are, and exists only where the adopter has turned it on.
 _Avoid_: session (the login session, which knows its account), visitor (a person)
