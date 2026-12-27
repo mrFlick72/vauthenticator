@@ -121,7 +121,8 @@ mechanism. A second startup step, `docker/40-generate-app-config.sh` (installed 
 `docker/config.json.template` to produce `/usr/share/nginx/html/config.json` from the five
 env vars above — sourced from a ConfigMap in the `helm-charts/charts/management-ui` chart
 via `envFrom`. `GET /config.json` is served with `Cache-Control: no-store` so a redeploy's
-new values are never served stale. See `helm-charts/charts/management-ui/README.md` for
+new values are never served stale, and every HTML page with `no-cache`, so a browser asks for the new page after
+an upgrade. See `helm-charts/charts/management-ui/README.md` for
 the chart side.
 
 The same script adds the platform's telemetry script (root `docs/adr/0005`, `platform/docs/telemetry.md`) to the three HTML

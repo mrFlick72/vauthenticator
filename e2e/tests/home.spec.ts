@@ -27,6 +27,21 @@ for (const section of Object.keys(HOME_SECTIONS) as HomeSection[]) {
     });
 }
 
+// a page names the scripts of its release: a browser that reuses its copy without asking shows the old one after an upgrade
+test('a browser asks for a new page each time, but not for a new script', async ({request}) => {
+    const cacheControl = async (path: string) => {
+        const response = await request.get(path);
+        expect(response.status(), path).toBe(200);
+        return response.headers()['cache-control'];
+    };
+
+    for (const page of ['/secure/admin/index', '/secure/admin/roles', '/callback', '/logout']) {
+        expect(await cacheControl(page), page).toBe('no-cache');
+    }
+    expect(await cacheControl('/telemetry/vauthenticator-telemetry.js')).toBeUndefined();
+    expect(await cacheControl('/config.json')).toBe('no-store');
+});
+
 // logging out ends the auth-server session: done from a browser of its own, so the shared admin session
 // the other scenarios run with stays valid
 test('logout ends the session', async ({browser}) => {
