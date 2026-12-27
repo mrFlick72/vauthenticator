@@ -35,7 +35,8 @@ shows as `POST /*`, without its path.
 
 management-ui and the authorization server's pages (login, MFA, sign-up, password reset, errors), customized ones included,
 can report what never reaches a server: a crash, a script that did not load, a call without an answer. They also report page loads,
-clicks and API calls, whose traces go on in the server. Root `docs/adr/0005` has the reasons.
+clicks and API calls. Each page opened is one trace: the page is the root, its load, clicks, errors and calls are below it, and each
+call goes on in the server. Root `docs/adr/0005` has the reasons.
 
 With the Helm charts, set `application.browserTelemetry` in both `vauthenticator` and `management-ui`: each frontend has its own
 switch and rate. Without them:
@@ -52,6 +53,8 @@ The collector is reached by every visitor's browser, so:
 - it must accept OTLP over HTTP with JSON, and answer CORS requests from the authorization server's and management-ui's addresses
 - anyone can send false data to it, and no setting prevents that: put a rate limit and a body size limit in front of it,
   and keep it apart from the one the servers use. An Ingest Key refuses senders that never looked at a page
+- if it lets only known span names through, it must accept `page <name>`, the root of every trace, besides those in
+  `platform/platform-browser-telemetry/README.md`
 - it sees the visitors' IP addresses, as any web server does: a privacy notice or consent is yours to decide
 
 What is sent holds no address, text or error message, and no visitor id unless you turn on the one below:

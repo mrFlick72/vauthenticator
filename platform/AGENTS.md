@@ -55,7 +55,8 @@ vocabulary is in `CONTEXT.md`.
   `docs/telemetry.md`), loaded by the agent in the servers' images. `SafeSpanExporter` exports only the span attributes
   on its list, and `UntracedActuatorSampler` leaves the actuator out. No server depends on it
 - `platform-browser-telemetry` (`vauthenticator-browser-telemetry`; npm, which Maven runs to package the script in a jar): the script the frontends load to report telemetry from the browser
-  (root `docs/adr/0005`, its own `README.md`). `SafeSpanExporter` builds each span again from the values it knows, `Names` turns an
+  (root `docs/adr/0005`, its own `README.md`). `SafeSpanExporter` builds each span again from the values it knows, `PageViews` puts every span below
+  the page on screen, `Names` turns an
   address into a declared name or `unknown`, and `OurServersPropagator` decides which calls carry a `traceparent`
 
 ## Conventions For Changes

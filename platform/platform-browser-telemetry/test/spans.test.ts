@@ -44,11 +44,12 @@ test("nothing else that was recorded leaves the browser", async () => {
     const everywhere = {"url.full": ticketUrl, "http.request.method_original": "SECRET", "error.type": "SECRET message", "added.by.an.upgrade": "SECRET"}
     record(FETCH, "SECRET", {...everywhere, "http.request.method": "GET"})
     record("@opentelemetry/browser-instrumentation/document-load", "SECRET", {...everywhere, "page.name": "login"})
+    record("vauthenticator-browser-telemetry", "page", {...everywhere, "page.name": "login"})
     record("vauthenticator-browser-telemetry", "click", {...everywhere, element: "button"})
     record("vauthenticator-browser-telemetry", UNCAUGHT_ERROR, {...everywhere, "error.type": "TypeError"})
     record("an instrumentation we do not know", "SECRET", everywhere)
     const sent = await spans()
-    expect(sent.map(span => span.name)).toEqual(["GET /api/reset-password/{ticket}", "load login", "click", UNCAUGHT_ERROR])
+    expect(sent.map(span => span.name)).toEqual(["GET /api/reset-password/{ticket}", "load login", "page login", "click", UNCAUGHT_ERROR])
     const contents = sent.map(({name, attributes, events, links, status}) => ({name, attributes, events, links, status}))
     expect(JSON.stringify(contents)).not.toContain("SECRET")
 })
