@@ -110,12 +110,17 @@ jobs:
           RELEASE_VERSION: ${{ github.event.inputs.version }}
         run: .github/scripts/package-source-maps.sh "vauthenticator-source-maps-$RELEASE_VERSION.zip"
 
+      - name: Package the browser telemetry script
+        run: |
+          cp platform/platform-browser-telemetry/dist/vauthenticator-telemetry.js .
+          sha256sum vauthenticator-telemetry.js > vauthenticator-telemetry.js.sha256
+
       - name: Create tag
         uses: ncipollo/release-action@v1
         with:
           bodyFile: changelog/${{ github.event.inputs.version }}.md
           tag: ${{ github.event.inputs.version }}
-          artifacts: vauthenticator-source-maps-${{ github.event.inputs.version }}.zip
+          artifacts: vauthenticator-source-maps-${{ github.event.inputs.version }}.zip,vauthenticator-telemetry.js,vauthenticator-telemetry.js.sha256
           artifactErrorsFailBuild: true
 
       - name: Update helm chart dependencies

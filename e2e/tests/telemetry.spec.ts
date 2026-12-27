@@ -9,7 +9,7 @@ import {AdminApi} from '../support/admin-api';
 import {aClientApplication} from '../support/client-applications';
 import {accessToken} from '../support/session';
 import {linkEmailedTo} from '../support/stack';
-import {Collector, sentByServers, startCollector, tracesOf, visitIn} from '../support/telemetry';
+import {Collector, outsideTheirPage, sentByServers, startCollector, tracesOf, visitIn} from '../support/telemetry';
 
 // what the pages report to the collector, and what must never be in it (#499, docs/adr/0005)
 
@@ -42,7 +42,9 @@ test.describe('auth-server pages', () => {
         await resetPassword.submit.click();
 
         await expect.poll(() => telemetry.spans().map(span => span.name), {timeout: 15_000})
-            .toEqual(expect.arrayContaining(['load reset password', 'click', 'PUT /api/reset-password/{ticket}']));
+            .toEqual(expect.arrayContaining(['page reset password', 'load reset password', 'click', 'PUT /api/reset-password/{ticket}']));
+        expect(telemetry.spans().filter(span => span.name.startsWith('page '))).toHaveLength(1);
+        expect(outsideTheirPage(telemetry.spans())).toEqual([]);
         expect(telemetry.spans().every(span => span.attributes['page.name'] === 'reset password')).toBe(true);
         expect(telemetry.raw.join()).not.toContain(ticket);
         expect(telemetry.raw.join()).not.toContain(password);
@@ -108,11 +110,13 @@ test.describe('management ui', () => {
 
         await expect.poll(() => telemetry.spans().map(span => span.name), {timeout: 15_000})
             .toEqual(expect.arrayContaining([
-                'load callback', 'POST /oauth2/token', 'load home', 'click', 'GET /userinfo',
+                'page callback', 'POST /oauth2/token', 'page home', 'load home', 'click', 'GET /userinfo',
                 'GET /api/client-applications', 'GET /api/roles', 'GET /api/keys', 'GET /api/email-template/{type}',
                 'GET /api/sms-template/{type}', 'GET /api/admin/accounts/{email}/email',
             ]));
         expect(telemetry.spans().filter(span => JSON.stringify(span).includes('unknown'))).toEqual([]);
+        // one tree for each page opened, also where the page changed without loading a document
+        expect(outsideTheirPage(telemetry.spans())).toEqual([]);
 
         expect(codes[0]).toBeTruthy();
         const secrets = [...codes, account.email, encodeURIComponent(account.email), await accessToken(page) as string];

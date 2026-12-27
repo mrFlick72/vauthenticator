@@ -26,8 +26,14 @@ console.
 
 ## What it sends
 
+One trace for each Page View: `page <page>` is the root, and every other span of that page is directly below it. A call goes
+on in the server. The root is sent once the page has loaded, or when it is left before that. In a frontend that changes page
+without loading a document, another page name starts another trace, and a call belongs to the page it started on.
+The sampling rate keeps or drops a whole Page View; an uncaught error of a dropped one is sent as a trace of its own.
+
 | Span | Attributes, besides `page.name` |
 | --- | --- |
+| `page <page>` | |
 | `load <page>` | |
 | `<method> <pattern>` | `http.request.method`, `url.template`, `http.response.status_code`, `error.type` |
 | `click` | `element`, the tag name |
@@ -43,6 +49,18 @@ on with `reportError(error)`.
 
 `npm ci`, then `npm test`, `npm run typecheck` and `npm run build`, which writes `dist/vauthenticator-telemetry.js` and
 its source map.
+
+## In a frontend outside this repository
+
+Every release has the built script attached, `vauthenticator-telemetry.js`, with its checksum in
+`vauthenticator-telemetry.js.sha256`. Keep a copy of the version you choose and serve it with your pages:
+
+```
+$ sha256sum --check vauthenticator-telemetry.js.sha256
+```
+
+Do not load it from the authorization server: your page's scripts wait for it, so a server that hangs would leave your page
+blank. Your servers must allow the `traceparent` header in CORS first, or the browser blocks the calls to `/api/**`.
 
 ## From code positions to source lines
 

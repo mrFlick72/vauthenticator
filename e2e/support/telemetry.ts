@@ -9,6 +9,8 @@ const INGEST_KEY = 'e2e-ingest-key';
 
 export interface SentSpan {
     traceId: string;
+    spanId: string;
+    parentSpanId?: string;
     service: string;
     name: string;
     attributes: Record<string, unknown>;
@@ -64,6 +66,16 @@ export function tracesOf(visit: string, spans: SentSpan[]) {
     return spans.filter(span => traces.has(span.traceId));
 }
 
+/** The spans outside a tree: every span of a page is directly below the page, which is the root of its trace. */
+export function outsideTheirPage(spans: SentSpan[]) {
+    const pages = new Map(spans.filter(span => span.name.startsWith('page ')).map(page => [page.traceId, page]));
+    return spans.filter(span => {
+        const page = pages.get(span.traceId);
+        const inPlace = span === page ? !span.parentSpanId : span.parentSpanId === page?.spanId;
+        return !page || !inPlace || span.attributes['page.name'] !== page.attributes['page.name'];
+    });
+}
+
 /** The id of the one visit both sites share in this browser. */
 export async function visitIn(context: BrowserContext) {
     const visits = (await context.cookies()).filter(cookie => cookie.name === 'vauthenticator_visit').map(cookie => cookie.value);
@@ -74,13 +86,13 @@ export async function visitIn(context: BrowserContext) {
 type Attribute = {key: string, value: object};
 type ResourceSpans = {
     resource: {attributes: Attribute[]},
-    scopeSpans: {spans: {traceId: string, name: string, attributes?: Attribute[]}[]}[],
+    scopeSpans: {spans: {traceId: string, spanId: string, parentSpanId?: string, name: string, attributes?: Attribute[]}[]}[],
 };
 
 function spansOf({resource, scopeSpans}: ResourceSpans): SentSpan[] {
     const service = String(valuesOf(resource.attributes)['service.name']);
     return scopeSpans.flatMap(scope => scope.spans)
-        .map(({traceId, name, attributes}) => ({traceId, service, name, attributes: valuesOf(attributes)}));
+        .map(({traceId, spanId, parentSpanId, name, attributes}) => ({traceId, spanId, parentSpanId, service, name, attributes: valuesOf(attributes)}));
 }
 
 function valuesOf(attributes: Attribute[] = []): Record<string, unknown> {

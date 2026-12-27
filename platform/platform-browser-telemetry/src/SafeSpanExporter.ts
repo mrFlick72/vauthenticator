@@ -2,7 +2,7 @@ import type {Attributes} from "@opentelemetry/api"
 import type {ReadableSpan, SpanExporter} from "@opentelemetry/sdk-trace"
 import type {Names} from "./names"
 import {errorType} from "./failure"
-import {CLICK, ELEMENT, ERROR_TYPE, METHOD, PAGE_NAME, POSITIONS, SCOPE, STATUS, UNCAUGHT_ERROR, URL_FULL, URL_TEMPLATE, VISIT} from "./spans"
+import {CLICK, ELEMENT, ERROR_TYPE, METHOD, PAGE, PAGE_NAME, POSITIONS, SCOPE, STATUS, UNCAUGHT_ERROR, URL_FULL, URL_TEMPLATE, VISIT} from "./spans"
 
 const FETCH = "@opentelemetry/browser-instrumentation/fetch"
 const DOCUMENT_LOAD = "@opentelemetry/browser-instrumentation/document-load"
@@ -71,6 +71,9 @@ export class SafeSpanExporter implements SpanExporter {
                 }
             }
             case SCOPE:
+                if (span.name === PAGE) {
+                    return {name: `page ${recorded[PAGE_NAME]}`, attributes: {}}
+                }
                 return span.name === CLICK
                     ? {name: CLICK, attributes: {[ELEMENT]: recorded[ELEMENT]}}
                     : {name: UNCAUGHT_ERROR, attributes: {[ERROR_TYPE]: recorded[ERROR_TYPE], [POSITIONS]: recorded[POSITIONS]}}

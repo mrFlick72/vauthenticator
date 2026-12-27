@@ -5,9 +5,10 @@ import {resourceFromAttributes} from "@opentelemetry/resources"
 import {BatchSpanProcessor, type SpanProcessor, TracerProvider} from "@opentelemetry/sdk-trace"
 import {browserOf} from "./browser"
 import {collectorOf} from "./collector"
-import {reportClicks, reportUncaughtErrors} from "./listeners"
+import {reportClicks, reportPageViews, reportUncaughtErrors} from "./listeners"
 import {Names} from "./names"
 import {OurServersPropagator} from "./OurServersPropagator"
+import {PageViews} from "./PageViews"
 import {SafeSpanExporter} from "./SafeSpanExporter"
 import {samplerFor} from "./sampler"
 import type {TelemetrySettings} from "./settings"
@@ -33,11 +34,13 @@ export function startTelemetry(settings: TelemetrySettings): TracerProvider {
         ]
     })
 
-    const tracer = tracerProvider.getTracer(SCOPE)
+    const pageViews = new PageViews(tracerProvider, () => names.ofPage(location.pathname), () => document.readyState !== "complete")
+    reportPageViews(pageViews)
+    const tracer = pageViews.getTracer(SCOPE)
     reportUncaughtErrors(tracer)
     reportClicks(tracer)
 
-    const dependencies = {tracerProvider, propagator: new OurServersPropagator(names)}
+    const dependencies = {tracerProvider: pageViews, propagator: new OurServersPropagator(names)}
     // the propagator decides which calls carry the header, so the instrumentation lets it see them all
     new FetchInstrumentation({ignoreUrls: [collector.url], propagateTraceHeaderCorsUrls: [/^/]}).enable(dependencies)
     new DocumentLoadInstrumentation().enable(dependencies)

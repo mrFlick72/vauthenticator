@@ -1,4 +1,5 @@
 export const SCOPE = "vauthenticator-browser-telemetry"
+export const PAGE = "page"
 export const CLICK = "click"
 export const UNCAUGHT_ERROR = "uncaught error"
 
