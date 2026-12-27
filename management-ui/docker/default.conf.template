@@ -1,7 +1,16 @@
+# A page names the scripts of its release and holds the telemetry settings: a browser asks for a newer one each time (a 304
+# when there is none), or it could show the old page after an upgrade. Anything else gets no header.
+map $sent_http_content_type $page_cache_control {
+    default       "";
+    ~^text/html   "no-cache";
+}
+
 server {
     listen       80;
     listen  [::]:80;
     server_name  _;
+
+    add_header Cache-Control $page_cache_control;
 
     # config.json is generated at container start by
     # /docker-entrypoint.d/40-generate-app-config.sh from docker/config.json.template.
