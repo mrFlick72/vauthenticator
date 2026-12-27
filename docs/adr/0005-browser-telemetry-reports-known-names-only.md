@@ -23,12 +23,23 @@ storage once and an operator can replace them, so code inside a Page would miss 
 authorization server serves the script itself and its HTML template loads it. This is an exception to ADR 0004, whose
 servers know nothing of telemetry: the authorization server gets the settings and the template lines, nothing more.
 
-Each frontend has its own sampling rate, 1.0 by default. Uncaught errors are sent whatever the rate. Calls to
+**One trace is one Page View** (issue [#518](https://github.com/mrFlick72/vauthenticator/issues/518)). Its root is the
+page, and the load, the clicks, the uncaught errors and the API calls of that page are below it. First each of them was a
+trace of its own, joined only by the page's name, so what happened on a page had to be pieced together. The root is sent
+once the page has loaded: sent when the visitor leaves, it could be lost, and the tree with it. In management-ui, which
+changes page without loading a document, a new page name starts a new trace, and a call belongs to the page it started on.
+
+Each frontend has its own sampling rate, 1.0 by default, which keeps or drops a whole Page View. Uncaught errors are sent
+whatever the rate; one from a Page View that was dropped is a trace of its own. Calls to
 `/api/**`, `/userinfo` and `/oauth2/token` on our servers carry a `traceparent`, and the server follows the browser's
 choice; no other call carries it, on our servers or elsewhere. The header makes the browser ask permission first (a CORS
 preflight), so the authorization server must answer that for `/oauth2/token` too, as it does for `/userinfo`: otherwise
 turning telemetry on breaks the login of management-ui. `/oauth2/authorize` is left out, since the browser reaches it
 through cross-origin redirects.
+
+**A frontend outside this repository can use the script too.** Each release has it attached with its checksum, and such a
+frontend keeps a copy of the version it chose, as with any dependency. It should not load the script from the
+authorization server: the page's own scripts wait for it, so a server that hangs would leave the page blank.
 
 **An adopter can turn on a visit id, off by default and separate from telemetry** (issue
 [#511](https://github.com/mrFlick72/vauthenticator/issues/511)). It is a random value in a cookie shared by the
@@ -58,14 +69,19 @@ again.
 - An id of one login attempt, from a hash of OAuth's `state`. Rejected: it covers login only and needs changes in the
   login code.
 - The visit id in `baggage`. Rejected: the agent adds it to every call, so it reached AWS and the adopter's Lambda.
-- A copy of the script in each frontend. Rejected: a leak fixed in one copy would stay in the other.
+- A copy of the script's source in each frontend. Rejected: a leak fixed in one copy would stay in the other. A copy of a
+  released version, above, is not that: the source stays in one place.
+- The script as an npm package. Set aside: a registry account and a publishing step, for one frontend outside.
+- One trace for each click, with the calls it caused. Rejected: after an `await` a browser cannot tell which click caused
+  a call.
 - A short-lived signed token from the authorization server instead of the Ingest Key. Rejected: anyone can ask for one
   too, and management-ui could not report that the authorization server is down.
 - The access token of management-ui. Rejected: nothing from the pages before a login, and a credential for the admin API
   would reach the collector.
 - Replacing the Ingest Key on a schedule. Rejected: who copied it once can copy it again.
 
-**Consequences:** with the visit id on, the first request of a visit that starts on one of the authorization server's
+**Consequences:** a page left open for an hour is an hour-long trace, and a collector that filters by span name has to
+know the root's. With the visit id on, the first request of a visit that starts on one of the authorization server's
 pages has no id, sites that do not share a domain have separate visits, and anyone can send a made-up id. The
 collector's address is public, so anyone can post false data to it, with the Ingest Key too once they have read it from
 a page, and it can hold no secret; limiting that is the adopter's part, as is any privacy notice or consent. The
