@@ -50,6 +50,7 @@ data:
       collector-url: {{ .Values.application.browserTelemetry.collectorUrl | quote }}
       sampling-rate: {{ .Values.application.browserTelemetry.samplingRate }}
       visit-domain: {{ .Values.application.browserTelemetry.visitDomain | quote }}
+      ingest-key: {{ .Values.application.browserTelemetry.ingestKey | quote }}
 
     document:
       engine: {{ .Values.application.documentRepository.engine }}

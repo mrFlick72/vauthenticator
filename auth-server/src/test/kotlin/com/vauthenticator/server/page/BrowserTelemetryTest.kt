@@ -33,7 +33,7 @@ class BrowserTelemetryTest {
 
     @Test
     fun `the script is told the page by name`() {
-        val telemetry = telemetry(BrowserTelemetryProperties("https://collector.example.com", 0.5, "example.com"))
+        val telemetry = telemetry(BrowserTelemetryProperties("https://collector.example.com", 0.5, "example.com", "my-key_1"))
 
         val settings = objectMapper.readTree(telemetry.settingsFor(Page.RESET_PASSWORD.bundle))
 
@@ -42,6 +42,7 @@ class BrowserTelemetryTest {
         assertThat(settings["version"].asString()).isEqualTo("0.11")
         assertThat(settings["samplingRate"].asDouble()).isEqualTo(0.5)
         assertThat(settings["visitDomain"].asString()).isEqualTo("example.com")
+        assertThat(settings["ingestKey"].asString()).isEqualTo("my-key_1")
         assertThat(settings["page"].asString()).isEqualTo("reset password")
         assertThat(objectMapper.readTree(telemetry.settingsFor("custom.js"))["page"].asString()).isEqualTo("unknown")
     }
@@ -50,6 +51,12 @@ class BrowserTelemetryTest {
     fun `a rate that is not a share stops the startup`() {
         assertThatThrownBy { BrowserTelemetryProperties("https://collector.example.com", 1.5) }
             .hasMessageContaining("browser-telemetry.sampling-rate")
+    }
+
+    @Test
+    fun `an ingest key with other characters stops the startup`() {
+        assertThatThrownBy { BrowserTelemetryProperties("https://collector.example.com", ingestKey = "a key") }
+            .hasMessageContaining("browser-telemetry.ingest-key")
     }
 
     @ParameterizedTest

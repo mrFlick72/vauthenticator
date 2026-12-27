@@ -39,6 +39,13 @@ sites share, given to both frontends: without it no page makes the cookie, so th
 never passed on, neither by a page's calls nor by a server: these are already in one trace with a record that has it, so
 a search for the id finds them. Any consent the cookie needs is the adopter's responsibility.
 
+**An adopter can give the pages an Ingest Key** (issue [#516](https://github.com/mrFlick72/vauthenticator/issues/516)),
+empty by default, which the script sends to the collector as `Authorization: Bearer <key>`. A collector, or the gateway
+in front of it, can then refuse senders that do not have it. It is public: it is in the HTML of the login page, so it
+stops senders that never looked at our pages and nobody else. It is therefore a plain setting named a key, not a token
+in a Secret. It is replaced on demand, by accepting the old and the new key together until open pages have been loaded
+again.
+
 **Considered options:**
 - Failures only. It met the goal with less data and perhaps no SDK. Set aside for traces that start in the browser.
 - The charts exposing the collector. Rejected: routing to support for both Ingress and Gateway API, and nothing for an
@@ -52,12 +59,18 @@ a search for the id finds them. Any consent the cookie needs is the adopter's re
   login code.
 - The visit id in `baggage`. Rejected: the agent adds it to every call, so it reached AWS and the adopter's Lambda.
 - A copy of the script in each frontend. Rejected: a leak fixed in one copy would stay in the other.
+- A short-lived signed token from the authorization server instead of the Ingest Key. Rejected: anyone can ask for one
+  too, and management-ui could not report that the authorization server is down.
+- The access token of management-ui. Rejected: nothing from the pages before a login, and a credential for the admin API
+  would reach the collector.
+- Replacing the Ingest Key on a schedule. Rejected: who copied it once can copy it again.
 
 **Consequences:** with the visit id on, the first request of a visit that starts on one of the authorization server's
 pages has no id, sites that do not share a domain have separate visits, and anyone can send a made-up id. The
-collector's address is public, so anyone can post false data to it and it can hold no secret; limiting that is the
-adopter's part, as is any privacy notice or consent. The collector sees the visitor's IP address, as any web server
-does. A browser's `traceparent` overrides the server's own sampling rate for that call, so the two rates should be kept
-equal. OpenTelemetry calls its browser instrumentation experimental, so an upgrade can break it: a failure of the script
-or the collector must never affect the page. The platform gets its first npm module, and management-ui no longer builds
-from its own folder alone. A call that a customized Page makes and we do not know shows as `unknown`.
+collector's address is public, so anyone can post false data to it, with the Ingest Key too once they have read it from
+a page, and it can hold no secret; limiting that is the adopter's part, as is any privacy notice or consent. The
+collector sees the visitor's IP address, as any web server does. A browser's `traceparent` overrides the server's own
+sampling rate for that call, so the two rates should be kept equal. OpenTelemetry calls its browser instrumentation
+experimental, so an upgrade can break it: a failure of the script or the collector must never affect the page. The
+platform gets its first npm module, and management-ui no longer builds from its own folder alone. A call that a
+customized Page makes and we do not know shows as `unknown`.

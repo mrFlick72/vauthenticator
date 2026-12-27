@@ -134,6 +134,21 @@ test.describe('management ui', () => {
             .toMatchObject({'error.type': 'TypeError', 'page.name': 'callback'});
     });
 
+    test('a collector that refuses the ingest key does not affect the page', async ({page}) => {
+        await telemetry.stop();
+        telemetry = await startCollector('another-key');
+        const errors: Error[] = [];
+        page.on('pageerror', error => errors.push(error));
+
+        const home = new AdminHomePage(page);
+        await home.goto();
+        await expect.poll(() => telemetry.refused(), {timeout: 15_000}).toBeGreaterThan(0);
+
+        await (await home.openKeys()).table.showAllRows();
+        expect(errors).toEqual([]);
+        expect(telemetry.raw).toEqual([]);
+    });
+
     test('a page whose code cannot be downloaded is reported', async ({page}) => {
         const home = new AdminHomePage(page);
         await home.goto();

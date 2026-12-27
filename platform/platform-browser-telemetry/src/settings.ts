@@ -16,6 +16,8 @@ export interface TelemetrySettings {
     calls: string[]
     /** The domain our sites share, e.g. `example.com`: turns on the visit id. Empty, the default, means off. */
     visitDomain?: string
+    /** Sent with the spans, so that the collector can refuse other senders. Public: it is in the page. Empty: not sent. */
+    ingestKey?: string
 }
 
 /** The settings, or `undefined` when telemetry is off. Throws on settings that cannot be right. */
@@ -30,6 +32,9 @@ export function parseSettings(json: string | undefined): TelemetrySettings | und
     }
     if (typeof settings.samplingRate !== "number" || !(settings.samplingRate >= 0 && settings.samplingRate <= 1)) {
         throw new Error("samplingRate must be a number from 0 to 1")
+    }
+    if (typeof (settings.ingestKey ?? "") !== "string" || !/^[A-Za-z0-9_-]*$/.test(settings.ingestKey ?? "")) {
+        throw new Error("ingestKey can have only letters, digits, - and _")
     }
     return settings
 }

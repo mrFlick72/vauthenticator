@@ -13,6 +13,7 @@ data:
   TELEMETRY_COLLECTOR_URL: {{ .collectorUrl | quote }}
   TELEMETRY_SAMPLING_RATE: {{ .samplingRate | quote }}
   TELEMETRY_VISIT_DOMAIN: {{ .visitDomain | quote }}
+  TELEMETRY_INGEST_KEY: {{ .ingestKey | quote }}
   {{- end }}
   {{- end }}
   COMMUNICATION_BASE_URL: {{ required "application.communicationBaseUrl must be set" .Values.application.communicationBaseUrl | quote }}

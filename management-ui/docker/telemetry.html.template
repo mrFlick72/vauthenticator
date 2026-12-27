@@ -2,6 +2,7 @@
   "collector": "${TELEMETRY_COLLECTOR_URL}",
   "samplingRate": ${TELEMETRY_SAMPLING_RATE},
   "visitDomain": "${TELEMETRY_VISIT_DOMAIN}",
+  "ingestKey": "${TELEMETRY_INGEST_KEY}",
   "service": "vauthenticator-management-ui",
   "version": "${VERSION}",
   "servers": ["/", "${IDP_BASE_URL}", "${COMMUNICATION_BASE_URL}"],

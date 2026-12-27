@@ -37,3 +37,7 @@ _Avoid_: events, audit trail (a record of who did what)
 **Visit**:
 What one browser does across our sites within half an hour, such as a login or a password reset from its first page to its last. It ties the **Telemetry** of those steps together without saying whose they are, and exists only where the adopter has turned it on.
 _Avoid_: session (the login session, which knows its account), visitor (a person)
+
+**Ingest Key**:
+A public value our pages send with their **Telemetry**, so that whoever receives it can refuse senders that do not have it. Anyone who opens a page can read it, so it does not prove who the sender is. The adopter chooses it and can replace it at any time.
+_Avoid_: token, secret, API key (they suggest it is confidential)
