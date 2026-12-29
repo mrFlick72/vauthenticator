@@ -34,6 +34,9 @@ spec:
           - name: ndots
             value: {{ .ndots | quote }}
       {{- end }}
+      {{- with .Values.pod.terminationGracePeriodSeconds }}
+      terminationGracePeriodSeconds: {{ . }}
+      {{- end }}
       volumes:
         - name: application-logs
           emptyDir: {}
@@ -97,6 +100,12 @@ spec:
               port: 8081
             initialDelaySeconds: {{ .Values.pod.probes.rediness.initialDelaySeconds }}
             periodSeconds: {{ .Values.pod.probes.rediness.periodSeconds }}
+          {{- with .Values.pod.preStopSleepSeconds }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ . }}
+          {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           env:
