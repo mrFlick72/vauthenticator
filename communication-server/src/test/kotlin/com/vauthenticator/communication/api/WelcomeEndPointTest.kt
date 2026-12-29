@@ -1,7 +1,7 @@
 package com.vauthenticator.communication.api
 
-import com.vauthenticator.communication.welcome.domain.AccountNotFoundException
-import com.vauthenticator.communication.welcome.domain.WelcomeResend
+import com.vauthenticator.communication.domain.welcome.AccountNotFoundException
+import com.vauthenticator.communication.domain.welcome.WelcomeResend
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk

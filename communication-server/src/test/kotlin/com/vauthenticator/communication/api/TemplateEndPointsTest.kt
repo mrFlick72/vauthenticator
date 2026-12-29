@@ -1,11 +1,11 @@
 package com.vauthenticator.communication.api
 
-import com.vauthenticator.communication.template.domain.EMailTemplate
-import com.vauthenticator.communication.template.domain.EMailType
-import com.vauthenticator.communication.template.domain.SmsTemplate
-import com.vauthenticator.communication.template.domain.SmsType
-import com.vauthenticator.communication.template.domain.TemplateNotSetUpException
-import com.vauthenticator.communication.template.domain.TemplateRepository
+import com.vauthenticator.communication.domain.template.EMailTemplate
+import com.vauthenticator.communication.domain.template.EMailType
+import com.vauthenticator.communication.domain.template.SmsTemplate
+import com.vauthenticator.communication.domain.template.SmsType
+import com.vauthenticator.communication.domain.template.TemplateNotSetUpException
+import com.vauthenticator.communication.domain.template.TemplateRepository
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
