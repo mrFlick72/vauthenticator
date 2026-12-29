@@ -36,7 +36,7 @@ class SendSmsTest {
         val published = slot<PublishRequest>()
         every { snsClient.publish(capture(published)) } returns PublishResponse.builder().build()
 
-        sendSms().send(request)
+        sendSms().execute(request)
 
         assertThat(published.captured.phoneNumber()).isEqualTo("+393331234567")
         assertThat(published.captured.message()).isEqualTo("your code is 123456, sent to +39 333 1234567")
@@ -48,7 +48,7 @@ class SendSmsTest {
         every { snsClient.publish(any<PublishRequest>()) } throws
                 InvalidParameterException.builder().message("Invalid parameter: PhoneNumber").build()
 
-        assertThatThrownBy { sendSms().send(request) }.isInstanceOf(InvalidDestinationException::class.java)
+        assertThatThrownBy { sendSms().execute(request) }.isInstanceOf(InvalidDestinationException::class.java)
     }
 
     @Test
@@ -56,6 +56,6 @@ class SendSmsTest {
         every { templateRepository.smsTemplateFor(SmsType.MFA) } returns SmsTemplate(SmsType.MFA, "{{ mfaCode }}")
         every { snsClient.publish(any<PublishRequest>()) } throws ThrottledException.builder().message("slow down").build()
 
-        assertThatThrownBy { sendSms().send(request) }.isInstanceOf(ThrottledException::class.java)
+        assertThatThrownBy { sendSms().execute(request) }.isInstanceOf(ThrottledException::class.java)
     }
 }

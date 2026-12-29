@@ -1,7 +1,7 @@
 package com.vauthenticator.communication.api
 
 import com.vauthenticator.communication.domain.welcome.AccountNotFoundException
-import com.vauthenticator.communication.domain.welcome.WelcomeResend
+import com.vauthenticator.communication.domain.welcome.ResendWelcome
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -21,12 +21,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 
 class WelcomeEndPointTest {
 
-    private val welcomeResend = mockk<WelcomeResend>()
+    private val resendWelcome = mockk<ResendWelcome>()
     private lateinit var mockMvc: MockMvc
 
     @BeforeEach
     fun setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(WelcomeEndPoint(welcomeResend, TemplatePermissions()))
+        mockMvc = MockMvcBuilders.standaloneSetup(WelcomeEndPoint(resendWelcome, ApiPermissions()))
             .setControllerAdvice(TemplateApiExceptionAdvice()).build()
     }
 
@@ -40,16 +40,16 @@ class WelcomeEndPointTest {
 
     @Test
     fun `the welcome email is sent again with the welcome scope`() {
-        every { welcomeResend.resendTo("jane@example.com") } just runs
+        every { resendWelcome.execute("jane@example.com") } just runs
 
         mockMvc.perform(welcome().principal(jwt(listOf(WELCOME)))).andExpect(status().isNoContent)
 
-        verify { welcomeResend.resendTo("jane@example.com") }
+        verify { resendWelcome.execute("jane@example.com") }
     }
 
     @Test
     fun `an unknown account is not found`() {
-        every { welcomeResend.resendTo("jane@example.com") } throws AccountNotFoundException("no account with this email")
+        every { resendWelcome.execute("jane@example.com") } throws AccountNotFoundException("no account with this email")
 
         mockMvc.perform(welcome().principal(jwt(listOf(WELCOME)))).andExpect(status().isNotFound)
     }
@@ -58,7 +58,7 @@ class WelcomeEndPointTest {
     fun `without the welcome scope it is forbidden`() {
         mockMvc.perform(welcome().principal(jwt(listOf(EMAIL_TEMPLATE_READER)))).andExpect(status().isForbidden)
 
-        verify(exactly = 0) { welcomeResend.resendTo(any()) }
+        verify(exactly = 0) { resendWelcome.execute(any()) }
     }
 
     @Test
@@ -70,6 +70,6 @@ class WelcomeEndPointTest {
         mockMvc.perform(welcome().principal(sessionAdmin)).andExpect(status().isUnauthorized)
         mockMvc.perform(welcome()).andExpect(status().isUnauthorized)
 
-        verify(exactly = 0) { welcomeResend.resendTo(any()) }
+        verify(exactly = 0) { resendWelcome.execute(any()) }
     }
 }

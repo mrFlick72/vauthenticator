@@ -9,17 +9,17 @@ import com.vauthenticator.communication.domain.template.EMailType
  * only. Unlike an event it carries no account values, so they are read from the authorization server (root
  * `docs/adr/0003`). The email is sent at once, not through the events Channel.
  */
-class WelcomeResend(
+class ResendWelcome(
     private val accountReader: AccountReader,
     private val sendEMail: SendEMail,
     private val idGenerator: () -> String
 ) {
 
     /** @throws AccountNotFoundException when the authorization server has no account with this email */
-    fun resendTo(email: String) {
+    fun execute(email: String) {
         val account = accountReader.accountFor(email)
             ?: throw AccountNotFoundException("no account with this email")
-        sendEMail.send(EMailMessage(idGenerator(), EMailType.WELCOME, email, account))
+        sendEMail.execute(EMailMessage(idGenerator(), EMailType.WELCOME, email, account))
     }
 }
 

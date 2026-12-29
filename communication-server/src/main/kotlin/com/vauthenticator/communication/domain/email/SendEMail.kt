@@ -39,7 +39,7 @@ class SendEMail(
     private val delivery: EMailDelivery
 ) {
 
-    fun send(message: EMailMessage) {
+    fun execute(message: EMailMessage) {
         val template = templateRepository.emailTemplateFor(message.emailType)
         // templates address the account holder by `email`; the destination is that address
         val placeholders = mapOf("email" to message.destination) + message.placeholders

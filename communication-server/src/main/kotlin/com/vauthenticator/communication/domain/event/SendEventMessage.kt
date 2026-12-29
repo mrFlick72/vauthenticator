@@ -36,8 +36,8 @@ class SendEventMessage(
         }
 
         when (message) {
-            is EMailMessage -> sendEMail.send(message)
-            is SmsMessage -> sendSms.send(message)
+            is EMailMessage -> sendEMail.execute(message)
+            is SmsMessage -> sendSms.execute(message)
         }
         logger.info("message for event $reference delivered")
     }

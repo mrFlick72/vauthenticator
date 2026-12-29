@@ -48,7 +48,7 @@ class SendEMailTest {
             "hi {{ firstName }} {{ lastName }}, reset your password <a href='{{ resetPasswordLink }}'>here</a>"
         )
 
-        sendEMail().send(
+        sendEMail().execute(
             EMailMessage(
                 "1", EMailType.RESET_PASSWORD, "jane@example.com",
                 mapOf("firstName" to "Jane", "lastName" to "Doe", "resetPasswordLink" to "https://auth/reset/t"),
@@ -69,7 +69,7 @@ class SendEMailTest {
         every { templateRepository.emailTemplateFor(EMailType.WELCOME) } returns
                 EMailTemplate(EMailType.WELCOME, "login with {{ email }}")
 
-        sendEMail().send(EMailMessage("1", EMailType.WELCOME, "jane@example.com", emptyMap()))
+        sendEMail().execute(EMailMessage("1", EMailType.WELCOME, "jane@example.com", emptyMap()))
 
         assertThat(greenMail.receivedMessages.single().content.toString().trim()).isEqualTo("login with jane@example.com")
     }
@@ -81,7 +81,7 @@ class SendEMailTest {
             "{% if enabled %}enabled{% endif %}:{% for a in authorities %}{{ a }} {% endfor %}"
         )
 
-        sendEMail().send(
+        sendEMail().execute(
             EMailMessage(
                 "1", EMailType.WELCOME, "jane@example.com",
                 mapOf("enabled" to true, "authorities" to listOf("ROLE_USER", "VAUTHENTICATOR_ADMIN")), null

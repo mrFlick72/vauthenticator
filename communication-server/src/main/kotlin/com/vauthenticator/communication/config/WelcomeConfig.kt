@@ -3,7 +3,7 @@ package com.vauthenticator.communication.config
 import com.vauthenticator.communication.adapter.welcome.restclient.RestClientAccountReader
 import com.vauthenticator.communication.domain.email.SendEMail
 import com.vauthenticator.communication.domain.welcome.AccountReader
-import com.vauthenticator.communication.domain.welcome.WelcomeResend
+import com.vauthenticator.communication.domain.welcome.ResendWelcome
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -48,6 +48,6 @@ class WelcomeConfig {
     }
 
     @Bean
-    fun welcomeResend(accountReader: AccountReader, sendEMail: SendEMail) =
-        WelcomeResend(accountReader, sendEMail) { UUID.randomUUID().toString() }
+    fun resendWelcome(accountReader: AccountReader, sendEMail: SendEMail) =
+        ResendWelcome(accountReader, sendEMail) { UUID.randomUUID().toString() }
 }

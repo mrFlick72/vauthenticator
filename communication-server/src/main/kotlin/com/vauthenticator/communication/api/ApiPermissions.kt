@@ -17,7 +17,7 @@ private const val ADMINISTRATOR_ROLE = "VAUTHENTICATOR_ADMIN"
  * use case's scope, unless it is an Administrator (the full-access scope, or the administrator role among the
  * token's authorities). Only a bearer JWT is accepted.
  */
-class TemplatePermissions {
+class ApiPermissions {
 
     fun validate(authentication: Authentication?, scope: String) {
         val token = authentication as? JwtAuthenticationToken

@@ -47,20 +47,20 @@ class SendEventMessageTest {
 
     @Test
     fun `an MFA challenge on an email device is sent as an email`() {
-        every { sendEMail.send(any()) } just runs
+        every { sendEMail.execute(any()) } just runs
 
         uut.execute(mfaEmail())
 
-        verify { sendEMail.send(match { it.destination == DESTINATION && it.placeholders["mfaCode"] == SECRET_CODE }) }
+        verify { sendEMail.execute(match { it.destination == DESTINATION && it.placeholders["mfaCode"] == SECRET_CODE }) }
     }
 
     @Test
     fun `an MFA challenge on an SMS device is sent as an SMS`() {
-        every { sendSms.send(any()) } just runs
+        every { sendSms.execute(any()) } just runs
 
         uut.execute(mfaSms())
 
-        verify { sendSms.send(match { it.destination == "+39 333 1234567" }) }
+        verify { sendSms.execute(match { it.destination == "+39 333 1234567" }) }
     }
 
     @Test
@@ -69,15 +69,15 @@ class SendEventMessageTest {
             uut.execute(AuthorizationServerEvent("event-2", "PasswordChanged", emptyMap(), emptyMap(), emptyMap()))
         }.doesNotThrowAnyException()
 
-        verify(exactly = 0) { sendEMail.send(any()) }
-        verify(exactly = 0) { sendSms.send(any()) }
+        verify(exactly = 0) { sendEMail.execute(any()) }
+        verify(exactly = 0) { sendSms.execute(any()) }
     }
 
     @Test
     fun `a message past its deadline is dropped, not delivered and not a failure`(output: CapturedOutput) {
         assertThatCode { uut.execute(mfaEmail(validUntil = now.minusSeconds(1))) }.doesNotThrowAnyException()
 
-        verify(exactly = 0) { sendEMail.send(any()) }
+        verify(exactly = 0) { sendEMail.execute(any()) }
         assertThat(output).contains("event-1").contains("expired")
     }
 
@@ -86,23 +86,23 @@ class SendEventMessageTest {
         assertThatThrownBy { uut.execute(mfaChallenge("CARRIER_PIGEON", DESTINATION)) }
             .isInstanceOf(UndeliverableException::class.java)
 
-        every { sendEMail.send(any()) } throws TemplateNotSetUpException("the email MFA template is not set up")
+        every { sendEMail.execute(any()) } throws TemplateNotSetUpException("the email MFA template is not set up")
         assertThatThrownBy { uut.execute(mfaEmail()) }.isInstanceOf(UndeliverableException::class.java)
 
-        every { sendSms.send(any()) } throws InvalidDestinationException("the phone number was refused")
+        every { sendSms.execute(any()) } throws InvalidDestinationException("the phone number was refused")
         assertThatThrownBy { uut.execute(mfaSms()) }.isInstanceOf(UndeliverableException::class.java)
     }
 
     @Test
     fun `any other failure is left as it is, to be retried`() {
-        every { sendEMail.send(any()) } throws IllegalStateException("the SMTP server is down")
+        every { sendEMail.execute(any()) } throws IllegalStateException("the SMTP server is down")
 
         assertThatThrownBy { uut.execute(mfaEmail()) }.isInstanceOf(IllegalStateException::class.java)
     }
 
     @Test
     fun `logs name the event, never its destination or secret`(output: CapturedOutput) {
-        every { sendEMail.send(any()) } just runs
+        every { sendEMail.execute(any()) } just runs
         uut.execute(mfaEmail())
         uut.execute(mfaEmail(validUntil = now.minusSeconds(1)))
 
@@ -112,7 +112,7 @@ class SendEventMessageTest {
 
     @Test
     fun `an event id cannot forge a log line`(output: CapturedOutput) {
-        every { sendEMail.send(any()) } just runs
+        every { sendEMail.execute(any()) } just runs
 
         uut.execute(mfaChallenge("EMAIL_MFA_METHOD", DESTINATION, id = "event-1\nforged line"))
 

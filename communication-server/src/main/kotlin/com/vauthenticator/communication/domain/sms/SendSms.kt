@@ -21,7 +21,7 @@ class SendSms(
     private val delivery: SmsDelivery
 ) {
 
-    fun send(message: SmsMessage) {
+    fun execute(message: SmsMessage) {
         val template = templateRepository.smsTemplateFor(message.smsType)
         val placeholders = mapOf("phone" to message.destination) + message.placeholders
         delivery.deliver(
