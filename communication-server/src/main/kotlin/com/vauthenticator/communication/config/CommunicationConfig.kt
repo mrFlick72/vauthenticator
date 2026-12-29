@@ -5,6 +5,7 @@ import com.vauthenticator.communication.adapter.email.javamail.JavaMailEMailDeli
 import com.vauthenticator.communication.adapter.event.messaging.AuthorizationServerEventListener
 import com.vauthenticator.communication.adapter.event.messaging.JsonAuthorizationServerEventReader
 import com.vauthenticator.communication.adapter.sms.sns.SnsSmsDelivery
+import com.vauthenticator.communication.adapter.template.classpath.ClasspathDefaultTemplateReader
 import com.vauthenticator.communication.adapter.template.document.DocumentTemplateRepository
 import com.vauthenticator.communication.adapter.template.jinjava.JinjavaTemplateRenderer
 import com.vauthenticator.communication.adapter.welcome.restclient.RestClientAccountReader
@@ -13,11 +14,11 @@ import com.vauthenticator.communication.domain.email.NoReplyEMailConfiguration
 import com.vauthenticator.communication.domain.email.SendEMail
 import com.vauthenticator.communication.domain.event.SendEventMessage
 import com.vauthenticator.communication.domain.sms.SendSms
+import com.vauthenticator.communication.domain.template.SetUpDefaultTemplates
 import com.vauthenticator.communication.domain.template.TemplateRenderer
 import com.vauthenticator.communication.domain.template.TemplateRepository
 import com.vauthenticator.communication.domain.welcome.AccountReader
 import com.vauthenticator.communication.domain.welcome.WelcomeResend
-import com.vauthenticator.communication.management.DefaultTemplateSetUpJob
 import com.vauthenticator.communication.management.TenantSetUpEndPoint
 import com.vauthenticator.platform.document.domain.DocumentRepository
 import com.vauthenticator.platform.messaging.domain.MessageSubscription
@@ -110,9 +111,9 @@ class CommunicationConfig {
     fun templatePermissions() = TemplatePermissions()
 
     @Bean
-    fun defaultTemplateSetUpJob(templateRepository: TemplateRepository) = DefaultTemplateSetUpJob(templateRepository)
+    fun setUpDefaultTemplates(templateRepository: TemplateRepository) =
+        SetUpDefaultTemplates(ClasspathDefaultTemplateReader(), templateRepository)
 
     @Bean
-    fun tenantSetUpEndPoint(defaultTemplateSetUpJob: DefaultTemplateSetUpJob) =
-        TenantSetUpEndPoint(defaultTemplateSetUpJob)
+    fun tenantSetUpEndPoint(setUpDefaultTemplates: SetUpDefaultTemplates) = TenantSetUpEndPoint(setUpDefaultTemplates)
 }
