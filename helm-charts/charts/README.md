@@ -217,6 +217,8 @@ pod:
     rediness:
       initialDelaySeconds: 10
       periodSeconds: 30
+  preStopSleepSeconds: 5
+  terminationGracePeriodSeconds: 45
   dnsConfig:
     ndots: "1"
 
@@ -255,6 +257,8 @@ podAnnotations: {}
 | --- | --- | --- |
 | `*.pod.probes.liveness.*` | Liveness probe timing. | `10`, `30` |
 | `*.pod.probes.rediness.*` | Readiness probe timing. The value name is currently spelled `rediness` in the chart API. | `10`, `30` |
+| `*.pod.preStopSleepSeconds` | How long a pod that is being replaced keeps serving before it is told to stop, so that the gateway or ingress stops sending it requests first. Needs Kubernetes 1.30 or later: set `0`, which turns it off, on an older one. | `5` |
+| `*.pod.terminationGracePeriodSeconds` | How long Kubernetes waits before it kills a pod that is stopping: the sleep above plus the up to 30 seconds the server takes to finish the requests in progress. | `45` |
 | `*.pod.dnsConfig.ndots` | Pod DNS `ndots` option. Kept low so external hostnames (e.g. AWS service endpoints) resolve as absolute names instead of first being tried against inherited search domains, which can misresolve on networks whose upstream resolver answers unknown names under its search domain instead of returning NXDOMAIN. | `"1"` |
 | `*.service.type` | Kubernetes service type. | `ClusterIP` |
 | `*.ingress.host` | Ingress host. | `"*"` |

@@ -66,6 +66,8 @@ defaults; change them together with its `kafka.*` values, or point them at an ex
 | `application.telemetry.otlp.authorizationHeader` | the name of that header | `Authorization` |
 | `application.telemetry.tracing.samplingProbability` | the share of requests traced, from `0` to `1`. A request that arrives with a `traceparent` header follows its caller's choice | `1.0` |
 | `application.aws.s3.endpointOverride` / `sns.endpointOverride` | LocalStack or non-default AWS endpoints | empty |
+| `pod.preStopSleepSeconds` | how long a pod that is being replaced keeps serving before it is told to stop, so that the gateway or ingress stops sending it requests first. Needs Kubernetes 1.30 or later: set `0`, which turns it off, on an older one. | `5` |
+| `pod.terminationGracePeriodSeconds` | how long Kubernetes waits before it kills a pod that is stopping: the sleep above plus the up to 30 seconds the server takes to finish the requests in progress. | `45` |
 | `aws.region`, `aws.iamUser.*`, `aws.eks.serviceAccount.*` | AWS credentials, as in the `vauthenticator` chart (SNS for SMS, S3 for templates) | — |
 
 ## Upgrading from 0.10

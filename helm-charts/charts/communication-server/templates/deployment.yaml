@@ -36,6 +36,9 @@ spec:
           - name: ndots
             value: {{ .ndots | quote }}
       {{- end }}
+      {{- with .Values.pod.terminationGracePeriodSeconds }}
+      terminationGracePeriodSeconds: {{ . }}
+      {{- end }}
       volumes:
         - name: application-config
           configMap:
@@ -97,6 +100,12 @@ spec:
               port: 8081
             initialDelaySeconds: {{ .Values.pod.probes.readiness.initialDelaySeconds }}
             periodSeconds: {{ .Values.pod.probes.readiness.periodSeconds }}
+          {{- with .Values.pod.preStopSleepSeconds }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ . }}
+          {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           env:

@@ -92,6 +92,10 @@ Each chart can publish its service through an Ingress or through the Gateway API
 
 The authorization server chart's HTTPRoute can also attach to a Gateway already in your cluster, such as a shared Traefik gateway.
 
+## Updates without failed requests
+
+When a pod is replaced, the old one keeps serving for 5 more seconds, so that your gateway or ingress stops sending it requests before it stops. Set `pod.preStopSleepSeconds` in each chart to change it. It needs Kubernetes 1.30 or later: on an older one set it to `0`, which turns it off.
+
 ## Telemetry
 
 Both server charts can send traces, metrics and logs to an OpenTelemetry collector, over HTTP. Set the same values in the `vauthenticator` and `communication-server` charts:
@@ -172,6 +176,7 @@ It adds a cookie with a random id that lasts 30 minutes, and traces have the id 
 - Set `application.communicationBaseUrl`, now required, in the `management-ui` chart, and the management UI's address in `application.cors.allowedOrigins` in the `communication-server` chart.
 - Everyone is asked to sign in once: login sessions are now stored in Redis, shared by all replicas. The session cookie is `SESSION` instead of `JSESSIONID`, so change any ingress or firewall rule that names it.
 - The Redis the `vauthenticator` chart installs now asks for a password, which the chart generates and gives to the authorization server. With Argo CD, or for a Redis of your own, name a Secret with the password in the chart values.
+- The charts need Kubernetes 1.30 or later, unless you set `pod.preStopSleepSeconds` to `0`.
 - The template APIs, `/api/email-template` and `/api/sms-template`, and the welcome email resend, `/api/sign-up/welcome`, moved to the communication server with the same paths and scopes. Point your integrations at its address.
 - The communication server resends welcome emails as the client `vauthenticator-communication-server`, which the tenant setup creates only on a new installation. On an existing one, register it yourself in the management UI, as the upgrade notes describe, with the secret the `vauthenticator` chart generated.
 

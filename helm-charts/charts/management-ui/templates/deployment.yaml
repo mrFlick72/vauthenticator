@@ -42,6 +42,12 @@ spec:
               port: {{ .Values.service.port }}
             initialDelaySeconds: {{ .Values.pod.probes.readiness.initialDelaySeconds }}
             periodSeconds: {{ .Values.pod.probes.readiness.periodSeconds }}
+          {{- with .Values.pod.preStopSleepSeconds }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ . }}
+          {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           envFrom:

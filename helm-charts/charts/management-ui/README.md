@@ -63,6 +63,7 @@ replicaCount: 1
 | `resources` | Container resource requests and limits. | See `values.yaml` |
 | `replicaCount` | Deployment replica count. | `1` |
 | `pod.probes.liveness.*` / `pod.probes.readiness.*` | Probe timing. Both probes call `GET /logout.html` since a static server has no dedicated health endpoint; any built SPA entry point that returns `200` works. | `5`, `30` |
+| `pod.preStopSleepSeconds` | How long a pod that is being replaced keeps serving before it is told to stop, so that the gateway or ingress stops sending it requests first. Needs Kubernetes 1.30 or later: set `0`, which turns it off, on an older one. | `5` |
 | `labels` | Extra pod labels. | `{}` |
 | `selectorLabels` | Selector labels used by Deployment and Service. Change with care. | `app: vauthenticator-management-ui` |
 | `podAnnotations` | Extra pod annotations. | `{}` |
