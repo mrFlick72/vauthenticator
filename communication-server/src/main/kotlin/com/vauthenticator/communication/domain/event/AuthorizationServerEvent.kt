@@ -86,10 +86,4 @@ object EventMessages {
     }
 }
 
-/** Reads an event from the payload of a message on the authorization server's events Channel. */
-fun interface AuthorizationServerEventReader {
-    /** @throws InvalidEventException when the payload is not an event of the contract */
-    fun read(payload: String): AuthorizationServerEvent
-}
-
 class InvalidEventException(message: String, cause: Throwable? = null) : UndeliverableException(message, cause)

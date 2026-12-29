@@ -1,7 +1,6 @@
 package com.vauthenticator.communication.adapter.event.messaging
 
 import com.vauthenticator.communication.domain.event.AuthorizationServerEvent
-import com.vauthenticator.communication.domain.event.AuthorizationServerEventReader
 import com.vauthenticator.communication.domain.event.InvalidEventException
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.DeserializationFeature
@@ -13,14 +12,15 @@ import tools.jackson.module.kotlin.readValue
  * Reads the JSON contract of the authorization server's events Channel. Unknown fields are ignored, so the
  * authorization server can add to an event without breaking this server; a JSON null is no value at all.
  */
-class JsonAuthorizationServerEventReader : AuthorizationServerEventReader {
+class JsonAuthorizationServerEventReader {
 
     private val jsonMapper = JsonMapper.builder()
         .addModule(KotlinModule.Builder().build())
         .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
         .build()
 
-    override fun read(payload: String): AuthorizationServerEvent {
+    /** @throws InvalidEventException when the payload is not an event of the contract */
+    fun read(payload: String): AuthorizationServerEvent {
         val json = try {
             jsonMapper.readValue<AuthorizationServerEventJson>(payload)
         } catch (e: JacksonException) {

@@ -2,6 +2,7 @@ package com.vauthenticator.communication.config
 
 import com.hubspot.jinjava.Jinjava
 import com.vauthenticator.communication.adapter.email.javamail.JavaMailEMailDelivery
+import com.vauthenticator.communication.adapter.event.messaging.AuthorizationServerEventListener
 import com.vauthenticator.communication.adapter.event.messaging.JsonAuthorizationServerEventReader
 import com.vauthenticator.communication.adapter.sms.sns.SnsSmsDelivery
 import com.vauthenticator.communication.adapter.template.document.DocumentTemplateRepository
@@ -10,7 +11,7 @@ import com.vauthenticator.communication.adapter.welcome.restclient.RestClientAcc
 import com.vauthenticator.communication.api.TemplatePermissions
 import com.vauthenticator.communication.domain.email.NoReplyEMailConfiguration
 import com.vauthenticator.communication.domain.email.SendEMail
-import com.vauthenticator.communication.domain.event.AuthorizationServerEventHandler
+import com.vauthenticator.communication.domain.event.SendEventMessage
 import com.vauthenticator.communication.domain.sms.SendSms
 import com.vauthenticator.communication.domain.template.TemplateRenderer
 import com.vauthenticator.communication.domain.template.TemplateRepository
@@ -63,16 +64,17 @@ class CommunicationConfig {
     fun sendSms(templateRepository: TemplateRepository, templateRenderer: TemplateRenderer, snsClient: SnsClient) =
         SendSms(templateRepository, templateRenderer, SnsSmsDelivery(snsClient))
 
+    @Bean
+    fun sendEventMessage(sendEMail: SendEMail, sendSms: SendSms, clock: Clock) = SendEventMessage(sendEMail, sendSms, clock)
+
     /** The authorization server's events Channel: this server sends an email or SMS for the events it knows. */
     @Bean
     fun authorizationServerEventSubscription(
         @Value("\${communication.event-channel}") eventChannel: String,
-        sendEMail: SendEMail,
-        sendSms: SendSms,
-        clock: Clock
+        sendEventMessage: SendEventMessage
     ) = MessageSubscription(
         eventChannel,
-        AuthorizationServerEventHandler(JsonAuthorizationServerEventReader(), sendEMail, sendSms, clock)
+        AuthorizationServerEventListener(JsonAuthorizationServerEventReader(), sendEventMessage)
     )
 
     /**

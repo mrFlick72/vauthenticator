@@ -1,5 +1,7 @@
 package com.vauthenticator.communication.domain.template
 
+import com.vauthenticator.communication.domain.message.UndeliverableException
+
 /**
  * The purpose an email is sent for; each has exactly one Email Template, stored at [path]. [requiredPlaceholders] are
  * the values an event that calls for this type must provide: without them the email is useless.
@@ -44,4 +46,4 @@ fun interface TemplateRenderer {
     fun render(template: String, placeholders: Map<String, Any>): String
 }
 
-class TemplateNotSetUpException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
+class TemplateNotSetUpException(message: String, cause: Throwable? = null) : UndeliverableException(message, cause)
