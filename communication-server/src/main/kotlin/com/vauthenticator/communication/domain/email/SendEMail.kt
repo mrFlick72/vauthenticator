@@ -4,16 +4,14 @@ import com.vauthenticator.communication.domain.message.EMailMessage
 import com.vauthenticator.communication.domain.template.EMailType
 import com.vauthenticator.communication.domain.template.TemplateRenderer
 import com.vauthenticator.communication.domain.template.TemplateRepository
-import org.springframework.boot.context.properties.ConfigurationProperties
 
-/** The sender address and the subject of each Email Type; the keys are the ones the authorization server used. */
-@ConfigurationProperties("no-reply.email")
+/** The sender address and the subject of each Email Type. */
 data class NoReplyEMailConfiguration(
-    val from: String = "",
-    val welcomeEMailSubject: String = "",
-    val verificationEMailSubject: String = "",
-    val resetPasswordEMailSubject: String = "",
-    val mfaEMailSubject: String = ""
+    val from: String,
+    val welcomeEMailSubject: String,
+    val verificationEMailSubject: String,
+    val resetPasswordEMailSubject: String,
+    val mfaEMailSubject: String
 ) {
     fun subjectFor(emailType: EMailType) = when (emailType) {
         EMailType.WELCOME -> welcomeEMailSubject

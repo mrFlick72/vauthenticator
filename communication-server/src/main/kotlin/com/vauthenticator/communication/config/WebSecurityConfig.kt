@@ -1,5 +1,6 @@
 package com.vauthenticator.communication.config
 
+import com.vauthenticator.communication.api.TemplatePermissions
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -23,6 +24,9 @@ data class CommunicationCorsProperties(val allowedOrigins: List<String> = emptyL
  */
 @Configuration(proxyBeanMethods = false)
 class WebSecurityConfig {
+
+    @Bean
+    fun templatePermissions() = TemplatePermissions()
 
     @Bean
     fun apiSecurityFilterChain(http: HttpSecurity, cors: CommunicationCorsProperties): SecurityFilterChain =
