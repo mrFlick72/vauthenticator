@@ -64,3 +64,12 @@ CREATE TABLE ACCOUNT_GROUP
     FOREIGN KEY (account_username) REFERENCES ACCOUNT (username) on delete cascade,
     FOREIGN KEY (group_name) REFERENCES GROUPS (name) on delete cascade
 );
+
+CREATE TABLE PASSWORD_HISTORY
+(
+    user_name  varchar(255) not null,
+    created_at bigint       not null default 0,
+    password   varchar(255) not null,
+
+    primary key (user_name, password)
+);

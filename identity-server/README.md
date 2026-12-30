@@ -56,6 +56,16 @@ identity:
       ttl: 1h
       name: identity_account_cache
 
+# the next two keep the authorization server's names and defaults: copy the values of your installation
+password:
+  policy:
+    minSize: 1
+    minSpecialSymbol: 1
+    enablePasswordReusePrevention: true   # refuses the passwords of the history
+  password-history:
+    history-evaluation-limit: 1           # how many past passwords are refused
+    max-history-allowed-size: 3           # how many are kept
+
 event:
   consumer:
     enable:
@@ -63,6 +73,20 @@ event:
 ```
 
 The server starts when the authorization server cannot be reached.
+
+### Password hashing
+
+Passwords are hashed with bcrypt. Both settings below are needed for Argon2; with only the second one the server does
+not start, and `password-encoder.implementation: argon2` changes nothing.
+
+```yaml
+password-encoder:
+  implementation:
+    bcrypt: false
+    argon2: true
+```
+
+This must be the same as on the authorization server, or the passwords copied from it stop matching.
 
 ## Telemetry
 

@@ -29,6 +29,10 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
     `SaveAccount` (the account holder's own profile), `UpdateAccountAsAdmin` and `FailedLoginLockReleasedEvent`
   - `adapter/jdbc`, `adapter/redis` (the cached form of an account); `CachedAccountRepository` sits in `adapter`
   - `api`: `/api/accounts` and `/api/admin/accounts`
+- `password`: password storage, policy and history, wired by `PasswordConfig`; no endpoint and no use case yet
+  - `domain`: `AccountPasswords` (the only way to read or change the password of a stored account), `PasswordHasher`,
+    `PasswordPolicy` and `PasswordHistoryRepository`
+  - `adapter/jdbc`, `adapter/spring` (bcrypt and Argon2); `AccountCacheEvictingAccountPasswords` sits in `adapter`
 - `role`: roles and groups, wired by `RoleConfig`
   - `domain`: `Role`, `Group`, `RoleRepository`, `GroupRepository` and `Administration` (is the caller an Administrator)
   - `adapter/jdbc`, `adapter/redis` (the cached form of the roles), `adapter/security` (the one definition of an
@@ -37,8 +41,9 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
 
 The database schema is `src/main/resources/data/schema.sql`. The server does not run it: the operator does.
 
-Still to come: the domains `password` and `ticket`, since the server is split by domain, each with its own
-`domain`, `adapter/<technology>`, `api` where it has endpoints, and its wiring class in the domain's root package; and
+Still to come: the domain `ticket`, the Password Check, the Failed-Login Lock and the password lifecycle. The server
+is split by domain, each with its own `domain`, `adapter/<technology>`, `api` where it has endpoints, and its wiring
+class in the domain's root package. Also to come:
 `management`, for actuator endpoints, for operators only. There is no `web`: account holders' pages stay on the
 authorization server.
 
@@ -49,6 +54,8 @@ authorization server.
 - `identity.role.protected-from-delete`: the Protected Roles, `ROLE_USER,VAUTHENTICATOR_ADMIN` by default.
 - `identity.cache.role.{enabled,ttl,name}`: the Redis cache of the roles, off by default.
 - `identity.cache.account.{enabled,ttl,name}`: the Redis cache of the accounts, off by default.
+- `password.policy.*`, `password.password-history.*`: the authorization server's keys and defaults.
+- `password-encoder.implementation.{bcrypt,argon2}`: see the README.
 - `event.consumer.enable.logger-event-consumer`: writes every event to the log, off by default.
 
 ## Conventions For Changes
@@ -58,7 +65,11 @@ authorization server.
   knows the adapters; a domain never uses another domain's `adapter` or `api`.
 - A write of several statements runs in the JDBC adapter's `TransactionOperations`, not in `@Transactional`.
 - A stored account changes only through `AccountRepository.update`, which reads it from the database under a row lock:
-  checks on the account belong inside its change, which receives the stored row.
+  checks on the account belong inside its change, which receives the stored row. The password is the exception: it
+  changes only through `AccountPasswords`.
+- A password is hashed and matched outside any database transaction: both are slow on purpose.
+- The password hashes of both servers must match each other, so the algorithms, their parameters and the property that
+  chooses one change in both or in neither.
 - Deleting a role or a group cascades into accounts, so it clears the account cache.
 - Every class that writes accounts calls `AccountAdministration`; `AdministrationArchitectureTest` fails the build
   otherwise.
