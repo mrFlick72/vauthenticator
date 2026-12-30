@@ -43,11 +43,16 @@ docker compose down -v       # when done
 - `auth-server/application.yml` and `communication-server/application.yml`: each server's configuration for the stack, mounted as `config/application.yml`
 - `management-ui.env`: runtime configuration for the management UI container
 - `tests/admin-login.setup.ts`: logs in as the seeded `admin@email.com` and saves the browser storage state
+- `tests/account-journeys.spec.ts`: what an account holder and a client app see of an account, from `/oauth2/authorize` to
+  the tokens: signup and email verification, MFA, password reset, the Failed-Login Lock and groups. Each scenario has a
+  client app of its own (`support/authorization.ts`) and a browser with no session
 - `pages/`: page objects, one per management UI or auth-server screen; they own locators and actions, specs own assertions
 - `pages/components/`: page objects for the shared management UI components (table, select, confirmation dialog, header)
 - `support/`: test data builders (`aClientApplication()`, `anAccount()`), `AdminApi` (auth-server calls, and the communication server's template api, with the
-  seeded m2m `admin` client, used to arrange data and prove a result) and logins as a test account from a fresh browser
-- `tests/*.spec.ts`: scenarios, written against the page objects, one file per management UI section
+  seeded m2m `admin` client, used to arrange data and prove a result), logins as a test account from a fresh browser,
+  and `stack.ts`, which reaches into the containers: server logs, the emails MailHog received, and the SQL for what no
+  api does (putting an account in a group, #525)
+- the other `tests/*.spec.ts`: scenarios, written against the page objects, one file per management UI section
 - `.documents/` and `.communication-documents/` (gitignored): each server's document storage, created empty by
   `run.sh`; the tenant setups save the Default Pages (login page...) and the Default Templates into them, so every run
   proves the jars seed a new tenant, and the template scenarios save templates there without touching the working tree
@@ -71,7 +76,8 @@ Some management UI screens change state that every scenario shares:
   own `telemetry` project; both servers run with their OpenTelemetry agent on, which writes each span to the container's log,
   where `support/telemetry.ts` reads it
 - email and SMS templates: only the `MFA` templates are edited, and the original is put back through the communication
-  server's template api (`AdminApi`, `COMMUNICATION_SERVER_URL`)
+  server's template api (`AdminApi`, `COMMUNICATION_SERVER_URL`); the account journeys receive MFA emails meanwhile,
+  so an edited template keeps `{{ mfaCode }}`
 - accounts: scenarios sign up accounts of their own and never edit the admin; bulk password lifecycle rules use a
   pattern on a domain unique to the scenario
 
