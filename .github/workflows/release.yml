@@ -45,7 +45,7 @@ jobs:
           git config user.name "$GITHUB_ACTOR"
           git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
 
-          # platform, auth-server and communication-server version management: one version for the whole reactor, set at the root
+          # platform and servers version management: one version for the whole reactor, set at the root
           mvn versions:set -DnewVersion="$RELEASE_VERSION" -DprocessAllModules=true -DgroupId='*' -DartifactId='*' -DoldVersion='*' -DgenerateBackupPoms=false
 
 

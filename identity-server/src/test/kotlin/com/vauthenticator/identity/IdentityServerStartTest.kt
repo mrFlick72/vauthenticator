@@ -1,0 +1,90 @@
+package com.vauthenticator.identity
+
+import com.vauthenticator.identity.support.JdbcUtils
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.web.server.LocalManagementPort
+import org.springframework.boot.test.web.server.LocalServerPort
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+
+/** The whole server, started while nothing answers where the authorization server should be. */
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = [
+        "management.server.port=0",
+        "identity.authorization-server.jwk-set-uri=http://127.0.0.1:1/jwks",
+        "identity.cors.allowed-origins=http://management.example.com"
+    ]
+)
+class IdentityServerStartTest {
+
+    companion object {
+        @JvmStatic
+        @DynamicPropertySource
+        fun database(registry: DynamicPropertyRegistry) {
+            JdbcUtils.createDatabaseIfMissing()
+            registry.add("spring.datasource.url") { JdbcUtils.URL }
+            registry.add("spring.datasource.username") { JdbcUtils.USER }
+            registry.add("spring.datasource.password") { JdbcUtils.PASSWORD }
+        }
+    }
+
+    @LocalServerPort
+    var apiPort: Int = 0
+
+    @LocalManagementPort
+    var managementPort: Int = 0
+
+    private val http = HttpClient.newHttpClient()
+
+    private fun get(port: Int, path: String) = http.send(
+        HttpRequest.newBuilder(URI("http://127.0.0.1:$port$path")).GET().build(),
+        HttpResponse.BodyHandlers.ofString()
+    )
+
+    private fun preflight(origin: String) = http.send(
+        HttpRequest.newBuilder(URI("http://127.0.0.1:$apiPort/api/roles"))
+            .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+            .header("Origin", origin)
+            .header("Access-Control-Request-Method", "DELETE")
+            .header("Access-Control-Request-Headers", "authorization,content-type")
+            .build(),
+        HttpResponse.BodyHandlers.ofString()
+    )
+
+    @Test
+    fun `starts when the authorization server cannot be reached`() {
+        val health = get(managementPort, "/actuator/health")
+
+        assertThat(health.statusCode()).isEqualTo(200)
+        assertThat(health.body()).contains("\"status\":\"UP\"")
+    }
+
+    @Test
+    fun `the API refuses a caller without a bearer token`() {
+        assertThat(get(apiPort, "/api/roles").statusCode()).isEqualTo(401)
+    }
+
+    @Test
+    fun `a configured origin may call the API from the browser`() {
+        val response = preflight("http://management.example.com")
+
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(response.headers().firstValue("Access-Control-Allow-Origin")).hasValue("http://management.example.com")
+        assertThat(response.headers().firstValue("Access-Control-Allow-Credentials")).hasValue("true")
+    }
+
+    @Test
+    fun `any other origin may not`() {
+        val response = preflight("http://evil.example.com")
+
+        assertThat(response.statusCode()).isEqualTo(403)
+        assertThat(response.headers().firstValue("Access-Control-Allow-Origin")).isEmpty()
+    }
+}
