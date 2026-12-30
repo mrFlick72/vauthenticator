@@ -4,8 +4,8 @@ import {EmailTemplatePage, SmsTemplatePage} from '../pages/template-pages';
 import {AdminApi, TemplateKind} from '../support/admin-api';
 import {failApiCall} from '../support/api-failures';
 
-// templates are global to the communication server: only the MFA templates are edited, nothing in the suite sends
-// an MFA message, and each scenario puts the original back through the api
+// templates are global to the communication server: only the MFA templates are edited, and each scenario puts the
+// original back through the api. The account journeys receive MFA emails meanwhile, so every edit keeps the code
 async function expectEditable(
     page: { reload(): Promise<unknown> },
     adminApi: AdminApi,
