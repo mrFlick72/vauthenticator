@@ -3,6 +3,7 @@ package com.vauthenticator.identity.config
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator
@@ -38,8 +39,8 @@ private val accessTokensOnly = OAuth2TokenValidator<Jwt> { jwt ->
 }
 
 /**
- * The API accepts only the authorization server's JWTs: no session, no login page. The actuator lives on the
- * management port, which is never exposed outside the cluster.
+ * The API accepts only the authorization server's JWTs: no session, no login page. A password reset is the one request
+ * without one. The actuator lives on the management port, which is never exposed outside the cluster.
  */
 @Configuration(proxyBeanMethods = false)
 class WebSecurityConfig {
@@ -59,7 +60,11 @@ class WebSecurityConfig {
     fun apiSecurityFilterChain(http: HttpSecurity, cors: IdentityCorsProperties): SecurityFilterChain =
         http.securityMatcher("/api/**")
             .cors { it.configurationSource(apiCorsConfigurationSource(cors)) }
-            .authorizeHttpRequests { it.anyRequest().authenticated() }
+            .authorizeHttpRequests {
+                // the ticket is the authorization (`auth-server/docs/adr/0008`)
+                it.requestMatchers(HttpMethod.PUT, "/api/reset-password/{ticket}").permitAll()
+                    .anyRequest().authenticated()
+            }
             .oauth2ResourceServer { it.jwt { } }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .csrf { it.disable() }

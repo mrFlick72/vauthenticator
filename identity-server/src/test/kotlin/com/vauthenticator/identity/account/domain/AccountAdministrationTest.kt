@@ -74,4 +74,16 @@ class AccountAdministrationTest {
     fun `an administrator manages an administrator account`() {
         assertDoesNotThrow { anAdministrator.checkManage(anAdministratorAccount) }
     }
+
+    @Test
+    fun `a caller that is not an administrator cannot create an administrator account`() {
+        assertThrows(AdministrationRequiredException::class.java) {
+            notAnAdministrator.checkCreate(anAdministratorAccount)
+        }
+    }
+
+    @Test
+    fun `a caller that is not an administrator creates an account that is not an administrator`() {
+        assertDoesNotThrow { notAnAdministrator.checkCreate(anAccount()) }
+    }
 }

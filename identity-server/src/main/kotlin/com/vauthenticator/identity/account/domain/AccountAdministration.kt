@@ -16,6 +16,14 @@ class AccountAdministration(private val administration: Administration) {
         }
     }
 
+    // only the new account counts: comparing it with a stored one would tell a signup whether its username
+    // belongs to an Administrator, and creating over an existing account fails anyway
+    fun checkCreate(requested: Account) {
+        if (isAdministrator(requested)) {
+            administration.requireAdministrator()
+        }
+    }
+
     // for admin operations on someone else's account, not for the account holder's own flows
     fun checkManage(stored: Account) {
         if (isAdministrator(stored)) {

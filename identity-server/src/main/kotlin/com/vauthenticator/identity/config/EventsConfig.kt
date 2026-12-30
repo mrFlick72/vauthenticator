@@ -1,5 +1,6 @@
 package com.vauthenticator.identity.config
 
+import com.vauthenticator.identity.account.domain.emailverification.IssueEmailVerificationChallengeUponSignUpEventConsumer
 import com.vauthenticator.platform.events.ConsumingEventsCollector
 import com.vauthenticator.platform.events.EventConsumer
 import com.vauthenticator.platform.events.EventConsumerConfig
@@ -25,6 +26,10 @@ class EventsConfig {
         LoggingEventConsumer<VAuthenticatorEvent>(eventConsumerConfig)
 
     @Bean
-    fun eventsCollector(loggerEventConsumer: EventConsumer<VAuthenticatorEvent>) =
-        ConsumingEventsCollector<VAuthenticatorEvent>(listOf(loggerEventConsumer))
+    fun eventsCollector(
+        loggerEventConsumer: EventConsumer<VAuthenticatorEvent>,
+        issueEmailVerificationChallengeUponSignUpEventConsumer: IssueEmailVerificationChallengeUponSignUpEventConsumer
+    ) = ConsumingEventsCollector<VAuthenticatorEvent>(
+        listOf(loggerEventConsumer, issueEmailVerificationChallengeUponSignUpEventConsumer)
+    )
 }

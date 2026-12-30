@@ -20,7 +20,7 @@ object JdbcUtils {
     const val PASSWORD = "postgres"
 
     private val TABLES =
-        listOf("ACCOUNT_ROLE", "ACCOUNT_GROUP", "GROUPS_ROLE", "ACCOUNT", "ROLE", "GROUPS", "PASSWORD_HISTORY")
+        listOf("ACCOUNT_ROLE", "ACCOUNT_GROUP", "GROUPS_ROLE", "ACCOUNT", "ROLE", "GROUPS", "PASSWORD_HISTORY", "TICKET")
 
     // one DataSource, so a test transaction opened on it covers the statements of jdbcClient
     val dataSource: DataSource by lazy {

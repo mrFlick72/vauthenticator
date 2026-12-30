@@ -2,6 +2,26 @@ package com.vauthenticator.identity.account.api
 
 import com.vauthenticator.identity.account.domain.AccountAdministration
 import com.vauthenticator.identity.account.domain.AccountRepository
+import com.vauthenticator.identity.account.domain.Account
+import com.vauthenticator.identity.account.domain.Date
+import com.vauthenticator.identity.account.domain.UserLocale
+import com.vauthenticator.identity.account.domain.signup.NewAccount
+import com.vauthenticator.identity.account.domain.signup.SignUp
+import com.vauthenticator.identity.password.domain.PasswordPolicyViolation
+import com.vauthenticator.identity.support.RecordingEventsDispatcher
+import com.vauthenticator.identity.support.aPasswordHasher
+import com.vauthenticator.identity.support.SecurityFixture.m2mPrincipalFor
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.runs
+import io.mockk.slot
+import jakarta.servlet.ServletException
+import java.time.Clock
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import com.vauthenticator.identity.account.domain.Phone
 import com.vauthenticator.identity.account.domain.SaveAccount
 import com.vauthenticator.identity.config.ApiExceptionAdvice
@@ -40,7 +60,23 @@ internal class AccountEndPointTest {
     @MockK
     lateinit var accountRepository: AccountRepository
 
+    @MockK
+    lateinit var signUp: SignUp
+
     private val objectMapper = ObjectMapper()
+
+    private val signUpBody = """{"email":"$EMAIL","password":"a secret","firstName":"A First Name",""" +
+        """"lastName":"A Last Name","birthDate":"2000-01-31","phone":"+39 333 1234567","locale":"it"}"""
+
+    private val newAccount = NewAccount(
+        email = EMAIL,
+        password = "a secret",
+        firstName = "A First Name",
+        lastName = "A Last Name",
+        birthDate = Date.isoDateFor("2000-01-31"),
+        phone = Phone.phoneFor("+39 333 1234567"),
+        locale = UserLocale.localeFrom("it")
+    )
 
     private val representation = AccountRepresentation(
         email = EMAIL,
@@ -63,7 +99,8 @@ internal class AccountEndPointTest {
         mokMvc = MockMvcBuilders.standaloneSetup(
             AccountEndPoint(
                 ApiPermissions(),
-                SaveAccount(accountRepository, AccountAdministration(SecurityContextAdministration()))
+                SaveAccount(accountRepository, AccountAdministration(SecurityContextAdministration())),
+                signUp
             )
         )
             .setControllerAdvice(ApiExceptionAdvice())
@@ -214,5 +251,91 @@ internal class AccountEndPointTest {
             .andExpect(status().isForbidden)
 
         verify { accountRepository wasNot Called }
+    }
+
+    private fun signingUp(body: String = signUpBody) =
+        post(ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(body)
+
+    @Test
+    internal fun `a client app with the signup scope signs up an account`() {
+        every { signUp.execute(A_CLIENT_APP_ID, newAccount) } just runs
+
+        mokMvc.perform(signingUp().principal(m2mPrincipalFor(A_CLIENT_APP_ID, listOf("admin:signup"))))
+            .andExpect(status().isCreated)
+
+        verify { signUp.execute(A_CLIENT_APP_ID, newAccount) }
+    }
+
+    @Test
+    internal fun `an administrator signs up an account`() {
+        every { signUp.execute(A_CLIENT_APP_ID, newAccount) } just runs
+
+        mokMvc.perform(signingUp().principal(principalFor(A_CLIENT_APP_ID, EMAIL, listOf(VAUTHENTICATOR_ADMIN))))
+            .andExpect(status().isCreated)
+    }
+
+    @Test
+    internal fun `roles and groups in a signup are ignored`() {
+        val accounts = mockk<AccountRepository>()
+        val created = slot<Account>()
+        every { accounts.create(capture(created), any()) } just runs
+        val realSignUp = SignUp(
+            mockk(relaxed = true),
+            aPasswordHasher,
+            mockk(relaxed = true),
+            accounts,
+            AccountAdministration(SecurityContextAdministration()),
+            RecordingEventsDispatcher(),
+            Clock.systemUTC()
+        )
+        val endPoint = MockMvcBuilders.standaloneSetup(
+            AccountEndPoint(ApiPermissions(), mockk(), realSignUp)
+        ).setControllerAdvice(ApiExceptionAdvice()).build()
+
+        endPoint.perform(
+            signingUp(
+                """{"email":"$EMAIL","password":"a secret","authorities":["$VAUTHENTICATOR_ADMIN"],""" +
+                    """"groups":["A_GROUP"]}"""
+            ).principal(m2mPrincipalFor(A_CLIENT_APP_ID, listOf("admin:signup")))
+        )
+            .andExpect(status().isCreated)
+
+        assertEquals(setOf("ROLE_USER"), created.captured.authorities)
+        assertEquals(emptySet<String>(), created.captured.groups)
+    }
+
+    @Test
+    internal fun `a signup without the scope is forbidden`() {
+        mokMvc.perform(signingUp().principal(principalFor(A_CLIENT_APP_ID, EMAIL)))
+            .andExpect(status().isForbidden)
+
+        verify { signUp wasNot Called }
+    }
+
+    @Test
+    internal fun `a signup is unauthorized for a session user and for nobody`() {
+        mokMvc.perform(signingUp().principal(principalFor(EMAIL, listOf(VAUTHENTICATOR_ADMIN))))
+            .andExpect(status().isUnauthorized)
+        mokMvc.perform(signingUp())
+            .andExpect(status().isUnauthorized)
+
+        verify { signUp wasNot Called }
+    }
+
+    // unmapped, so the running server answers 500, as the authorization server does
+    @Test
+    internal fun `a refused signup is not mapped to a status`() {
+        every { signUp.execute(any(), any()) } throws PasswordPolicyViolation("too short")
+
+        val error = assertThrows(ServletException::class.java) {
+            mokMvc.perform(signingUp().principal(m2mPrincipalFor(A_CLIENT_APP_ID, listOf("admin:signup"))))
+        }
+
+        assertTrue(error.cause is PasswordPolicyViolation)
+    }
+
+    @Test
+    internal fun `a signup representation does not show its password`() {
+        assertFalse(SignUpRepresentation(email = EMAIL, password = "a secret").toString().contains("a secret"))
     }
 }

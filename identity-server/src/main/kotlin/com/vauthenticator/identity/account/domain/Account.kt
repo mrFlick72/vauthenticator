@@ -142,3 +142,5 @@ data class Phone(private val countryPrefix: String, private val prefix: String, 
 
 
 class AccountOwnershipException(message: String) : RuntimeException(message)
+
+class AccountNotFoundException(message: String) : RuntimeException(message)

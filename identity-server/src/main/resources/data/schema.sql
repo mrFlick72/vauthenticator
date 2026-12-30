@@ -73,3 +73,12 @@ CREATE TABLE PASSWORD_HISTORY
 
     primary key (user_name, password)
 );
+
+CREATE TABLE TICKET
+(
+    ticket                varchar(255) not null primary key,
+    ttl                   bigint       not null default 0,
+    user_name             varchar(255) not null,
+    client_application_id varchar(255) not null,
+    purpose               varchar(32)  not null
+);
