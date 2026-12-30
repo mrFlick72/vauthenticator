@@ -1,5 +1,6 @@
 package com.vauthenticator.communication.config
 
+import com.vauthenticator.communication.api.ApiPermissions
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -18,11 +19,14 @@ data class CommunicationCorsProperties(val allowedOrigins: List<String> = emptyL
 
 /**
  * The template API accepts only the authorization server's JWTs: no session, no login page. Which scope a use case
- * needs is checked in its controller (`TemplatePermissions`). The actuator, including the Tenant Setup, lives on the
+ * needs is checked in its controller (`ApiPermissions`). The actuator, including the Tenant Setup, lives on the
  * management port, which is never exposed outside the cluster.
  */
 @Configuration(proxyBeanMethods = false)
 class WebSecurityConfig {
+
+    @Bean
+    fun apiPermissions() = ApiPermissions()
 
     @Bean
     fun apiSecurityFilterChain(http: HttpSecurity, cors: CommunicationCorsProperties): SecurityFilterChain =

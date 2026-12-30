@@ -1,11 +1,9 @@
 package com.vauthenticator.communication.api
 
-import com.vauthenticator.communication.template.domain.EMailTemplate
-import com.vauthenticator.communication.template.domain.EMailType
-import com.vauthenticator.communication.template.domain.SmsTemplate
-import com.vauthenticator.communication.template.domain.SmsType
-import com.vauthenticator.communication.template.domain.TemplateNotSetUpException
-import com.vauthenticator.communication.template.domain.TemplateRepository
+import com.vauthenticator.communication.domain.template.EMailType
+import com.vauthenticator.communication.domain.template.SmsType
+import com.vauthenticator.communication.domain.template.TemplateNotSetUpException
+import com.vauthenticator.communication.domain.template.TemplateRepository
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -21,19 +19,25 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 @RestController
 class EMailTemplateEndPoint(
     private val templateRepository: TemplateRepository,
-    private val permissions: TemplatePermissions
+    private val permissions: ApiPermissions
 ) {
 
     @GetMapping("/api/email-template/{emailType}")
-    fun getMailTemplate(authentication: Authentication?, @PathVariable emailType: EMailType): ResponseEntity<EMailTemplate> {
+    fun getMailTemplate(
+        authentication: Authentication?,
+        @PathVariable emailType: EMailType
+    ): ResponseEntity<EMailTemplateRepresentation> {
         permissions.validate(authentication, EMAIL_TEMPLATE_READER)
-        return ResponseEntity.ok(templateRepository.emailTemplateFor(emailType))
+        return ResponseEntity.ok(templateRepository.emailTemplateFor(emailType).toRepresentation())
     }
 
     @PutMapping("/api/email-template")
-    fun saveMailTemplate(authentication: Authentication?, @RequestBody request: EMailTemplate): ResponseEntity<Unit> {
+    fun saveMailTemplate(
+        authentication: Authentication?,
+        @RequestBody request: EMailTemplateRepresentation
+    ): ResponseEntity<Unit> {
         permissions.validate(authentication, EMAIL_TEMPLATE_WRITER)
-        templateRepository.save(request)
+        templateRepository.save(request.toDomain())
         return ResponseEntity.noContent().build()
     }
 }
@@ -41,19 +45,25 @@ class EMailTemplateEndPoint(
 @RestController
 class SmsTemplateEndPoint(
     private val templateRepository: TemplateRepository,
-    private val permissions: TemplatePermissions
+    private val permissions: ApiPermissions
 ) {
 
     @GetMapping("/api/sms-template/{smsType}")
-    fun getSmsTemplate(authentication: Authentication?, @PathVariable smsType: SmsType): ResponseEntity<SmsTemplate> {
+    fun getSmsTemplate(
+        authentication: Authentication?,
+        @PathVariable smsType: SmsType
+    ): ResponseEntity<SmsTemplateRepresentation> {
         permissions.validate(authentication, SMS_TEMPLATE_READER)
-        return ResponseEntity.ok(templateRepository.smsTemplateFor(smsType))
+        return ResponseEntity.ok(templateRepository.smsTemplateFor(smsType).toRepresentation())
     }
 
     @PutMapping("/api/sms-template")
-    fun saveSmsTemplate(authentication: Authentication?, @RequestBody request: SmsTemplate): ResponseEntity<Unit> {
+    fun saveSmsTemplate(
+        authentication: Authentication?,
+        @RequestBody request: SmsTemplateRepresentation
+    ): ResponseEntity<Unit> {
         permissions.validate(authentication, SMS_TEMPLATE_WRITER)
-        templateRepository.save(request)
+        templateRepository.save(request.toDomain())
         return ResponseEntity.noContent().build()
     }
 }

@@ -15,7 +15,7 @@ ADD ../target/otel /usr/local/vauthenticator-communication/otel/
 ENV OTEL_JAVAAGENT_ENABLED=false \
     OTEL_JAVAAGENT_EXTENSIONS=/usr/local/vauthenticator-communication/otel/vauthenticator-otel-extension.jar \
     OTEL_SERVICE_NAME=vauthenticator-communication \
-    OTEL_INSTRUMENTATION_METHODS_INCLUDE=com.vauthenticator.communication.email.adapter.JavaMailEMailDelivery[deliver]
+    OTEL_INSTRUMENTATION_METHODS_INCLUDE=com.vauthenticator.communication.adapter.email.javamail.JavaMailEMailDelivery[deliver]
 
 VOLUME /var/log/onlyone-portal
 

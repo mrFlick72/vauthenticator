@@ -1,11 +1,11 @@
 package com.vauthenticator.communication.api
 
-import com.vauthenticator.communication.template.domain.EMailTemplate
-import com.vauthenticator.communication.template.domain.EMailType
-import com.vauthenticator.communication.template.domain.SmsTemplate
-import com.vauthenticator.communication.template.domain.SmsType
-import com.vauthenticator.communication.template.domain.TemplateNotSetUpException
-import com.vauthenticator.communication.template.domain.TemplateRepository
+import com.vauthenticator.communication.domain.template.EMailTemplate
+import com.vauthenticator.communication.domain.template.EMailType
+import com.vauthenticator.communication.domain.template.SmsTemplate
+import com.vauthenticator.communication.domain.template.SmsType
+import com.vauthenticator.communication.domain.template.TemplateNotSetUpException
+import com.vauthenticator.communication.domain.template.TemplateRepository
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -18,6 +18,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
+import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
@@ -33,8 +34,8 @@ class TemplateEndPointsTest {
     @BeforeEach
     fun setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
-            EMailTemplateEndPoint(templateRepository, TemplatePermissions()),
-            SmsTemplateEndPoint(templateRepository, TemplatePermissions())
+            EMailTemplateEndPoint(templateRepository, ApiPermissions()),
+            SmsTemplateEndPoint(templateRepository, ApiPermissions())
         ).setControllerAdvice(TemplateApiExceptionAdvice()).build()
     }
 
@@ -52,7 +53,7 @@ class TemplateEndPointsTest {
 
         mockMvc.perform(get("/api/email-template/MFA").principal(jwt(listOf(EMAIL_TEMPLATE_READER))))
             .andExpect(status().isOk)
-            .andExpect(content().json("""{"emailType":"MFA","body":"A_TEMPLATE"}"""))
+            .andExpect(content().json("""{"emailType":"MFA","body":"A_TEMPLATE"}""", JsonCompareMode.STRICT))
     }
 
     @Test
@@ -74,7 +75,7 @@ class TemplateEndPointsTest {
 
         mockMvc.perform(get("/api/sms-template/MFA").principal(jwt(listOf(SMS_TEMPLATE_READER))))
             .andExpect(status().isOk)
-            .andExpect(content().json("""{"smsType":"MFA","body":"code {{ mfaCode }}"}"""))
+            .andExpect(content().json("""{"smsType":"MFA","body":"code {{ mfaCode }}"}""", JsonCompareMode.STRICT))
         mockMvc.perform(
             put("/api/sms-template").principal(jwt(listOf(SMS_TEMPLATE_WRITER)))
                 .contentType(MediaType.APPLICATION_JSON).content("""{"smsType":"MFA","body":"NEW"}""")
@@ -119,5 +120,17 @@ class TemplateEndPointsTest {
 
         mockMvc.perform(get("/api/sms-template/MFA").principal(jwt(listOf(SMS_TEMPLATE_READER))))
             .andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `a template without its type or body is refused`() {
+        listOf("""{"body":"NEW"}""", """{"emailType":"MFA"}""", """{"emailType":"UNKNOWN","body":"NEW"}""").forEach {
+            mockMvc.perform(
+                put("/api/email-template").principal(jwt(listOf(EMAIL_TEMPLATE_WRITER)))
+                    .contentType(MediaType.APPLICATION_JSON).content(it)
+            ).andExpect(status().isBadRequest)
+        }
+
+        verify(exactly = 0) { templateRepository.save(any<EMailTemplate>()) }
     }
 }
