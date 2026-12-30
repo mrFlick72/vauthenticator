@@ -29,7 +29,10 @@ import java.util.Date
 /** The API trusts the keys published where `identity.authorization-server.jwk-set-uri` says, and no other. */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["identity.front-channel-base-url=https://auth.example.com"]
+    properties = [
+        "identity.front-channel-base-url=https://auth.example.com",
+        "password.password-life-cycle.cron=-"
+    ]
 )
 class AuthorizationServerTokensTest {
 

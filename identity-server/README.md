@@ -28,6 +28,13 @@ link authorizes. An Administrator token passes every scope check.
 | `PUT /api/groups/{groupId}/roles`       | `admin:group-writer`                     |
 | `DELETE /api/groups/{groupId}`          | `admin:group-eraser`                     |
 
+The password lifecycle rules take `admin:password-lifecycle-editor`. Their requests and answers are the authorization
+server's, see `auth-server/docs/password-lifecycle.md`:
+
+- `GET /api/admin/accounts/{userName}/password/lifecycle`
+- `PUT` and `DELETE /api/admin/accounts/{userName}/password/lifecycle/{action}`
+- `POST` and `DELETE /api/admin/accounts/password/lifecycle/{action}/bulk`
+
 A signup never says which roles or groups the account gets: they are ignored, the account has `ROLE_USER` only and
 stays locked until its email is verified. A verification or reset link is only handed on as an event: nothing sends it
 yet.
@@ -76,6 +83,8 @@ password:
   password-history:
     history-evaluation-limit: 1           # how many past passwords are refused
     max-history-allowed-size: 3           # how many are kept
+  password-life-cycle:
+    cron: "0 0 * * * *"                   # when the lifecycle rules are evaluated, hourly by default. Every replica does
 
 ticket:
   ttl:                                    # how long the links work, the authorization server's keys and defaults

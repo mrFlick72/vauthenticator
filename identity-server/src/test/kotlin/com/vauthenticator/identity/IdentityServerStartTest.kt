@@ -21,6 +21,7 @@ import java.net.http.HttpResponse
     properties = [
         "identity.authorization-server.jwk-set-uri=http://127.0.0.1:1/jwks",
         "identity.front-channel-base-url=https://auth.example.com",
+        "password.password-life-cycle.cron=-",
         "identity.cors.allowed-origins=http://management.example.com"
     ]
 )

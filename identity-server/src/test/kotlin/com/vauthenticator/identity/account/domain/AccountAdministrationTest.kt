@@ -6,7 +6,9 @@ import com.vauthenticator.identity.support.AdministrationFixture.accountAdminist
 import com.vauthenticator.identity.role.domain.Role
 import com.vauthenticator.identity.support.AccountFixture.anAccount
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class AccountAdministrationTest {
@@ -85,5 +87,18 @@ class AccountAdministrationTest {
     @Test
     fun `a caller that is not an administrator creates an account that is not an administrator`() {
         assertDoesNotThrow { notAnAdministrator.checkCreate(anAccount()) }
+    }
+
+    @Test
+    fun `an administrator manages every account`() {
+        assertTrue(anAdministrator.managesEveryAccount())
+        assertTrue(anAdministrator.canManage(anAdministratorAccount))
+    }
+
+    @Test
+    fun `a caller that is not an administrator manages the accounts that are not administrators`() {
+        assertFalse(notAnAdministrator.managesEveryAccount())
+        assertTrue(notAnAdministrator.canManage(anAccount()))
+        assertFalse(notAnAdministrator.canManage(anAdministratorAccount))
     }
 }

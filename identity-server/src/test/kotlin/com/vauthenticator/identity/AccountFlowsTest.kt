@@ -41,6 +41,7 @@ private const val A_PASSWORD = "A_Passw0rd!"
     properties = [
         "identity.authorization-server.jwk-set-uri=http://127.0.0.1:1/jwks",
         "identity.front-channel-base-url=https://auth.example.com",
+        "password.password-life-cycle.cron=-",
         "management.server.port=-1",
         // the same password again is then a new password
         "password.policy.enable-password-reuse-prevention=false"

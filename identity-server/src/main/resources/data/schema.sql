@@ -82,3 +82,13 @@ CREATE TABLE TICKET
     client_application_id varchar(255) not null,
     purpose               varchar(32)  not null
 );
+
+CREATE TABLE PASSWORD_LIFECYCLE_RULES
+(
+    user_name            varchar(255) not null,
+    evaluation_interval_seconds bigint not null,
+    created_at           TIMESTAMP    not null,
+    last_evaluation_date TIMESTAMP,
+    action               varchar(255) not null,
+    primary key (user_name, action)
+);

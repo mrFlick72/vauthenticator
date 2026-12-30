@@ -34,12 +34,16 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
   - `adapter/jdbc`, `adapter/redis` (the cached form of an account); `CachedAccountRepository` sits in `adapter`
   - `api`: `/api/accounts`, `/api/admin/accounts` and `/api/verify-challenge`
 - `password`: passwords, their reset and change, and the Password Check; wired by `PasswordConfig` (storage, policy,
-  history, reset and change) and `PasswordCheckConfig` (the check and the Failed-Login Lock)
+  history, reset and change), `PasswordCheckConfig` (the check and the Failed-Login Lock) and
+  `PasswordLifeCycleConfig` (the lifecycle rules, and scheduling)
   - `domain`: `AccountPasswords` (the only way to read or change the password of a stored account), `PasswordHasher`,
     `PasswordPolicy`, `PasswordHistoryRepository` and `CheckPassword`
   - `domain/resetpassword` (`IssueResetPasswordChallenge`, `ResetPassword`) and `domain/changepassword`
     (`ChangePassword`, `CompleteMandatoryPasswordChange`, which has no endpoint yet)
-  - `api`: `/api/reset-password-challenge`, `/api/reset-password/{ticket}` and `/api/accounts/password`
+  - `api`: `/api/reset-password-challenge`, `/api/reset-password/{ticket}`, `/api/accounts/password` and
+    `/api/admin/accounts/**/password/lifecycle`
+  - `domain/lifecycle`: `PasswordLifeCycleRules` (what an admin does with the rules), `EvaluatePasswordLifeCycleRules`
+    (what the job does) and `PasswordLifeCycleRepository`; `adapter/scheduling` triggers the job
   - `domain/failedloginlock`: `FailedLoginLock`, its `ConsecutiveFailedLogins` and `FailedLoginLockRepository` ports
     and `FailedLoginLockAppliedEvent`; the release event is in `account`, because an admin unlock publishes it too
   - `adapter/jdbc`, `adapter/redis` (the count of failed logins), `adapter/spring` (bcrypt and Argon2); the two
@@ -54,11 +58,9 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
 
 The database schema is `src/main/resources/data/schema.sql`. The server does not run it: the operator does.
 
-Still to come: the password lifecycle. The server
-is split by domain, each with its own `domain`, `adapter/<technology>`, `api` where it has endpoints, and its wiring
-class in the domain's root package. Also to come:
-`management`, for actuator endpoints, for operators only. There is no `web`: account holders' pages stay on the
-authorization server.
+The server is split by domain, each with its own `domain`, `adapter/<technology>`, `api` where it has endpoints, and
+its wiring class in the domain's root package. Still to come: `management`, for actuator endpoints, for operators only.
+There is no `web`: account holders' pages stay on the authorization server.
 
 ## Configuration
 
@@ -70,6 +72,8 @@ authorization server.
 - `identity.cache.role.{enabled,ttl,name}`: the Redis cache of the roles, off by default.
 - `identity.cache.account.{enabled,ttl,name}`: the Redis cache of the accounts, off by default.
 - `password.policy.*`, `password.password-history.*`: the authorization server's keys and defaults.
+- `password.password-life-cycle.cron`: when the lifecycle rules are evaluated, hourly by default. A test that starts
+  the whole server sets it to `-`, so the job never runs in the middle of another test.
 - `password-encoder.implementation.{bcrypt,argon2}`: see the README.
 - `login.failed-login-lock.{threshold,duration}`: the authorization server's keys and defaults, 5 and 1 minute.
 - `event.consumer.enable.logger-event-consumer`: writes every event to the log, off by default.
@@ -90,8 +94,10 @@ authorization server.
 - The password hashes of both servers must match each other, so the algorithms, their parameters and the property that
   chooses one change in both or in neither.
 - Deleting a role or a group cascades into accounts, so it clears the account cache.
-- Every class that writes accounts (`AccountRepository.update` and `create`, `AccountPasswords.change` and
-  `completeMandatoryChange`) calls `AccountAdministration`; `AdministrationArchitectureTest` fails the build otherwise.
+- Every class that writes accounts (`AccountRepository.update` and `create`, and every method of `AccountPasswords`
+  but `hashOf`) or password lifecycle rules (`PasswordLifeCycleRepository.store` and `delete`, the job excepted) calls
+  `AccountAdministration`, also when it passes the write as a method reference; `AdministrationArchitectureTest` fails
+  the build otherwise.
 - A use case that sets a password also stores it in the `PasswordHistoryRepository`: no event carries a password or a
   hash.
 - A ticket is read and redeemed for one purpose only. A reset checks the policy and hashes before redeeming, so a
