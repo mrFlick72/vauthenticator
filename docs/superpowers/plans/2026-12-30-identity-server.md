@@ -96,7 +96,7 @@ Branch `485-e2e-account-journeys`. They run against today's code, and PR 8 must 
   - `a forgotten password is reset, and only the new one works`
   - `a reset link works once`
   - `five wrong passwords lock the account, and the right one is refused while the lock lasts`
-  - `a group of the account is in its tokens and in userinfo`. Set the group with SQL through `docker compose exec postgres psql`: no admin API does it (#525)
+  - `a group of the account is in its access and id tokens` (userinfo carries no groups today). Set the group with SQL through `docker compose exec postgres psql`: no admin API does it (#525)
 - [ ] Run `cd e2e && ./run.sh`. Expected: all pass with no change outside `e2e`. A failure is a bug of today: report it before going on.
 - [ ] Commit: `e2e: cover signup, verification, reset, MFA and locks (#485)`
 
@@ -123,7 +123,7 @@ Branch `485-identity-server`. It takes the ADR, this plan and `identity-server/C
 
 **Interfaces:** Produces `RoleRepository`, `GroupRepository`, `Administration { isAdministrator(): Boolean; requireAdministrator() }`, `ApiPermissions.validate(authentication: Authentication?, scope: String): JwtAuthenticationToken` in `config`, since every domain's `api` uses it.
 
-- [ ] Copy the tests of `RoleEndPoint`, `GroupEndPoint`, both repositories, the cache and `SecurityContextAdministration`, with the new package names. `JdbcUtils` uses its own database, `identity_test`, so the two servers' tests never share tables
+- [ ] Copy the tests of `RoleEndPoint`, `GroupEndPoint`, both repositories, the role cache and `SecurityContextAdministration`, with the new package names. `JdbcUtils` uses its own database, `identity_test`, so the two servers' tests never share tables
 - [ ] Run them. Expected: compilation fails
 - [ ] Move the code over, putting the Jackson converter of `Role.kt` in `adapter/redis`, and `ApiPermissions` (JWT only, no session) in `config`
 - [ ] Run `./mvnw test -pl identity-server -am`. Expected: PASS, architecture test included
@@ -142,6 +142,8 @@ Branch `485-identity-server`. It takes the ADR, this plan and `identity-server/C
 - [ ] Write the new tests:
   - `JdbcAccountRepositoryTest.saving an account leaves its password hash as it is`
   - `AccountCacheContentConverterTest.the cached account has no password`: the JSON contains neither `password` nor the hash
+- [ ] Bring the decorators that evict the account cache when a role or a group changes, with their tests: they need the account cache of this task
+- [ ] Put `FailedLoginLockReleasedEvent` in `account/domain`, since the admin update publishes it, and a minimal `config/EventsConfig.kt` (the platform's dispatcher and logger, nothing published on a Channel until PR 4)
 - [ ] Copy the existing tests of these classes, and from `AdministrationArchitectureTest` the account half and the "who decides" test
 - [ ] Run, see them fail, move the code, run again. Expected: PASS
 - [ ] Commit: `Identity server: accounts and their admin API (#485)`
@@ -429,7 +431,7 @@ Branch `485-cutover`. It changes several projects on purpose: the contract betwe
 
 ### Task 8.6: documentation, website, changelog
 
-**Files:** Modify `auth-server/{CONTEXT.md,AGENTS.md,README.md,docs/*}`, `CONTEXT-MAP.md`, root `AGENTS.md`, `website/src/pages/{architecture.md,install/*,features/*}`, `changelog/0.11.md`. Move `password-lifecycle.md` and `failed-login-lock.md` to `identity-server/docs`.
+**Files:** Modify `auth-server/{CONTEXT.md,AGENTS.md,README.md,docs/*}`, `CONTEXT-MAP.md`, root `AGENTS.md`, `website/src/pages/{architecture.md,install/*,features/*}`, `changelog/0.11.md`. Move `password-lifecycle.md` and `failed-login-lock.md` to `identity-server/docs`. The glossary split of `auth-server/CONTEXT.md` and `CONTEXT-MAP.md` is already written in commit `762c6ed58`: apply it again.
 
 - [ ] Changelog upgrade notes: the identity server is required and login stops without it; the database copy; the same `password-encoder.implementation`; topics and ACLs for an external Kafka; new chart values and keys; the API addresses that move; signup ignores roles and groups; reset links to ask for again, verification links for operators to reissue with `PUT /api/verify-challenge`; drop the old tables. Correct the lines #101 and #493 wrote about the communication server's addresses and events
 - [ ] Add "amended by root ADR 0006" to root ADR 0003 and `auth-server` ADRs 0011, 0012, 0014-0018
