@@ -167,7 +167,7 @@ class PasswordCheckTest {
             .isEqualTo(PasswordCheck.Refused(RefusalReason.BAD_CREDENTIALS))
     }
 
-    // bcrypt reads 72 bytes of a password: what follows them does not count against a stored one
+    // the check accepts what the authorization server accepts
     @Test
     fun `a stored password of 72 bytes is proven with a suffix after it`() {
         val stored = "a!".repeat(36)

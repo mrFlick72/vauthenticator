@@ -86,7 +86,7 @@ There is no `web`: account holders' pages stay on the authorization server.
 - A write of several statements runs in the JDBC adapter's `TransactionOperations`, not in `@Transactional`.
 - A stored account changes through `AccountRepository.update`, which reads it from the database under a row lock:
   checks on the account belong inside its change, which receives the stored row. Two writes happen outside it:
-  `AccountPasswords` writes the password (and clears the mandatory action with it), and conditional `UPDATE`s
+  `AccountPasswords` writes the password (a completed mandatory change clears the mandatory action with it), and conditional `UPDATE`s
   (`FailedLoginLockRepository`) apply the Failed-Login Lock and release it when it expires. `update` never writes the
   password.
 - A password is hashed and matched outside any database transaction: both are slow on purpose.
@@ -97,8 +97,8 @@ There is no `web`: account holders' pages stay on the authorization server.
   chooses one change in both or in neither.
 - Deleting a role or a group cascades into accounts, so it clears the account cache.
 - Every class that writes accounts (`AccountRepository.update` and `create`, and every method of `AccountPasswords`
-  but `hashOf`) or password lifecycle rules (`PasswordLifeCycleRepository.store` and `delete`, the job excepted) calls
-  `AccountAdministration`, also when it passes the write as a method reference; `AdministrationArchitectureTest` fails
+  but `hashOf`) or password lifecycle rules (every method of `PasswordLifeCycleRepository` but the finds and
+  `updateLastEvaluationDate`, the job excepted) calls `AccountAdministration`, also when it passes the write as a method reference; `AdministrationArchitectureTest` fails
   the build otherwise.
 - A use case that sets a password also stores it in the `PasswordHistoryRepository`: no event carries a password or a
   hash.
