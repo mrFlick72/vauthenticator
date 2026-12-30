@@ -1,0 +1,17 @@
+package com.vauthenticator.identity.role.adapter.security
+
+import com.vauthenticator.identity.role.domain.Administration
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
+
+/**
+ * The caller is the one in the Spring Security context. Only an access token can be an Administrator:
+ * a browser session never is, even when its account has the Administrator Role.
+ */
+class SecurityContextAdministration : Administration {
+
+    override fun isAdministrator(): Boolean {
+        val caller = SecurityContextHolder.getContext().authentication as? JwtAuthenticationToken
+        return caller?.isAdministrator() == true
+    }
+}

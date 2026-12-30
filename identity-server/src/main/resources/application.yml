@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: vauthenticator-identity
+
+management:
+  server:
+    # the actuator has no authentication: it stays off the API port
+    port: 8081
+
+identity:
+  role:
+    # deleting them would break signup, or take administration away from every account holder
+    protected-from-delete: ROLE_USER,VAUTHENTICATOR_ADMIN
+  cache:
+    role:
+      enabled: false
+      ttl: 1h
+      # not the authorization server's region: on a shared Redis each would read the roles of the other's database
+      name: identity_role_cache
+    account:
+      enabled: false
+      ttl: 1h
+      name: identity_account_cache
+
+event:
+  consumer:
+    enable:
+      # writes every event to the log, with the username it happened to
+      logger-event-consumer: false

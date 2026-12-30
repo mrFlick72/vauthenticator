@@ -25,7 +25,7 @@ jobs:
         run: |
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename' > "$RUNNER_TEMP/files"
           .github/scripts/check-story-update.sh Website website/ \
-            auth-server communication-server management-ui helm-charts < "$RUNNER_TEMP/files"
+            auth-server communication-server identity-server management-ui helm-charts < "$RUNNER_TEMP/files"
 
   changelog-updated:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -42,4 +42,4 @@ jobs:
           fi
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename' > "$RUNNER_TEMP/files"
           .github/scripts/check-story-update.sh Changelog "changelog/$version.md" \
-            platform auth-server communication-server management-ui helm-charts < "$RUNNER_TEMP/files"
+            platform auth-server communication-server identity-server management-ui helm-charts < "$RUNNER_TEMP/files"

@@ -1,8 +1,9 @@
-This repository is a monorepo with 7 projects:
+This repository is a monorepo with 8 projects:
 
 - platform -> the starting point of every VAuthenticator application: the shared parent POM and the jar of mechanisms the servers are built on
 - auth-server -> Kotlin OAuth2/OIDC Authorization Server
 - communication-server -> Kotlin server that renders and sends the emails and SMS other servers request over Kafka
+- identity-server -> Kotlin server that will own accounts, passwords, roles and groups; being built (`docs/adr/0006`)
 - management-ui -> React/TypeScript admin UI
 - helm-charts -> Helm chart deployment assets
 - e2e -> Playwright end-to-end tests driving management-ui against auth-server and communication-server
@@ -14,9 +15,10 @@ Always use the closest AGENTS.md file. Root instructions apply only when a subtr
 
 Project boundaries:
 
-- `platform`: `vauthenticator-platform-parent` (build conventions and managed versions), `vauthenticator-platform` (the shared mechanisms: Document storage, then cache, events, i18n, extensions), `vauthenticator-otel-extension` (what the OpenTelemetry agent of the servers' images does beyond its defaults, `docs/adr/0004`) and `platform-browser-telemetry` (the npm script that reports telemetry from the frontends' pages, `docs/adr/0005`); it holds mechanisms, never a server's concepts, and never imports a server. The root `pom.xml` aggregates it with `auth-server` and `communication-server`, so a platform change is built and tested against the servers in the same change (`docs/adr/0001`)
+- `platform`: `vauthenticator-platform-parent` (build conventions and managed versions), `vauthenticator-platform` (the shared mechanisms: Document storage, then cache, events, i18n, extensions), `vauthenticator-otel-extension` (what the OpenTelemetry agent of the servers' images does beyond its defaults, `docs/adr/0004`) and `platform-browser-telemetry` (the npm script that reports telemetry from the frontends' pages, `docs/adr/0005`); it holds mechanisms, never a server's concepts, and never imports a server. The root `pom.xml` aggregates it with `auth-server`, `communication-server` and `identity-server`, so a platform change is built and tested against the servers in the same change (`docs/adr/0001`)
 - `auth-server`: backend authorization server, local auth-server assets, and auth-server docs
 - `communication-server`: the email and SMS templates, their admin API and Default Templates, the Welcome Resend, and the emails and SMS it sends for the authorization server's events (`docs/adr/0002`, `docs/adr/0003`); the events contract belongs to the authorization server (`auth-server/docs/authorization-server-events.md`), so a change to it is a cross-project change between the two
+- `identity-server`: accounts, the Password Check, locks, password lifecycle, roles and groups, moving out of the authorization server (`docs/adr/0006`); nothing calls it yet. Until the cutover a fix in `account`, `password`, `role`, `ticket` or `failedloginlock` goes to both `auth-server` and `identity-server`, in the same change
 - `management-ui`: standalone React admin UI, nginx local serving config, and UI docs
 - `helm-charts`: Kubernetes/Helm packaging and chart documentation
 - `e2e`: end-to-end test suite, its compose stack and e2e-only configuration; it builds `auth-server`, `communication-server` and `management-ui` from the working tree; a fix in their sources surfaced by e2e is a cross-project change and must be called out
@@ -32,7 +34,7 @@ These rules apply to every project, also where a closer AGENTS.md exists.
 
 **Changelog.** Every story updates `changelog/<version>.md`, for the version in development (`0.11-SNAPSHOT` in the root `pom.xml` means `changelog/0.11.md`), in the same PR, so nothing is left to write at release time. The first story of a version creates the file, with the sections of the previous one. Add one line with the issue link under the section it belongs to, and, when an existing installation has to do something (a database migration, a changed or removed configuration key or chart value, a new required component), an entry under `## :warning: Upgrade notes`. Correct the lines an earlier story of the same version wrote when yours changes them. When there is nothing to tell a reader of the release, add a line to the PR description: `Changelog: not needed, <reason>`.
 
-`.github/workflows/story-updates.yml` enforces both. A PR that changes `auth-server`, `communication-server`, `management-ui` or `helm-charts` needs the website update or its line; one that changes any of those or `platform` needs the changelog update or its line. Documentation and tests do not count, and Dependabot PRs are skipped.
+`.github/workflows/story-updates.yml` enforces both. A PR that changes `auth-server`, `communication-server`, `identity-server`, `management-ui` or `helm-charts` needs the website update or its line; one that changes any of those or `platform` needs the changelog update or its line. Documentation and tests do not count, and Dependabot PRs are skipped.
 
 ## Database access
 

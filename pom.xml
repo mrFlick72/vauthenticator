@@ -22,5 +22,6 @@
         <module>platform/platform-browser-telemetry</module>
         <module>auth-server</module>
         <module>communication-server</module>
+        <module>identity-server</module>
     </modules>
 </project>

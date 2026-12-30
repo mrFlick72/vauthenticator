@@ -36,7 +36,8 @@ jobs:
           distribution: 'corretto'
 
       # auth-server with the platform it is built on, from the root aggregator (docs/adr/0001); the communication
-      # server has its own workflow, so a platform change is built and tested against both servers
+      # server and the identity server have their own workflows, so a platform change is built and tested against all
+      # three servers
       - name: Build
         run: |
           mvn install -q -pl auth-server -am
