@@ -42,16 +42,17 @@ class AccountConfig {
 @Configuration(proxyBeanMethods = false)
 class AccountRepositoryConfig {
 
+    // for those who must not answer from the cache, such as the Password Check: only a qualified injection gets it
+    @Bean(defaultCandidate = false)
+    fun liveAccountRepository(jdbcClient: JdbcClient, transactions: TransactionOperations): AccountRepository =
+        JdbcAccountRepository(jdbcClient, transactions)
+
     @Bean
     fun accountRepository(
-        jdbcClient: JdbcClient,
-        transactions: TransactionOperations,
+        @Qualifier("liveAccountRepository") liveAccountRepository: AccountRepository,
         objectMapper: ObjectMapper,
         @Qualifier("accountCacheOperation") accountCacheOperation: ObjectProvider<CacheOperation<String, String>>
-    ): AccountRepository {
-        val jdbcAccountRepository = JdbcAccountRepository(jdbcClient, transactions)
-        return accountCacheOperation.ifAvailable
-            ?.let { CachedAccountRepository(AccountCacheContentConverter(objectMapper), it, jdbcAccountRepository) }
-            ?: jdbcAccountRepository
-    }
+    ): AccountRepository = accountCacheOperation.ifAvailable
+        ?.let { CachedAccountRepository(AccountCacheContentConverter(objectMapper), it, liveAccountRepository) }
+        ?: liveAccountRepository
 }

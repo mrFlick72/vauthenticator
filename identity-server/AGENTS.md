@@ -29,10 +29,14 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
     `SaveAccount` (the account holder's own profile), `UpdateAccountAsAdmin` and `FailedLoginLockReleasedEvent`
   - `adapter/jdbc`, `adapter/redis` (the cached form of an account); `CachedAccountRepository` sits in `adapter`
   - `api`: `/api/accounts` and `/api/admin/accounts`
-- `password`: password storage, policy and history, wired by `PasswordConfig`; no endpoint and no use case yet
+- `password`: passwords and the Password Check, no endpoint yet; wired by `PasswordConfig` (storage, policy and
+  history) and `PasswordCheckConfig` (the check and the Failed-Login Lock)
   - `domain`: `AccountPasswords` (the only way to read or change the password of a stored account), `PasswordHasher`,
-    `PasswordPolicy` and `PasswordHistoryRepository`
-  - `adapter/jdbc`, `adapter/spring` (bcrypt and Argon2); `AccountCacheEvictingAccountPasswords` sits in `adapter`
+    `PasswordPolicy`, `PasswordHistoryRepository` and `CheckPassword`
+  - `domain/failedloginlock`: `FailedLoginLock`, its `ConsecutiveFailedLogins` and `FailedLoginLockRepository` ports
+    and `FailedLoginLockAppliedEvent`; the release event is in `account`, because an admin unlock publishes it too
+  - `adapter/jdbc`, `adapter/redis` (the count of failed logins), `adapter/spring` (bcrypt and Argon2); the two
+    `AccountCacheEvicting*` decorators sit in `adapter`
 - `role`: roles and groups, wired by `RoleConfig`
   - `domain`: `Role`, `Group`, `RoleRepository`, `GroupRepository` and `Administration` (is the caller an Administrator)
   - `adapter/jdbc`, `adapter/redis` (the cached form of the roles), `adapter/security` (the one definition of an
@@ -41,7 +45,7 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
 
 The database schema is `src/main/resources/data/schema.sql`. The server does not run it: the operator does.
 
-Still to come: the domain `ticket`, the Password Check, the Failed-Login Lock and the password lifecycle. The server
+Still to come: the domain `ticket` and the password lifecycle. The server
 is split by domain, each with its own `domain`, `adapter/<technology>`, `api` where it has endpoints, and its wiring
 class in the domain's root package. Also to come:
 `management`, for actuator endpoints, for operators only. There is no `web`: account holders' pages stay on the
@@ -56,6 +60,7 @@ authorization server.
 - `identity.cache.account.{enabled,ttl,name}`: the Redis cache of the accounts, off by default.
 - `password.policy.*`, `password.password-history.*`: the authorization server's keys and defaults.
 - `password-encoder.implementation.{bcrypt,argon2}`: see the README.
+- `login.failed-login-lock.{threshold,duration}`: the authorization server's keys and defaults, 5 and 1 minute.
 - `event.consumer.enable.logger-event-consumer`: writes every event to the log, off by default.
 
 ## Conventions For Changes
@@ -68,6 +73,9 @@ authorization server.
   checks on the account belong inside its change, which receives the stored row. The password is the exception: it
   changes only through `AccountPasswords`.
 - A password is hashed and matched outside any database transaction: both are slow on purpose.
+- The Password Check and the Failed-Login Lock read accounts from `liveAccountRepository`, never the cache: a lock, a
+  changed role or a changed password counts at once.
+- Every answer of the Password Check costs one match, so its time does not tell which accounts exist.
 - The password hashes of both servers must match each other, so the algorithms, their parameters and the property that
   chooses one change in both or in neither.
 - Deleting a role or a group cascades into accounts, so it clears the account cache.

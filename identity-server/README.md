@@ -56,7 +56,7 @@ identity:
       ttl: 1h
       name: identity_account_cache
 
-# the next two keep the authorization server's names and defaults: copy the values of your installation
+# password and login keep the authorization server's names and defaults: copy the values of your installation
 password:
   policy:
     minSize: 1
@@ -65,6 +65,11 @@ password:
   password-history:
     history-evaluation-limit: 1           # how many past passwords are refused
     max-history-allowed-size: 3           # how many are kept
+
+login:                                    # the authorization server's keys and defaults here too
+  failed-login-lock:
+    threshold: 5                          # consecutive wrong passwords that lock the account, 0 or less for no lock
+    duration: 1m                          # how long the lock lasts
 
 event:
   consumer:
