@@ -69,6 +69,16 @@ class LoggingEventConsumerTest {
     }
 
     @Test
+    fun `the session reference is capped and escaped like the rest of the request context`(output: CapturedOutput) {
+        val reference = "x\nforged" + "s".repeat(600)
+
+        underTest.accept(AnEvent("user@domain.com", "A_CLIENT", "a payload", RequestContext("10.0.0.1", null, reference)))
+
+        assertTrue(output.out.contains("in the session x\\nforged" + "s".repeat(504)))
+        assertFalse(output.out.contains("s".repeat(505)))
+    }
+
+    @Test
     fun `it logs only when switched on`() {
         val switchedOff = LoggingEventConsumer<AnEvent>(EventConsumerConfig(emptyMap()))
 
