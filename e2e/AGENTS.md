@@ -39,6 +39,7 @@ The hosts entries are a prerequisite, see `README.md`.
   (`support/accounts.ts`), never from the shared admin state.
 - Arrange data and prove results through `support/admin-api.ts` rather than through other screens, so a
   scenario only drives the screen it covers.
+- The one exception is SQL for what no api does: `putInGroup` in `support/stack.ts`, until #525.
 - Never edit the seeded admin account, seeded signature keys or a template other than `MFA`; scenarios that
   change global state follow the rules in `README.md` ("Global state"). Key scenarios belong to the `keys` project.
 - Use the Page Object Model: locators and actions live in `pages/` (one class per screen), specs keep the

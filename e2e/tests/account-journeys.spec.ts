@@ -10,6 +10,8 @@ import {linkEmailedTo, mfaCodeEmailedTo, putInGroup} from '../support/stack';
 
 // what an account holder and a client app see of an account, from the authorization request to the tokens
 test.use({storageState: {cookies: [], origins: []}});
+// several logins and emails each, early in a run on a cold stack: the default would not even cover one email wait
+test.describe.configure({timeout: 90_000});
 
 // emails go through kafka and the communication server
 const EMAIL_TIMEOUT = {timeout: 30_000};
@@ -31,14 +33,14 @@ async function expectRefused(page: Page, app: ClientApplication, {email, passwor
 
 async function logIn(page: Page, app: ClientApplication, {email, password}: TestAccount) {
     const login = await openLogin(page, app);
-    const code = codeSentTo(page, app);
-    await login.login(email, password);
+    const [code] = await Promise.all([codeSentTo(page, app), login.login(email, password)]);
     return code;
 }
 
 async function emailedLink(email: string, path: string) {
-    await expect.poll(() => linkEmailedTo(email, path), EMAIL_TIMEOUT).toBeDefined();
-    return linkEmailedTo(email, path)!;
+    let link: string | undefined;
+    await expect.poll(() => (link = linkEmailedTo(email, path)), EMAIL_TIMEOUT).toBeDefined();
+    return link!;
 }
 
 async function verifyEmail(page: Page, email: string) {
@@ -57,11 +59,13 @@ async function signUpVerifiedAccount(page: Page, request: APIRequestContext) {
 /** Logs in with the password and stops at the MFA challenge, with the code that was emailed for it. */
 async function loginUpToMfa(page: Page, app: ClientApplication, {email, password}: TestAccount) {
     const login = await openLogin(page, app);
-    expect(mfaCodeEmailedTo(email)).toBeUndefined();
+    // a boolean, so that a failure does not print the code
+    expect(mfaCodeEmailedTo(email) === undefined).toBe(true);
     await login.login(email, password);
     await expect(page).toHaveURL(/\/mfa-challenge$/);
-    await expect.poll(() => mfaCodeEmailedTo(email), EMAIL_TIMEOUT).toBeDefined();
-    return {mfa: new MfaPage(page), mfaCode: mfaCodeEmailedTo(email)!};
+    let mfaCode: string | undefined;
+    await expect.poll(() => (mfaCode = mfaCodeEmailedTo(email)) !== undefined, EMAIL_TIMEOUT).toBe(true);
+    return {mfa: new MfaPage(page), mfaCode: mfaCode!};
 }
 
 async function requestPasswordReset(page: Page, app: ClientApplication, email: string) {
@@ -90,10 +94,9 @@ test('a verified email receives the MFA code at the first login to an app that r
     const account = await signUpVerifiedAccount(page, request);
 
     const {mfa, mfaCode} = await loginUpToMfa(page, app, account);
-    const code = codeSentTo(page, app);
-    await mfa.verify(mfaCode);
+    const [code] = await Promise.all([codeSentTo(page, app), mfa.verify(mfaCode)]);
 
-    const tokens = await exchangeCode(request, app, await code);
+    const tokens = await exchangeCode(request, app, code);
     expect(claimsOf(tokens.id_token).sub).toBe(account.email);
 });
 
@@ -106,9 +109,8 @@ test('a wrong MFA code is refused and the right one is accepted', async ({page, 
     await expect(page).toHaveURL(/\/mfa-challenge\?error$/);
     await expect(mfa.failure).toBeVisible();
 
-    const code = codeSentTo(page, app);
-    await mfa.verify(mfaCode);
-    await exchangeCode(request, app, await code);
+    const [code] = await Promise.all([codeSentTo(page, app), mfa.verify(mfaCode)]);
+    await exchangeCode(request, app, code);
 });
 
 test('a forgotten password is reset, and only the new one works', async ({page, request}) => {
@@ -140,7 +142,7 @@ test('a reset link works once', async ({page, request}) => {
 
     await expect(reset.failure).toBeVisible();
     await expectRefused(page, app, again);
-    await logIn(page, app, changed);
+    await exchangeCode(request, app, await logIn(page, app, changed));
 });
 
 test('five wrong passwords lock the account, and the right one is refused while the lock lasts', async ({page, request}) => {
@@ -155,7 +157,7 @@ test('five wrong passwords lock the account, and the right one is refused while 
 
     // four do not lock, and the right password then starts the count again
     await failTimes(4);
-    await logIn(page, app, account);
+    await exchangeCode(request, app, await logIn(page, app, account));
 
     await failTimes(5);
     await expectRefused(page, app, account);

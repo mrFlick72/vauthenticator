@@ -11,7 +11,7 @@ export async function registeredClientApplication(request: APIRequestContext, ..
     const app = aClientApplication({
         clientAppId,
         scopes: ['openid', ...scopes],
-        // a host that never resolves: the code is read from the redirect, nothing has to answer it
+        // a reserved domain no app lives on: the code is read from the redirect, nothing has to answer it
         webServerRedirectUri: `https://${clientAppId}.invalid/callback`,
     });
     await (await AdminApi.create(request)).saveClientApplication(app);
@@ -25,10 +25,17 @@ export function authorizationUrl(app: ClientApplication) {
 
 /**
  * The code the app receives; call it before the step that completes the login. Read from the browser's request:
- * `page.route` does not see the target of a redirect.
+ * `page.route` does not see the target of a redirect. Resolves once that navigation is over, so that the next
+ * `goto` cannot be interrupted by it.
  */
 export async function codeSentTo(page: Page, app: ClientApplication) {
-    const callback = await page.waitForRequest(request => request.url().startsWith(`${app.webServerRedirectUri}?`));
+    const redirected = (url: string) => url.startsWith(`${app.webServerRedirectUri}?`);
+    const [callback] = await Promise.all([
+        page.waitForRequest(request => redirected(request.url())),
+        // the browser's error page, as nothing answers there; the callback itself if something does
+        page.waitForEvent('framenavigated', frame => frame === page.mainFrame() &&
+            (frame.url().startsWith('chrome-error:') || redirected(frame.url()))),
+    ]);
     const code = new URL(callback.url()).searchParams.get('code');
     expect(code).toBeTruthy();
     return code!;
