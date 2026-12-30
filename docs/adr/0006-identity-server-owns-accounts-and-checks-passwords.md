@@ -46,7 +46,7 @@ password change is one operation of the identity server: the new password and th
 
 **Email verification and MFA.** Verifying an email only changes the account. The authorization server associates a
 verified email as an MFA Device whenever it is about to use the account's devices (listing, challenge, enrollment,
-association) and the email is not associated yet.
+association), once per account and email: a device the account holder revoked afterwards does not come back.
 
 **Events.** The identity server publishes `AccountSignedUp`, `EmailVerificationChallengeIssued` and
 `ResetPasswordChallengeIssued` on its own Channel, `identity-server-events`, and keeps its contract;
