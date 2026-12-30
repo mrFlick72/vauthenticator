@@ -24,11 +24,32 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
   on the caller's access token), `TokenClaims` (the account holder, `user_name`, and the client app, `aud`, of that
   token), `ApiExceptionAdvice` (the 401 and 403), `CacheConfig` (the opt-in Redis regions), `EventsConfig` (events stay
   in the process: nothing is published on a Channel) and `TimeConfig` (the clock)
-- `account`: accounts and their admin API, wired by `AccountConfig`
-  - `domain`: `Account` (no password), `AccountRepository`, `AccountAdministration` (who may write which account),
-    `SaveAccount` (the account holder's own profile), `UpdateAccountAsAdmin` and `FailedLoginLockReleasedEvent`
+- `account`: accounts, signup, email verification and their APIs, wired by `AccountConfig`
+  - `domain`: `Account` (no password), `AccountProfile` (what events carry), `AccountRepository`,
+    `AccountAdministration` (who may write which account), `SaveAccount` (the account holder's own profile),
+    `UpdateAccountAsAdmin` and `FailedLoginLockReleasedEvent`
+  - `domain/signup`: `SignUp` and `SignUpEvent`
+  - `domain/emailverification`: `IssueEmailVerificationChallenge`, `VerifyEMail` (no endpoint yet) and the consumer
+    that follows a signup with a challenge
   - `adapter/jdbc`, `adapter/redis` (the cached form of an account); `CachedAccountRepository` sits in `adapter`
-  - `api`: `/api/accounts` and `/api/admin/accounts`
+  - `api`: `/api/accounts`, `/api/admin/accounts` and `/api/verify-challenge`
+- `password`: passwords, their reset and change, and the Password Check; wired by `PasswordConfig` (storage, policy,
+  history, reset and change), `PasswordCheckConfig` (the check and the Failed-Login Lock) and
+  `PasswordLifeCycleConfig` (the lifecycle rules, and scheduling)
+  - `domain`: `AccountPasswords` (the only way to read or change the password of a stored account), `PasswordHasher`,
+    `PasswordPolicy`, `PasswordHistoryRepository` and `CheckPassword`
+  - `domain/resetpassword` (`IssueResetPasswordChallenge`, `ResetPassword`) and `domain/changepassword`
+    (`ChangePassword`, `CompleteMandatoryPasswordChange`, which has no endpoint yet)
+  - `api`: `/api/reset-password-challenge`, `/api/reset-password/{ticket}`, `/api/accounts/password` and
+    `/api/admin/accounts/**/password/lifecycle`
+  - `domain/lifecycle`: `PasswordLifeCycleRules` (what an admin does with the rules), `EvaluatePasswordLifeCycleRules`
+    (what the job does) and `PasswordLifeCycleRepository`; `adapter/scheduling` triggers the job
+  - `domain/failedloginlock`: `FailedLoginLock`, its `ConsecutiveFailedLogins` and `FailedLoginLockRepository` ports
+    and `FailedLoginLockAppliedEvent`; the release event is in `account`, because an admin unlock publishes it too
+  - `adapter/jdbc`, `adapter/redis` (the count of failed logins), `adapter/spring` (bcrypt and Argon2); the two
+    `AccountCacheEvicting*` decorators sit in `adapter`
+- `ticket`: the one-time proofs behind the links, wired by `TicketConfig`
+  - `domain`: `Ticket`, `TicketCreator` and `TicketRepository`; `adapter/jdbc`
 - `role`: roles and groups, wired by `RoleConfig`
   - `domain`: `Role`, `Group`, `RoleRepository`, `GroupRepository` and `Administration` (is the caller an Administrator)
   - `adapter/jdbc`, `adapter/redis` (the cached form of the roles), `adapter/security` (the one definition of an
@@ -37,18 +58,24 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
 
 The database schema is `src/main/resources/data/schema.sql`. The server does not run it: the operator does.
 
-Still to come: the domains `password` and `ticket`, since the server is split by domain, each with its own
-`domain`, `adapter/<technology>`, `api` where it has endpoints, and its wiring class in the domain's root package; and
-`management`, for actuator endpoints, for operators only. There is no `web`: account holders' pages stay on the
-authorization server.
+The server is split by domain, each with its own `domain`, `adapter/<technology>`, `api` where it has endpoints, and
+its wiring class in the domain's root package. Still to come: `management`, for actuator endpoints, for operators only.
+There is no `web`: account holders' pages stay on the authorization server.
 
 ## Configuration
 
 - `identity.authorization-server.jwk-set-uri` (required): the keys that verify the callers' tokens.
+- `identity.front-channel-base-url` (required): where the pages of the verification and reset links are.
 - `identity.cors.allowed-origins`: see below.
+- `ticket.ttl.{reset-password,email-verification}`: how long a link works, 15 minutes and 24 hours.
 - `identity.role.protected-from-delete`: the Protected Roles, `ROLE_USER,VAUTHENTICATOR_ADMIN` by default.
 - `identity.cache.role.{enabled,ttl,name}`: the Redis cache of the roles, off by default.
 - `identity.cache.account.{enabled,ttl,name}`: the Redis cache of the accounts, off by default.
+- `password.policy.*`, `password.password-history.*`: the authorization server's keys, with the defaults of its chart.
+- `password.password-life-cycle.cron`: when the lifecycle rules are evaluated, hourly by default. A test that starts
+  the whole server sets it to `-`, so the job never runs in the middle of another test.
+- `password-encoder.implementation.{bcrypt,argon2}`: see the README.
+- `login.failed-login-lock.{threshold,duration}`: the authorization server's keys and defaults, 5 and 1 minute.
 - `event.consumer.enable.logger-event-consumer`: writes every event to the log, off by default.
 
 ## Conventions For Changes
@@ -57,11 +84,26 @@ authorization server.
   the other domains' `domain`, the JDK, Kotlin, SLF4J and the platform's `extensions` and `events`; only the wiring
   knows the adapters; a domain never uses another domain's `adapter` or `api`.
 - A write of several statements runs in the JDBC adapter's `TransactionOperations`, not in `@Transactional`.
-- A stored account changes only through `AccountRepository.update`, which reads it from the database under a row lock:
-  checks on the account belong inside its change, which receives the stored row.
+- A stored account changes through `AccountRepository.update`, which reads it from the database under a row lock:
+  checks on the account belong inside its change, which receives the stored row. Two writes happen outside it:
+  `AccountPasswords` writes the password (a completed mandatory change clears the mandatory action with it), and conditional `UPDATE`s
+  (`FailedLoginLockRepository`) apply the Failed-Login Lock and release it when it expires. `update` never writes the
+  password.
+- A password is hashed and matched outside any database transaction: both are slow on purpose.
+- The Password Check and the Failed-Login Lock read accounts from `liveAccountRepository`, never the cache: a lock, a
+  changed role or a changed password counts at once.
+- Every answer of the Password Check costs one match: the hashing costs the same for an unknown username.
+- The password hashes of both servers must match each other, so the algorithms, their parameters and the property that
+  chooses one change in both or in neither.
 - Deleting a role or a group cascades into accounts, so it clears the account cache.
-- Every class that writes accounts calls `AccountAdministration`; `AdministrationArchitectureTest` fails the build
-  otherwise.
+- Every class that writes accounts (`AccountRepository.update` and `create`, and every method of `AccountPasswords`
+  but `hashOf`) or password lifecycle rules (every method of `PasswordLifeCycleRepository` but the finds and
+  `updateLastEvaluationDate`, the job excepted) calls `AccountAdministration`, also when it passes the write as a method reference; `AdministrationArchitectureTest` fails
+  the build otherwise.
+- A use case that sets a password also stores it in the `PasswordHistoryRepository`: no event carries a password or a
+  hash.
+- A ticket is read and redeemed for one purpose only. A reset checks the policy and hashes before redeeming, so a
+  refused password leaves the link usable.
 - A use case is a plain class in `domain`, named with a verb and run with `execute`; a `@Bean` function creates it.
 - An endpoint that moves here from the authorization server keeps its path, JSON, status codes and scopes.
 - A password, hash, Ticket, link, username or email is never in a URL, log line or span of a new endpoint or client.

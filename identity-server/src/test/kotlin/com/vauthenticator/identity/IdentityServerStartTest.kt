@@ -2,7 +2,9 @@ package com.vauthenticator.identity
 
 import com.vauthenticator.identity.support.JdbcUtils
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.springframework.boot.SpringApplication
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalManagementPort
 import org.springframework.boot.test.web.server.LocalServerPort
@@ -18,6 +20,8 @@ import java.net.http.HttpResponse
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = [
         "identity.authorization-server.jwk-set-uri=http://127.0.0.1:1/jwks",
+        "identity.front-channel-base-url=https://auth.example.com",
+        "password.password-life-cycle.cron=-",
         "identity.cors.allowed-origins=http://management.example.com"
     ]
 )
@@ -92,5 +96,21 @@ class IdentityServerStartTest {
 
         assertThat(response.statusCode()).isEqualTo(403)
         assertThat(response.headers().firstValue("Access-Control-Allow-Origin")).isEmpty()
+    }
+
+    @Test
+    fun `does not start without the address of the pages the links open`() {
+        val failure = assertThrows(Exception::class.java) {
+            SpringApplication(IdentityServerApplication::class.java).run(
+                "--server.port=0",
+                "--management.server.port=-1",
+                "--identity.authorization-server.jwk-set-uri=http://127.0.0.1:1/jwks",
+                "--spring.datasource.url=${JdbcUtils.URL}",
+                "--spring.datasource.username=${JdbcUtils.USER}",
+                "--spring.datasource.password=${JdbcUtils.PASSWORD}"
+            ).close()
+        }
+
+        assertThat(failure).hasStackTraceContaining("identity.front-channel-base-url")
     }
 }

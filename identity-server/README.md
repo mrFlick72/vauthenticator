@@ -7,27 +7,45 @@ See `CONTEXT.md` for the vocabulary and the root `docs/adr/0006` for why it is a
 
 ## API
 
-Every endpoint takes an access token of the authorization server. An Administrator token passes every scope check.
+Every endpoint takes an access token of the authorization server, except the password reset, which the ticket of the
+link authorizes. An Administrator token passes every scope check.
 
-| Endpoint                                | Scope                  |
-|-----------------------------------------|------------------------|
-| `GET /api/admin/accounts/{email}/email` | `admin:account-reader` |
-| `PUT /api/admin/accounts`               | `admin:account-writer` |
-| `PUT /api/accounts` (own profile)       | none, account holders  |
-| `GET /api/roles`                        | `admin:role-reader`    |
-| `PUT /api/roles`                        | `admin:role-writer`    |
-| `DELETE /api/roles/{roleId}`            | `admin:role-eraser`    |
-| `GET /api/groups`                       | `admin:group-reader`   |
-| `PUT /api/groups`                       | `admin:group-writer`   |
-| `PUT /api/groups/{groupId}/roles`       | `admin:group-writer`   |
-| `DELETE /api/groups/{groupId}`          | `admin:group-eraser`   |
+| Endpoint                                | Scope                                    |
+|-----------------------------------------|------------------------------------------|
+| `POST /api/accounts` (signup)           | `admin:signup`                           |
+| `PUT /api/verify-challenge`             | `admin:email-verify`                     |
+| `PUT /api/reset-password-challenge`     | `admin:reset-password`                   |
+| `PUT /api/reset-password/{ticket}`      | none, no token                           |
+| `PUT /api/accounts/password`            | `admin:change-password`, account holders |
+| `GET /api/admin/accounts/{email}/email` | `admin:account-reader`                   |
+| `PUT /api/admin/accounts`               | `admin:account-writer`                   |
+| `PUT /api/accounts` (own profile)       | none, account holders                    |
+| `GET /api/roles`                        | `admin:role-reader`                      |
+| `PUT /api/roles`                        | `admin:role-writer`                      |
+| `DELETE /api/roles/{roleId}`            | `admin:role-eraser`                      |
+| `GET /api/groups`                       | `admin:group-reader`                     |
+| `PUT /api/groups`                       | `admin:group-writer`                     |
+| `PUT /api/groups/{groupId}/roles`       | `admin:group-writer`                     |
+| `DELETE /api/groups/{groupId}`          | `admin:group-eraser`                     |
+
+The password lifecycle rules take `admin:password-lifecycle-editor`. Their requests and answers are the authorization
+server's, see `auth-server/docs/password-lifecycle.md`:
+
+- `GET /api/admin/accounts/{userName}/password/lifecycle`
+- `PUT` and `DELETE /api/admin/accounts/{userName}/password/lifecycle/{action}`
+- `POST` and `DELETE /api/admin/accounts/password/lifecycle/{action}/bulk`
+
+A signup never says which roles or groups the account gets: they are ignored, the account has `ROLE_USER` only and
+stays locked until its email is verified. A verification or reset link is only handed on as an event: nothing sends it
+yet.
 
 ## Configuration
 
 The API listens on port 8080. The actuator listens on port 8081 (`management.server.port`), which is never exposed
 outside the cluster.
 
-Apply `src/main/resources/data/schema.sql` to the database first: the server does not create its tables.
+Apply `src/main/resources/data/schema.sql` to the database first: the server does not create its tables. The role
+`ROLE_USER` must exist before the first signup (the Tenant Setup will create it).
 
 ```yaml
 spring:
@@ -40,6 +58,7 @@ spring:
       host: redis
 
 identity:
+  front-channel-base-url: https://auth.example.com  # required: where the pages of the verification and reset links are
   authorization-server:                   # required: the keys that verify the tokens of the API's callers
     jwk-set-uri: https://auth.example.com/oauth2/jwks
   cors:
@@ -56,6 +75,29 @@ identity:
       ttl: 1h
       name: identity_account_cache
 
+# password and login keep the authorization server's names: copy the values of your installation.
+# The password values are the defaults of its chart, the login ones its own defaults
+password:
+  policy:
+    minSize: 1
+    minSpecialSymbol: 1
+    enablePasswordReusePrevention: true   # refuses the passwords of the history
+  password-history:
+    history-evaluation-limit: 1           # how many past passwords are refused
+    max-history-allowed-size: 3           # how many are kept
+  password-life-cycle:
+    cron: "0 0 * * * *"                   # when the lifecycle rules are evaluated, hourly by default; every replica evaluates them
+
+ticket:
+  ttl:                                    # how long the links work, the authorization server's keys and defaults
+    reset-password: 15m
+    email-verification: 24h
+
+login:
+  failed-login-lock:
+    threshold: 5                          # consecutive wrong passwords that lock the account, 0 or less for no lock
+    duration: 1m                          # how long the lock lasts
+
 event:
   consumer:
     enable:
@@ -63,6 +105,20 @@ event:
 ```
 
 The server starts when the authorization server cannot be reached.
+
+### Password hashing
+
+Passwords are hashed with bcrypt. Both settings below are needed for Argon2; with only the second one the server does
+not start, and `password-encoder.implementation: argon2` changes nothing.
+
+```yaml
+password-encoder:
+  implementation:
+    bcrypt: false
+    argon2: true
+```
+
+This must be the same as on the authorization server, or the passwords copied from it stop matching.
 
 ## Telemetry
 

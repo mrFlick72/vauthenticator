@@ -37,7 +37,7 @@ open class LoggingEventConsumer<in E : VAuthenticatorEvent>(private val eventCon
 
             from the ip address ${it.ipAddress.cappedForLog()}
             with the user agent ${it.userAgent?.cappedForLog() ?: "none"}
-            in the session ${it.sessionReference ?: "none"}
+            in the session ${it.sessionReference?.cappedForLog() ?: "none"}
             """.trimIndent()
         } ?: ""
 

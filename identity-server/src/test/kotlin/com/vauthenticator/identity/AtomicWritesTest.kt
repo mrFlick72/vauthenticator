@@ -108,6 +108,8 @@ abstract class AbstractAtomicWritesTest {
 @SpringBootTest(
     properties = [
         "identity.authorization-server.jwk-set-uri=http://127.0.0.1:1/jwks",
+        "identity.front-channel-base-url=https://auth.example.com",
+        "password.password-life-cycle.cron=-",
         "management.server.port=-1"
     ]
 )
@@ -116,6 +118,8 @@ class AtomicWritesTest : AbstractAtomicWritesTest()
 @SpringBootTest(
     properties = [
         "identity.authorization-server.jwk-set-uri=http://127.0.0.1:1/jwks",
+        "identity.front-channel-base-url=https://auth.example.com",
+        "password.password-life-cycle.cron=-",
         "management.server.port=-1",
         "identity.cache.account.enabled=true",
         "identity.cache.account.name=identity_account_cache_atomic_test",

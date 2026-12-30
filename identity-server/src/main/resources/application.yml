@@ -22,6 +22,16 @@ identity:
       ttl: 1h
       name: identity_account_cache
 
+# the authorization server's names with its chart's default values, so an installation copies its own
+password:
+  password-history:
+    history-evaluation-limit: 1
+    max-history-allowed-size: 3
+  policy:
+    minSize: 1
+    minSpecialSymbol: 1
+    enablePasswordReusePrevention: true
+
 event:
   consumer:
     enable:

@@ -16,12 +16,26 @@ class AccountAdministration(private val administration: Administration) {
         }
     }
 
-    // for admin operations on someone else's account, not for the account holder's own flows
+    // only the new account counts: comparing it with a stored one would tell a signup whether its username
+    // belongs to an Administrator, and creating over an existing account fails anyway
+    fun checkCreate(requested: Account) {
+        if (isAdministrator(requested)) {
+            administration.requireAdministrator()
+        }
+    }
+
+    // for admin operations on someone else's account; the account holder's own flows (password reset and change,
+    // email verification) and the password lifecycle job do not call it
     fun checkManage(stored: Account) {
         if (isAdministrator(stored)) {
             administration.requireAdministrator()
         }
     }
+
+    // for bulk admin operations, which skip the accounts the caller cannot manage instead of failing
+    fun managesEveryAccount(): Boolean = administration.isAdministrator()
+
+    fun canManage(stored: Account): Boolean = !isAdministrator(stored) || administration.isAdministrator()
 
     private fun isAdministrator(account: Account?) =
         account?.authorities.orEmpty().contains(Role.adminRole().name)
