@@ -37,11 +37,11 @@ Order: 1 first. 2 → 3 → 4 → 5 → 6. 7 needs only 1, so it can run beside 
 - A password, hash, Ticket, link, username or email is never in a URL, log line or span of a new endpoint or client. Client-controlled text is logged through `escapedForLog()`.
 - Upgrade notes and changelog only in `changelog/0.11.md`; do not bump chart versions.
 - Never commit `target/`, `.agents/`, `.claude/skills/` or `suggestion.md`.
-- Tests of `identity-server`: `./mvnw test -pl identity-server -am` from the root, with PostgreSQL on 5432 and Redis on 6379.
+- Tests of `identity-server`: `./mvnw test -pl identity-server -am` from the root, with PostgreSQL on 5432 and Redis on 6379. `-am` also runs the platform's tests, which need LocalStack on 4566; without it run `./mvnw install -pl platform/platform,platform/platform-otel-extension -am -DskipTests` once, then `./mvnw clean package -pl identity-server`.
 
 ## Design decisions this plan adds to the ADR
 
-1. **`Account` has no password.** Today `AccountRepository.save` writes the whole row, hash included. With the hash out of the cache, saving a cached account would erase the password, so the hash gets its own port, `AccountPasswords`, and `save` never touches the column.
+1. **`Account` has no password.** Today `AccountRepository.save` writes the whole row, hash included. With the hash out of the cache, saving a cached account would erase the password, so the hash gets its own port, `AccountPasswords`, and no account update touches the column. `save` becomes `update(username, change)`, which reads, changes and writes the row in one transaction. Every later task that changes an account uses it.
 2. **"Not found" is a `200` with `"account": null`.** A `404` could also come from a wrong address or a proxy, and would skip a mandatory password change. The client treats every status it does not expect as an outage.
 3. **Accounts are looked up with `POST` and a body**, so no email reaches access logs or spans.
 4. **Internal operations live under `/internal/**`.** The chart's Ingress and HTTPRoute expose `/api` only.
@@ -135,12 +135,12 @@ Branch `485-identity-server`. It takes the ADR, this plan and `identity-server/C
 
 **Interfaces:** Produces
 - `Account` as today **without `password`**
-- `AccountRepository { accountFor(username: String): Account?; save(account: Account); create(account: Account, passwordHash: String); findUserNamesMatching(pattern, after, size) }`
+- `AccountRepository { accountFor(username: String): Account?; update(username: String, change: (Account) -> Account): Account?; create(account: Account, passwordHash: String); findUserNamesMatching(pattern, after, size) }`
 - `AccountAdministration`, `UpdateAccountAsAdmin.execute(request, clientAppId)` (today `AccountUpdateAdminAction`), `SaveAccount.execute(userName: String, account)`
 - `GET /api/admin/accounts/{email}/email`, `PUT /api/admin/accounts`, `PUT /api/accounts`
 
 - [ ] Write the new tests:
-  - `JdbcAccountRepositoryTest.saving an account leaves its password hash as it is`
+  - `JdbcAccountRepositoryTest.updating an account leaves its password hash as it is`
   - `AccountCacheContentConverterTest.the cached account has no password`: the JSON contains neither `password` nor the hash
 - [ ] Bring the decorators that evict the account cache when a role or a group changes, with their tests: they need the account cache of this task
 - [ ] Put `FailedLoginLockReleasedEvent` in `account/domain`, since the admin update publishes it, and a minimal `config/EventsConfig.kt` (the platform's dispatcher and logger, nothing published on a Channel until PR 4)
@@ -273,10 +273,11 @@ Branch `485-identity-chart`.
 
 ### Task 5.1: chart, Kafka and release
 
-**Files:** Create `helm-charts/charts/identity-server/` (from `communication-server`'s chart). Modify `charts/vauthenticator/{values.yaml,templates/kafka-provisioning.yaml,templates/kafka-secrets.yaml}`, `helm-charts/{AGENTS.md,README.md}`, `charts/README.md`, `.github/workflows/release.yml` (version, image, chart), `changelog/0.11.md`.
+**Files:** Create `helm-charts/charts/identity-server/` (from `communication-server`'s chart). Modify `charts/vauthenticator/{values.yaml,templates/kafka-provisioning.yaml,templates/kafka-secrets.yaml}`, `helm-charts/{AGENTS.md,README.md}`, `charts/README.md`, `.github/workflows/release.yml` (version, image, chart), `.github/workflows/identity-server-build.yml` (push of the image), `changelog/0.11.md`.
 
 **Interfaces:** Produces Service `identity-server` on port 8080; Kafka values `kafka.identityEventChannel: identity-server-events` and `kafka.users.identityServer.username: identity-server`; required chart values `application.datasource.url`, `application.authorizationServer.baseUrl`, `application.frontChannelBaseUrl`, `application.cors.allowedOrigins`.
 
+- [ ] In `identity-server-build.yml`, push the image to Docker Hub, as the sibling workflows do
 - [ ] Provision topics `identity-server-events` and `identity-server-events-dead-letter`. ACLs: the identity server writes the first; the communication server reads it and writes the dead letter
 - [ ] The Ingress and HTTPRoute route `/api` only; add an optional NetworkPolicy, off by default
 - [ ] Run `helm lint charts/identity-server` with the required values, and `helm template` with the Ingress and the HTTPRoute on. Expected: no failure, and `/api` is the only path in both
@@ -431,7 +432,7 @@ Branch `485-cutover`. It changes several projects on purpose: the contract betwe
 
 ### Task 8.6: documentation, website, changelog
 
-**Files:** Modify `auth-server/{CONTEXT.md,AGENTS.md,README.md,docs/*}`, `CONTEXT-MAP.md`, root `AGENTS.md`, `website/src/pages/{architecture.md,install/*,features/*}`, `changelog/0.11.md`. Move `password-lifecycle.md` and `failed-login-lock.md` to `identity-server/docs`. The glossary split of `auth-server/CONTEXT.md` and `CONTEXT-MAP.md` is already written in commit `762c6ed58`: apply it again.
+**Files:** Modify `auth-server/{CONTEXT.md,AGENTS.md,README.md,docs/*}`, `CONTEXT-MAP.md`, root `AGENTS.md`, `website/src/pages/{architecture.md,install/*,features/*}`, `changelog/0.11.md`. Move `password-lifecycle.md` and `failed-login-lock.md` to `identity-server/docs`. The glossary split of `auth-server/CONTEXT.md` and `CONTEXT-MAP.md` is already written in commit `762c6ed58` (found among the commits of PR 2 if the PR is squash-merged): apply it again.
 
 - [ ] Changelog upgrade notes: the identity server is required and login stops without it; the database copy; the same `password-encoder.implementation`; topics and ACLs for an external Kafka; new chart values and keys; the API addresses that move; signup ignores roles and groups; reset links to ask for again, verification links for operators to reissue with `PUT /api/verify-challenge`; drop the old tables. Correct the lines #101 and #493 wrote about the communication server's addresses and events
 - [ ] Add "amended by root ADR 0006" to root ADR 0003 and `auth-server` ADRs 0011, 0012, 0014-0018
