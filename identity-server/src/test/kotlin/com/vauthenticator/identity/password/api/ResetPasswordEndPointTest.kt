@@ -108,4 +108,9 @@ class ResetPasswordEndPointTest {
     fun `the new password is not shown`() {
         assertFalse(ResetPasswordRequest("A_NEW_PSWD").toString().contains("A_NEW_PSWD"))
     }
+
+    @Test
+    fun `a challenge request does not show the email`() {
+        assertFalse(ResetPasswordSendVerifyMailRequest(EMAIL).toString().contains(EMAIL))
+    }
 }

@@ -71,7 +71,7 @@ There is no `web`: account holders' pages stay on the authorization server.
 - `identity.role.protected-from-delete`: the Protected Roles, `ROLE_USER,VAUTHENTICATOR_ADMIN` by default.
 - `identity.cache.role.{enabled,ttl,name}`: the Redis cache of the roles, off by default.
 - `identity.cache.account.{enabled,ttl,name}`: the Redis cache of the accounts, off by default.
-- `password.policy.*`, `password.password-history.*`: the authorization server's keys and defaults.
+- `password.policy.*`, `password.password-history.*`: the authorization server's keys, with the defaults of its chart.
 - `password.password-life-cycle.cron`: when the lifecycle rules are evaluated, hourly by default. A test that starts
   the whole server sets it to `-`, so the job never runs in the middle of another test.
 - `password-encoder.implementation.{bcrypt,argon2}`: see the README.
@@ -84,13 +84,15 @@ There is no `web`: account holders' pages stay on the authorization server.
   the other domains' `domain`, the JDK, Kotlin, SLF4J and the platform's `extensions` and `events`; only the wiring
   knows the adapters; a domain never uses another domain's `adapter` or `api`.
 - A write of several statements runs in the JDBC adapter's `TransactionOperations`, not in `@Transactional`.
-- A stored account changes only through `AccountRepository.update`, which reads it from the database under a row lock:
-  checks on the account belong inside its change, which receives the stored row. The password is the exception: it
-  changes only through `AccountPasswords`.
+- A stored account changes through `AccountRepository.update`, which reads it from the database under a row lock:
+  checks on the account belong inside its change, which receives the stored row. Two writes happen outside it:
+  `AccountPasswords` writes the password (and clears the mandatory action with it), and conditional `UPDATE`s
+  (`FailedLoginLockRepository`) apply the Failed-Login Lock and release it when it expires. `update` never writes the
+  password.
 - A password is hashed and matched outside any database transaction: both are slow on purpose.
 - The Password Check and the Failed-Login Lock read accounts from `liveAccountRepository`, never the cache: a lock, a
   changed role or a changed password counts at once.
-- Every answer of the Password Check costs one match, so its time does not tell which accounts exist.
+- Every answer of the Password Check costs one match: the hashing costs the same for an unknown username.
 - The password hashes of both servers must match each other, so the algorithms, their parameters and the property that
   chooses one change in both or in neither.
 - Deleting a role or a group cascades into accounts, so it clears the account cache.

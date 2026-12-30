@@ -44,7 +44,8 @@ yet.
 The API listens on port 8080. The actuator listens on port 8081 (`management.server.port`), which is never exposed
 outside the cluster.
 
-Apply `src/main/resources/data/schema.sql` to the database first: the server does not create its tables.
+Apply `src/main/resources/data/schema.sql` to the database first: the server does not create its tables. The role
+`ROLE_USER` must exist before the first signup (the Tenant Setup will create it).
 
 ```yaml
 spring:
@@ -74,7 +75,8 @@ identity:
       ttl: 1h
       name: identity_account_cache
 
-# password and login keep the authorization server's names and defaults: copy the values of your installation
+# password and login keep the authorization server's names: copy the values of your installation.
+# The password values are the defaults of its chart, the login ones its own defaults
 password:
   policy:
     minSize: 1
@@ -84,14 +86,14 @@ password:
     history-evaluation-limit: 1           # how many past passwords are refused
     max-history-allowed-size: 3           # how many are kept
   password-life-cycle:
-    cron: "0 0 * * * *"                   # when the lifecycle rules are evaluated, hourly by default. Every replica does
+    cron: "0 0 * * * *"                   # when the lifecycle rules are evaluated, hourly by default; every replica evaluates them
 
 ticket:
   ttl:                                    # how long the links work, the authorization server's keys and defaults
     reset-password: 15m
     email-verification: 24h
 
-login:                                    # the authorization server's keys and defaults here too
+login:
   failed-login-lock:
     threshold: 5                          # consecutive wrong passwords that lock the account, 0 or less for no lock
     duration: 1m                          # how long the lock lasts

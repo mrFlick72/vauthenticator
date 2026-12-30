@@ -8,6 +8,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.support.BeanDefinitionOverrideException
 import org.springframework.boot.convert.ApplicationConversionService
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
@@ -75,7 +76,11 @@ class PasswordConfigTest {
     @Test
     fun `argon2 next to bcrypt stops the start`() {
         contextRunner.withPropertyValues("password-encoder.implementation.argon2=true")
-            .run { assertThat(it).hasFailed() }
+            .run {
+                assertThat(it.startupFailure)
+                    .isInstanceOf(BeanDefinitionOverrideException::class.java)
+                    .hasMessageContaining("Invalid bean definition with name 'passwordHasher'")
+            }
     }
 
     @Test

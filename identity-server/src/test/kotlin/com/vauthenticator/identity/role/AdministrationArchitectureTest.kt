@@ -1,14 +1,14 @@
 package com.vauthenticator.identity.role
 
-import com.vauthenticator.identity.password.domain.AccountPasswords
-import com.vauthenticator.identity.password.domain.lifecycle.PasswordLifeCycleAction
-import com.vauthenticator.identity.password.domain.lifecycle.PasswordLifeCycleRepository
 import com.tngtech.archunit.base.DescribedPredicate
 import com.tngtech.archunit.core.domain.AccessTarget
 import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClasses
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
+import com.vauthenticator.identity.password.domain.AccountPasswords
+import com.vauthenticator.identity.password.domain.lifecycle.PasswordLifeCycleAction
+import com.vauthenticator.identity.password.domain.lifecycle.PasswordLifeCycleRepository
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.util.function.BiConsumer
@@ -29,6 +29,9 @@ class AdministrationArchitectureTest {
 
     // all the others write, so that a new method is covered by itself
     private val passwordReads = setOf("hashOf")
+
+    // the finds read, and the job alone advances a rule
+    private fun isLifeCycleRead(method: String) = method.startsWith("find") || method == "updateLastEvaluationDate"
 
     private val mainClasses = ClassFileImporter()
         .withImportOption(ImportOption.DoNotIncludeTests())
@@ -66,7 +69,7 @@ class AdministrationArchitectureTest {
         writersOfAccounts(classes) - checkers(classes)
 
     private fun writersOfLifeCycleRules(classes: JavaClasses): Set<String> =
-        writers(classes) { it.owner.isAssignableTo(lifeCycleRules) && it.name in setOf("store", "delete") } -
+        writers(classes) { it.owner.isAssignableTo(lifeCycleRules) && !isLifeCycleRead(it.name) } -
             lifeCycleJob
 
     private fun uncheckedWritersOfLifeCycleRules(classes: JavaClasses): Set<String> =
@@ -128,6 +131,12 @@ class AdministrationArchitectureTest {
     }
 
     @Test
+    fun `a writer using a method added to the lifecycle repository later is caught`() {
+        assertThat(uncheckedWritersOfLifeCycleRules(importedWithNested(UncheckedNewLifeCycleRuleWrite::class.java)))
+            .containsExactly(UncheckedNewLifeCycleRuleWrite::class.java.name)
+    }
+
+    @Test
     fun `only the security context decides who is an administrator`() {
         val implementations = mainClasses
             .filter { it.isAssignableTo("com.vauthenticator.identity.role.domain.Administration") && !it.isInterface }
@@ -182,4 +191,12 @@ private class UncheckedPasswordChangeForJava(private val accountPasswords: Accou
 
 private class UncheckedLifeCycleRuleWrite(private val repository: PasswordLifeCycleRepository) {
     fun execute() = repository.delete("a user", PasswordLifeCycleAction.ACCOUNT_LOCK)
+}
+
+private interface ExtendedPasswordLifeCycleRepository : PasswordLifeCycleRepository {
+    fun expireAll()
+}
+
+private class UncheckedNewLifeCycleRuleWrite(private val repository: ExtendedPasswordLifeCycleRepository) {
+    fun execute() = repository.expireAll()
 }

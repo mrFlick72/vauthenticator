@@ -86,6 +86,8 @@ class CachedAccountTest {
 
         updateAccountAsAdmin.execute(AdminAccountApiRequest(email = EMAIL), A_CLIENT_APP_ID)
 
+        assertThat(accountRepository.accountFor(EMAIL)?.mandatoryAction)
+            .isEqualTo(AccountMandatoryAction.NO_ACTION)
         assertThat(accountPasswords.hashOf(EMAIL)).isEqualTo(A_NEW_HASH)
     }
 

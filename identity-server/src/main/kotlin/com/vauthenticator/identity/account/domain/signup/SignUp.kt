@@ -3,6 +3,7 @@ package com.vauthenticator.identity.account.domain.signup
 import com.vauthenticator.identity.account.domain.Account
 import com.vauthenticator.identity.account.domain.AccountAdministration
 import com.vauthenticator.identity.account.domain.AccountMandatoryAction
+import com.vauthenticator.identity.account.domain.AccountRegistrationException
 import com.vauthenticator.identity.account.domain.AccountRepository
 import com.vauthenticator.identity.account.domain.Date
 import com.vauthenticator.identity.account.domain.Phone
@@ -36,11 +37,15 @@ class SignUp(
     private val passwordHasher: PasswordHasher,
     private val passwordHistoryRepository: PasswordHistoryRepository,
     private val accountRepository: AccountRepository,
+    private val liveAccountRepository: AccountRepository,
     private val accountAdministration: AccountAdministration,
     private val eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
     private val clock: Clock
 ) {
     fun execute(clientAppId: String, newAccount: NewAccount) {
+        // before the policy; two signups at once are still told apart by the create
+        liveAccountRepository.accountFor(newAccount.email)
+            ?.let { throw AccountRegistrationException("the account already exists") }
         passwordPolicy.accept(newAccount.email, newAccount.password)
         val hash = passwordHasher.hash(newAccount.password)
         val account = accountFor(newAccount)

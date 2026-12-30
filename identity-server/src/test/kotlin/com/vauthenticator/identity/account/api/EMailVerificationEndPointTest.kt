@@ -14,6 +14,7 @@ import io.mockk.junit5.MockKExtension
 import io.mockk.just
 import io.mockk.runs
 import io.mockk.verify
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -105,5 +106,10 @@ class EMailVerificationEndPointTest {
             .andExpect(status().isNoContent)
         mockMvc.perform(challenge().principal(principalFor(A_CLIENT_APP_ID, EMAIL, listOf(VAUTHENTICATOR_ADMIN))))
             .andExpect(status().isNoContent)
+    }
+
+    @Test
+    fun `a challenge request does not show the email`() {
+        assertFalse(EMailVerificationRequest(EMAIL).toString().contains(EMAIL))
     }
 }

@@ -89,7 +89,9 @@ class ResetPasswordAtOnceTest {
         val winner = results.single { it.isSuccess }.getOrThrow()
         assertThat(results.single { it.isFailure }.exceptionOrNull()).isInstanceOf(InvalidTicketException::class.java)
         assertThat(accountPasswords.hashOf(EMAIL)).isEqualTo("hash-of-$winner")
-        assertThat(history.load(EMAIL)).hasSize(1)
+        // the rows: load answers at most the passwords the policy looks at
+        assertThat(jdbcClient.sql("SELECT password FROM PASSWORD_HISTORY").query(String::class.java).list())
+            .containsExactly("hash-of-$winner")
         assertThat(events.dispatched).hasSize(1)
     }
 }

@@ -4,9 +4,11 @@ interface AccountRepository {
     fun accountFor(username: String): Account?
 
     /**
-     * The only way to change a stored account: [change] gets it as the database holds it, locked against other
-     * updates until what it returns is written. The password is never written. An exception thrown by [change]
-     * writes nothing.
+     * Changes a stored account: [change] gets it as the database holds it, locked against other updates until what
+     * it returns is written. The password is never written. An exception thrown by [change] writes nothing.
+     *
+     * Two writes happen outside it: `AccountPasswords` writes the password, and clears the mandatory action with it,
+     * and conditional `UPDATE`s apply the Failed-Login Lock and release it when it expires.
      *
      * @return the account as it was before the change, or null, without calling [change], when there is none
      * @throws AccountUsernameChangeException when [change] returns another username

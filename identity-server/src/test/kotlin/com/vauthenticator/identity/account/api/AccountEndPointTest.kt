@@ -1,54 +1,54 @@
 package com.vauthenticator.identity.account.api
 
+import com.vauthenticator.identity.account.domain.Account
 import com.vauthenticator.identity.account.domain.AccountAdministration
 import com.vauthenticator.identity.account.domain.AccountRepository
-import com.vauthenticator.identity.account.domain.Account
 import com.vauthenticator.identity.account.domain.Date
+import com.vauthenticator.identity.account.domain.Phone
+import com.vauthenticator.identity.account.domain.SaveAccount
 import com.vauthenticator.identity.account.domain.UserLocale
 import com.vauthenticator.identity.account.domain.signup.NewAccount
 import com.vauthenticator.identity.account.domain.signup.SignUp
-import com.vauthenticator.identity.password.domain.PasswordPolicyViolation
-import com.vauthenticator.identity.support.RecordingEventsDispatcher
-import com.vauthenticator.identity.support.aPasswordHasher
-import com.vauthenticator.identity.support.SecurityFixture.m2mPrincipalFor
-import io.mockk.every
-import io.mockk.just
-import io.mockk.mockk
-import io.mockk.runs
-import io.mockk.slot
-import jakarta.servlet.ServletException
-import java.time.Clock
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
-import com.vauthenticator.identity.account.domain.Phone
-import com.vauthenticator.identity.account.domain.SaveAccount
 import com.vauthenticator.identity.config.ApiExceptionAdvice
 import com.vauthenticator.identity.config.ApiPermissions
+import com.vauthenticator.identity.password.domain.PasswordPolicyViolation
 import com.vauthenticator.identity.role.adapter.security.SecurityContextAdministration
 import com.vauthenticator.identity.support.A_CLIENT_APP_ID
 import com.vauthenticator.identity.support.AccountFixture.anAccount
 import com.vauthenticator.identity.support.EMAIL
+import com.vauthenticator.identity.support.RecordingEventsDispatcher
+import com.vauthenticator.identity.support.SecurityFixture.m2mPrincipalFor
 import com.vauthenticator.identity.support.SecurityFixture.principalFor
 import com.vauthenticator.identity.support.SecurityFixture.principalWithClaims
 import com.vauthenticator.identity.support.VAUTHENTICATOR_ADMIN
+import com.vauthenticator.identity.support.aPasswordHasher
 import com.vauthenticator.identity.support.holding
 import io.mockk.Called
+import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.runs
+import io.mockk.slot
 import io.mockk.verify
+import jakarta.servlet.ServletException
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import tools.jackson.databind.ObjectMapper
+import java.time.Clock
 
 private const val ENDPOINT = "/api/accounts"
 
@@ -279,10 +279,12 @@ internal class AccountEndPointTest {
         val accounts = mockk<AccountRepository>()
         val created = slot<Account>()
         every { accounts.create(capture(created), any()) } just runs
+        every { accounts.accountFor(EMAIL) } returns null
         val realSignUp = SignUp(
             mockk(relaxed = true),
             aPasswordHasher,
             mockk(relaxed = true),
+            accounts,
             accounts,
             AccountAdministration(SecurityContextAdministration()),
             RecordingEventsDispatcher(),

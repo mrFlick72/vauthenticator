@@ -5,6 +5,7 @@ import com.vauthenticator.identity.account.domain.Account
 import com.vauthenticator.identity.account.domain.AccountRepository
 import com.vauthenticator.identity.password.domain.CheckPassword
 import com.vauthenticator.identity.password.domain.PasswordCheck
+import com.vauthenticator.identity.password.domain.PasswordHasher
 import com.vauthenticator.identity.password.domain.RefusalReason
 import com.vauthenticator.identity.password.domain.failedloginlock.ConsecutiveFailedLogins
 import com.vauthenticator.identity.support.A_CLIENT_APP_ID
@@ -59,6 +60,9 @@ class PasswordCheckTest {
 
     @Autowired
     lateinit var checkPassword: CheckPassword
+
+    @Autowired
+    lateinit var passwordHasher: PasswordHasher
 
     @Autowired
     lateinit var consecutiveFailedLogins: ConsecutiveFailedLogins
@@ -154,12 +158,21 @@ class PasswordCheckTest {
     }
 
     @Test
-    fun `a password longer than what bcrypt reads is refused as bad credentials`() {
+    fun `a long wrong password is refused as bad credentials, also for an unknown username`() {
         accountRepository.create(account, A_BCRYPT_HASH)
         val tooLong = "a".repeat(100)
 
         assertThat(check(tooLong)).isEqualTo(PasswordCheck.Refused(RefusalReason.BAD_CREDENTIALS))
         assertThat(checkPassword.execute("unknown@domain.com", tooLong, A_CLIENT_APP_ID))
             .isEqualTo(PasswordCheck.Refused(RefusalReason.BAD_CREDENTIALS))
+    }
+
+    // bcrypt reads 72 bytes of a password: what follows them does not count against a stored one
+    @Test
+    fun `a stored password of 72 bytes is proven with a suffix after it`() {
+        val stored = "a!".repeat(36)
+        accountRepository.create(account, passwordHasher.hash(stored))
+
+        assertThat(check(stored + "a suffix")).isEqualTo(PasswordCheck.Proven(account))
     }
 }

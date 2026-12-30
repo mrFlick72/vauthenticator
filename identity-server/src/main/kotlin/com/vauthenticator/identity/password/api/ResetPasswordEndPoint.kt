@@ -44,4 +44,6 @@ data class ResetPasswordRequest(val newPassword: String) {
     override fun toString(): String = "ResetPasswordRequest(*****)"
 }
 
-data class ResetPasswordSendVerifyMailRequest(val email: String)
+data class ResetPasswordSendVerifyMailRequest(val email: String) {
+    override fun toString(): String = "ResetPasswordSendVerifyMailRequest(*****)"
+}

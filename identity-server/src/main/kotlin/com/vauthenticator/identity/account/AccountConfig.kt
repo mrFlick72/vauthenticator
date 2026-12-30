@@ -77,6 +77,8 @@ class SignUpConfig {
         passwordHasher: PasswordHasher,
         passwordHistoryRepository: PasswordHistoryRepository,
         accountRepository: AccountRepository,
+        // never the cache: an account that exists counts at once
+        @Qualifier("liveAccountRepository") liveAccountRepository: AccountRepository,
         accountAdministration: AccountAdministration,
         eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
         clock: Clock
@@ -85,6 +87,7 @@ class SignUpConfig {
         passwordHasher,
         passwordHistoryRepository,
         accountRepository,
+        liveAccountRepository,
         accountAdministration,
         eventsDispatcher,
         clock

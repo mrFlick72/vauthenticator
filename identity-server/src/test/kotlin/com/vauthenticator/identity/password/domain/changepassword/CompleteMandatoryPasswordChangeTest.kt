@@ -5,7 +5,6 @@ import com.vauthenticator.identity.account.domain.AccountMandatoryAction
 import com.vauthenticator.identity.password.adapter.jdbc.JdbcAccountPasswords
 import com.vauthenticator.identity.password.adapter.jdbc.JdbcPasswordHistoryRepository
 import com.vauthenticator.identity.password.domain.MinimumCharacterPasswordPolicy
-import com.vauthenticator.identity.password.domain.Password
 import com.vauthenticator.identity.password.domain.PasswordPolicyViolation
 import com.vauthenticator.identity.support.A_PASSWORD_HASH
 import com.vauthenticator.identity.support.AccountFixture.anAccount
@@ -50,6 +49,9 @@ class CompleteMandatoryPasswordChangeTest {
         )
     }
 
+    private fun historyRows() =
+        jdbcClient.sql("SELECT password FROM PASSWORD_HISTORY").query(String::class.java).list()
+
     private fun mandatoryAction() = accountRepository.accountFor(EMAIL)?.mandatoryAction
 
     @Test
@@ -58,7 +60,8 @@ class CompleteMandatoryPasswordChangeTest {
 
         assertEquals("hash-of-a new password", accountPasswords.hashOf(EMAIL))
         assertEquals(AccountMandatoryAction.NO_ACTION, mandatoryAction())
-        assertEquals(listOf(Password("hash-of-a new password")), history.load(EMAIL))
+        // the rows: load answers at most the passwords the policy looks at
+        assertEquals(listOf("hash-of-a new password"), historyRows())
         assertEquals(PasswordWasChanged, (events.dispatched.single() as ChangePasswordEvent).payload)
     }
 

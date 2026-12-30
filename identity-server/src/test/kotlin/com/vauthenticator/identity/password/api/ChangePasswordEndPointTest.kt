@@ -119,6 +119,14 @@ class ChangePasswordEndPointTest {
     }
 
     @Test
+    fun `a token whose user_name is its aud names no account holder`() {
+        mockMvc.perform(change(principalFor(A_CLIENT_APP_ID, A_CLIENT_APP_ID, scopes = listOf("admin:change-password"))))
+            .andExpect(status().isForbidden)
+
+        nothingChanges()
+    }
+
+    @Test
     fun `the new password is not shown`() {
         assertFalse(ChangePasswordRequestRepresentation(NEW_PASSWORD).toString().contains(NEW_PASSWORD))
     }

@@ -26,7 +26,7 @@ class CheckPassword(
     private val dummyHash = passwordHasher.hash(UUID.randomUUID().toString())
 
     /**
-     * Every answer costs one match, so that its time tells neither whether the account exists nor its state.
+     * Every answer costs one match, so the hashing costs the same for an unknown username.
      *
      * @param clientAppId the client app of the login, null when it has none
      */
@@ -42,7 +42,7 @@ class CheckPassword(
         val hash = accountPasswords.hashOf(account.username)
         val matches = passwordHasher.matches(password, hash ?: dummyHash) && hash != null
 
-        // the order of Spring Security, which the authorization server's login has always had
+        // the order of Spring Security: the account's state, then the password, then whether it has expired
         return when {
             !account.accountNonLocked -> PasswordCheck.Refused(RefusalReason.LOCKED)
             !account.enabled -> PasswordCheck.Refused(RefusalReason.DISABLED)
@@ -51,7 +51,7 @@ class CheckPassword(
                 failedLoginLock.failedLogin(account.username, client)
                 PasswordCheck.Refused(RefusalReason.BAD_CREDENTIALS)
             }
-            // as before, neither a failed login nor the success that resets the count
+            // neither a failed login nor a success that resets the count
             !account.credentialsNonExpired -> PasswordCheck.Refused(RefusalReason.CREDENTIALS_EXPIRED)
             else -> {
                 failedLoginLock.passwordProven(account.username)

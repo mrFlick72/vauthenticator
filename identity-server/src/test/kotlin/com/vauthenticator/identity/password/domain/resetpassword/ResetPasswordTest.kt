@@ -102,7 +102,7 @@ class ResetPasswordTest {
     fun `a password longer than bcrypt reads leaves the ticket usable`() {
         val bcrypt = BcryptPasswordHasher(BCryptPasswordEncoder(4))
 
-        val error = assertThrows(IllegalArgumentException::class.java) {
+        val error = assertThrows(PasswordPolicyViolation::class.java) {
             resetPasswordWith(bcrypt).execute(RAW_TICKET, "a!".repeat(37))
         }
 

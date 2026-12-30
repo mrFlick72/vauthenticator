@@ -1,16 +1,20 @@
 package com.vauthenticator.identity.password.domain.lifecycle
 
-import com.vauthenticator.platform.events.EventsDispatcher
-import com.vauthenticator.identity.support.AdministrationFixture.accountAdministrationFor
-import com.vauthenticator.identity.support.AdministrationFixture.notAnAdministrator
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.vauthenticator.identity.account.domain.Account
 import com.vauthenticator.identity.account.domain.AccountNotFoundException
 import com.vauthenticator.identity.account.domain.AccountRepository
 import com.vauthenticator.identity.password.domain.lifecycle.PasswordLifeCycleActionAppliedEvent
-import com.vauthenticator.platform.events.VAuthenticatorEvent
-import com.vauthenticator.identity.support.AccountFixture.anAccount
 import com.vauthenticator.identity.role.domain.Role
+import com.vauthenticator.identity.support.AccountFixture.anAccount
+import com.vauthenticator.identity.support.AdministrationFixture.accountAdministrationFor
+import com.vauthenticator.identity.support.AdministrationFixture.notAnAdministrator
 import com.vauthenticator.identity.support.holding
+import com.vauthenticator.platform.events.EventsDispatcher
+import com.vauthenticator.platform.events.VAuthenticatorEvent
+import com.vauthenticator.platform.extensions.toSha256
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
@@ -19,13 +23,15 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
-import java.time.Duration
+import org.slf4j.LoggerFactory
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -114,10 +120,32 @@ abstract class AbstractPasswordLifeCycleStrategyTest {
         val account = accountWithoutActionInEffect()
         val rule = ruleCreatedAt(NOW_DATE_TIME)
         every { accountRepository.accountFor(account.username) } returns account
+        val log = ListAppender<ILoggingEvent>().apply { start() }
+        val logger = LoggerFactory.getLogger(BasePasswordLifeCycleStrategy::class.java) as Logger
+        logger.addAppender(log)
 
-        uut.execute(rule)
+        try {
+            uut.execute(rule)
+        } finally {
+            logger.detachAppender(log)
+        }
 
         verify(exactly = 0) { accountRepository.update(any(), any()) }
+        verify(exactly = 0) { eventsDispatcher.dispatch(any()) }
+        verify(exactly = 0) { passwordLifeCycleRepository.updateLastEvaluationDate(any(), any()) }
+        verify(exactly = 0) { passwordLifeCycleRepository.delete(any(), any()) }
+        val line = log.list.single().formattedMessage
+        assertTrue(line.contains(account.username.toSha256()))
+        assertFalse(line.contains(account.username))
+    }
+
+    @Test
+    fun `when the update fails nothing is published and the rule does not advance`() {
+        val rule = ruleCreatedAt(NOW_DATE_TIME.minusDays(6))
+        every { accountRepository.update(rule.userName, any()) } throws IllegalStateException()
+
+        assertThrows<IllegalStateException> { uut.execute(rule) }
+
         verify(exactly = 0) { eventsDispatcher.dispatch(any()) }
         verify(exactly = 0) { passwordLifeCycleRepository.updateLastEvaluationDate(any(), any()) }
         verify(exactly = 0) { passwordLifeCycleRepository.delete(any(), any()) }

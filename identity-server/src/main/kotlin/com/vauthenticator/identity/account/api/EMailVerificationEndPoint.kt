@@ -27,4 +27,6 @@ class EMailVerificationEndPoint(
     }
 }
 
-data class EMailVerificationRequest(val email: String)
+data class EMailVerificationRequest(val email: String) {
+    override fun toString(): String = "EMailVerificationRequest(*****)"
+}

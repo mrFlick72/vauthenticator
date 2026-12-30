@@ -1,10 +1,10 @@
 package com.vauthenticator.identity.password.domain.lifecycle
 
-import com.vauthenticator.identity.account.domain.AccountNotFoundException
-import com.vauthenticator.identity.support.passwordLifeCycleRule
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
+import com.vauthenticator.identity.account.domain.AccountNotFoundException
+import com.vauthenticator.identity.support.passwordLifeCycleRule
 import com.vauthenticator.platform.extensions.toSha256
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
@@ -19,6 +19,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.slf4j.LoggerFactory
+import java.net.ConnectException
+import java.sql.SQLException
 
 @ExtendWith(MockKExtension::class)
 class EvaluatePasswordLifeCycleRulesTest {
@@ -122,5 +124,30 @@ class EvaluatePasswordLifeCycleRulesTest {
         assertTrue(lines[0].contains("IllegalStateException"))
         assertTrue(lines[1].contains(missing.userName.toSha256()))
         assertTrue(lines.none { it.contains("@email.com") })
+    }
+
+    @Test
+    fun `a failure is logged with its root cause and the SQLState of the database, never a message`() {
+        val userName = "a.failing@email.com"
+        val secret = "Key (username)=($userName) is wrong"
+        val duplicate = passwordLifeCycleRule.copy(userName = "user_1")
+        val unreachable = passwordLifeCycleRule.copy(userName = "user_2")
+        val other = passwordLifeCycleRule.copy(userName = "user_3")
+        every { passwordLifeCycleRepository.findAllRulesAfter(after = null, size = 100) } returns
+                listOf(duplicate, unreachable, other)
+        every { passwordLifeCycleRepository.findAllRulesAfter(after = other, size = 100) } returns emptyList()
+        every { passwordLifeCycleExecutor.execute(duplicate) } throws
+                IllegalStateException(secret, SQLException(secret, "23505"))
+        every { passwordLifeCycleExecutor.execute(unreachable) } throws
+                IllegalStateException(secret, SQLException(secret, "08001", ConnectException(secret)))
+        every { passwordLifeCycleExecutor.execute(other) } throws IllegalArgumentException(secret)
+
+        uut.execute()
+
+        val lines = log.list.map { it.formattedMessage + it.throwableProxy?.message.orEmpty() }
+        assertTrue(lines[0].endsWith("failed: java.lang.IllegalStateException, root cause java.sql.SQLException, SQLState 23505"))
+        assertTrue(lines[1].endsWith("root cause java.net.ConnectException, SQLState 08001"))
+        assertTrue(lines[2].endsWith("root cause java.lang.IllegalArgumentException, SQLState none"))
+        assertTrue(lines.none { it.contains(userName) })
     }
 }
