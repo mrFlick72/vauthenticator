@@ -8,6 +8,7 @@ VAuthenticator is an OpenID Connect and OAuth2 authorization server ecosystem. T
 | --- | --- |
 | `auth-server` | Kotlin/Spring Boot authorization server with OAuth2, OIDC, MFA, account lifecycle, roles, keys, and management APIs. |
 | `communication-server` | Kotlin/Spring Boot server that renders and sends the emails and SMS the authorization server requests over Kafka, and serves the template APIs. |
+| `identity-server` | Kotlin/Spring Boot server that will own accounts, passwords, roles and groups. Being built: nothing uses it yet. |
 | `platform` | Shared parent POM and jar of mechanisms the servers are built on. |
 | `management-ui` | Standalone React/TypeScript admin UI for managing clients, accounts, roles, keys, email and SMS templates, and password lifecycle rules. |
 | `helm-charts` | Helm charts and chart repository docs for Kubernetes deployment. |
@@ -81,7 +82,7 @@ Runtime auth/API settings are loaded from a static `GET /config.json`, generated
 
 | Project | Commands |
 | --- | --- |
-| root (`pom.xml`) | `./mvnw install` builds `platform/`, `auth-server` and `communication-server` in one reactor; `./mvnw test -pl auth-server -am` for auth-server only |
+| root (`pom.xml`) | `./mvnw install` builds `platform/`, `auth-server`, `communication-server` and `identity-server` in one reactor; `./mvnw test -pl auth-server -am` for auth-server only |
 | `communication-server` | from the root: `./mvnw test -pl communication-server -am`, `./mvnw package -pl communication-server -am` |
 | `auth-server` | `../mvnw spring-boot:run` after a root `./mvnw install -DskipTests` |
 | `auth-server/src/main/frontend` | `npm install`, `npm run build`, `npm run production-build`, `npm run watch` |

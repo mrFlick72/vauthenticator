@@ -19,12 +19,12 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
 
 ## Package Map (`com.vauthenticator.identity`)
 
-Several domains, so it is split by domain: `account`, `password`, `role`, `ticket`, each with its own `domain`,
-`adapter/<technology>`, `api` where it has endpoints, and its wiring class in the domain's root package. There is no
-`web`: account holders' pages stay on the authorization server.
+Only `config` exists today: the wiring the domains share, such as the API security filter chain.
 
-- `management`: actuator endpoints, for operators only
-- `config`: the wiring the domains share, such as the API security filter chain
+Still to come: the domains `account`, `password`, `role` and `ticket`, since the server is split by domain, each with its
+own `domain`, `adapter/<technology>`, `api` where it has endpoints, and its wiring class in the domain's root package;
+and `management`, for actuator endpoints, for operators only. There is no `web`: account holders' pages stay on the
+authorization server.
 
 ## Conventions For Changes
 
@@ -39,7 +39,8 @@ Several domains, so it is split by domain: `account`, `password`, `role`, `ticke
 - The keys that verify tokens are fetched with the first token, never at startup.
 - Browser pages call the API cross-origin (the management UI): `identity.cors.allowed-origins` lists the origins
   allowed, on `/api/**` only.
-- The actuator runs on the management port only (`management.server.port`), never exposed outside the cluster.
+- The actuator runs on the management port only (`management.server.port`, 8081 by default), never exposed outside the
+  cluster: it has no authentication.
 
 ## Build And Test
 
@@ -47,6 +48,9 @@ From the repo root:
 
 - `./mvnw test -pl identity-server -am`
 - `./mvnw package -pl identity-server -am` builds `target/vauthenticator-identity.jar`
+
+`-am` also runs the platform's tests, which need LocalStack. Without it, install the platform with `-DskipTests` and
+leave `-am` out.
 
 The tests need PostgreSQL on `localhost:5432` (user and password `postgres`) and Redis on `localhost:6379`. They use
 their own database, `identity_test`, and create it when it is missing.

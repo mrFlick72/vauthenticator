@@ -50,6 +50,7 @@ class WebSecurityConfig {
                 allowedOrigins = cors.allowedOrigins
                 allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 allowedHeaders = listOf("*")
+                // no cookie is read, but the management UI calls with credentials: 'include'
                 allowCredentials = true
                 maxAge = 3600
             })

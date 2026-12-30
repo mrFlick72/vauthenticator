@@ -7,7 +7,8 @@ See `CONTEXT.md` for the vocabulary and the root `docs/adr/0006` for why it is a
 
 ## Configuration
 
-The API listens on port 8080.
+The API listens on port 8080. The actuator listens on port 8081 (`management.server.port`), which is never exposed
+outside the cluster.
 
 ```yaml
 spring:
@@ -24,10 +25,6 @@ identity:
     jwk-set-uri: https://auth.example.com/oauth2/jwks
   cors:
     allowed-origins: https://management.example.com  # the management UI, which calls the API from the browser
-
-management:
-  server:
-    port: 8081                            # the actuator, never exposed outside the cluster
 ```
 
 The server starts when the authorization server cannot be reached.

@@ -1,3 +1,8 @@
 spring:
   application:
     name: vauthenticator-identity
+
+management:
+  server:
+    # the actuator has no authentication: it stays off the API port
+    port: 8081

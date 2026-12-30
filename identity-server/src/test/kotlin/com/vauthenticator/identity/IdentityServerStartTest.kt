@@ -17,7 +17,6 @@ import java.net.http.HttpResponse
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = [
-        "management.server.port=0",
         "identity.authorization-server.jwk-set-uri=http://127.0.0.1:1/jwks",
         "identity.cors.allowed-origins=http://management.example.com"
     ]
@@ -64,6 +63,13 @@ class IdentityServerStartTest {
 
         assertThat(health.statusCode()).isEqualTo(200)
         assertThat(health.body()).contains("\"status\":\"UP\"")
+    }
+
+    // Spring Boot's tests move a management port of its own to a random one, and leave a shared one shared
+    @Test
+    fun `the actuator is not served on the API port`() {
+        assertThat(managementPort).isNotEqualTo(apiPort)
+        assertThat(get(apiPort, "/actuator/health").statusCode()).isEqualTo(404)
     }
 
     @Test

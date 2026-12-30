@@ -78,7 +78,7 @@ class HexagonalArchitectureTest {
         }
 
     private fun isAnotherDomainsAdapterOrApi(origin: String, target: String): Boolean =
-        DOMAINS.filterNot { origin.startsWith("$SERVER.$it.") }.any { other ->
+        DOMAINS.filterNot { origin == "$SERVER.$it" || origin.startsWith("$SERVER.$it.") }.any { other ->
             listOf("$SERVER.$other.adapter", "$SERVER.$other.api").any { target == it || target.startsWith("$it.") }
         }
 }
