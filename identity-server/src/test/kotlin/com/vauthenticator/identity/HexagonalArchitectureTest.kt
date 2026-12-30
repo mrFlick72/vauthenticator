@@ -38,8 +38,6 @@ class HexagonalArchitectureTest {
                 "org.jetbrains.annotations..",
                 "org.slf4j.."
             )
-            // Task 2.2 removes it: there is no domain class yet
-            .allowEmptyShould(true)
             .check(mainClasses)
     }
 
@@ -54,8 +52,6 @@ class HexagonalArchitectureTest {
     fun `the adapters do not depend on the endpoints or the wiring`() {
         noClasses().that().resideInAPackage("$SERVER.*.adapter..")
             .should().dependOnClassesThat().resideInAnyPackage("$SERVER.*.api..", "$SERVER.management..", *wiring)
-            // Task 2.2 removes it: there is no adapter yet
-            .allowEmptyShould(true)
             .check(mainClasses)
     }
 
@@ -63,8 +59,6 @@ class HexagonalArchitectureTest {
     fun `no domain uses another domain's adapter or api`() {
         classes().that().resideInAnyPackage(*domainPackages)
             .should(useNoOtherDomainsAdapterOrApi)
-            // Task 2.2 removes it: there is no domain yet
-            .allowEmptyShould(true)
             .check(mainClasses)
     }
 

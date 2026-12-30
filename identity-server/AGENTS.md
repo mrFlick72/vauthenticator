@@ -14,23 +14,54 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
 
 - Spring Boot 4, Kotlin, Java 25, built on `vauthenticator-platform` (parent `platform/platform-parent`)
 - PostgreSQL through `JdbcClient`, Redis for caches and counters
-- API: Spring Security OAuth2 resource server, JWTs of the authorization server only
+- API: Spring Security OAuth2 resource server, access tokens of the authorization server only: the `JwtDecoder`
+  requires the `scope` claim
 - Tests: JUnit 5, MockK, ArchUnit, against a real PostgreSQL and Redis
 
 ## Package Map (`com.vauthenticator.identity`)
 
-Only `config` exists today: the wiring the domains share, such as the API security filter chain.
+- `config`: the wiring the domains share: the API security filter chain, `ApiPermissions` (the check every `api` makes
+  on the caller's access token), `TokenClaims` (the account holder, `user_name`, and the client app, `aud`, of that
+  token), `ApiExceptionAdvice` (the 401 and 403), `CacheConfig` (the opt-in Redis regions), `EventsConfig` (events stay
+  in the process: nothing is published on a Channel) and `TimeConfig` (the clock)
+- `account`: accounts and their admin API, wired by `AccountConfig`
+  - `domain`: `Account` (no password), `AccountRepository`, `AccountAdministration` (who may write which account),
+    `SaveAccount` (the account holder's own profile), `UpdateAccountAsAdmin` and `FailedLoginLockReleasedEvent`
+  - `adapter/jdbc`, `adapter/redis` (the cached form of an account); `CachedAccountRepository` sits in `adapter`
+  - `api`: `/api/accounts` and `/api/admin/accounts`
+- `role`: roles and groups, wired by `RoleConfig`
+  - `domain`: `Role`, `Group`, `RoleRepository`, `GroupRepository` and `Administration` (is the caller an Administrator)
+  - `adapter/jdbc`, `adapter/redis` (the cached form of the roles), `adapter/security` (the one definition of an
+    Administrator token); `CachedRoleRepository` and the two `AccountCacheEvicting*` decorators sit in `adapter`
+  - `api`: `/api/roles` and `/api/groups`
 
-Still to come: the domains `account`, `password`, `role` and `ticket`, since the server is split by domain, each with its
-own `domain`, `adapter/<technology>`, `api` where it has endpoints, and its wiring class in the domain's root package;
-and `management`, for actuator endpoints, for operators only. There is no `web`: account holders' pages stay on the
+The database schema is `src/main/resources/data/schema.sql`. The server does not run it: the operator does.
+
+Still to come: the domains `password` and `ticket`, since the server is split by domain, each with its own
+`domain`, `adapter/<technology>`, `api` where it has endpoints, and its wiring class in the domain's root package; and
+`management`, for actuator endpoints, for operators only. There is no `web`: account holders' pages stay on the
 authorization server.
+
+## Configuration
+
+- `identity.authorization-server.jwk-set-uri` (required): the keys that verify the callers' tokens.
+- `identity.cors.allowed-origins`: see below.
+- `identity.role.protected-from-delete`: the Protected Roles, `ROLE_USER,VAUTHENTICATOR_ADMIN` by default.
+- `identity.cache.role.{enabled,ttl,name}`: the Redis cache of the roles, off by default.
+- `identity.cache.account.{enabled,ttl,name}`: the Redis cache of the accounts, off by default.
+- `event.consumer.enable.logger-event-consumer`: writes every event to the log, off by default.
 
 ## Conventions For Changes
 
 - Dependencies point inward, and `HexagonalArchitectureTest` fails the build otherwise: a `domain` uses only itself,
   the other domains' `domain`, the JDK, Kotlin, SLF4J and the platform's `extensions` and `events`; only the wiring
   knows the adapters; a domain never uses another domain's `adapter` or `api`.
+- A write of several statements runs in the JDBC adapter's `TransactionOperations`, not in `@Transactional`.
+- A stored account changes only through `AccountRepository.update`, which reads it from the database under a row lock:
+  checks on the account belong inside its change, which receives the stored row.
+- Deleting a role or a group cascades into accounts, so it clears the account cache.
+- Every class that writes accounts calls `AccountAdministration`; `AdministrationArchitectureTest` fails the build
+  otherwise.
 - A use case is a plain class in `domain`, named with a verb and run with `execute`; a `@Bean` function creates it.
 - An endpoint that moves here from the authorization server keeps its path, JSON, status codes and scopes.
 - A password, hash, Ticket, link, username or email is never in a URL, log line or span of a new endpoint or client.

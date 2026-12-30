@@ -12,6 +12,7 @@ import com.sun.net.httpserver.HttpServer
 import com.vauthenticator.identity.support.JdbcUtils
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
@@ -62,19 +63,27 @@ class AuthorizationServerTokensTest {
 
     private val http = HttpClient.newHttpClient()
 
-    private fun tokenSignedWith(key: RSAKey): String {
+    @BeforeEach
+    fun setUp() = JdbcUtils.resetDb()
+
+    private fun tokenSignedWith(
+        key: RSAKey,
+        claimsOfTheToken: Map<String, Any> = mapOf("scope" to listOf("openid")),
+        expiresAt: Instant = Instant.now().plusSeconds(60)
+    ): String {
         val claims = JWTClaimsSet.Builder()
             .subject("admin")
-            .expirationTime(Date.from(Instant.now().plusSeconds(60)))
+            .expirationTime(Date.from(expiresAt))
+            .apply { claimsOfTheToken.forEach { (name, value) -> claim(name, value) } }
             .build()
         return SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.keyID).build(), claims)
             .apply { sign(RSASSASigner(key)) }
             .serialize()
     }
 
-    // nothing is served on this path: 404 says the caller got past authentication
-    private fun statusFor(token: String) = http.send(
-        HttpRequest.newBuilder(URI("http://127.0.0.1:$apiPort/api/nothing"))
+    // nothing is served on the default path: 404 says the caller got past authentication
+    private fun statusFor(token: String, path: String = "/api/nothing") = http.send(
+        HttpRequest.newBuilder(URI("http://127.0.0.1:$apiPort$path"))
             .header("Authorization", "Bearer $token")
             .build(),
         HttpResponse.BodyHandlers.ofString()
@@ -91,5 +100,30 @@ class AuthorizationServerTokensTest {
         val anotherKey = RSAKeyGenerator(2048).keyID(authorizationServerKey.keyID).generate()
 
         assertThat(statusFor(tokenSignedWith(anotherKey))).isEqualTo(401)
+    }
+
+    @Test
+    fun `an administrator's access token is accepted`() {
+        val accessToken = tokenSignedWith(
+            authorizationServerKey,
+            mapOf("scope" to listOf("openid"), "authorities" to listOf("VAUTHENTICATOR_ADMIN"))
+        )
+
+        assertThat(statusFor(accessToken, "/api/roles")).isEqualTo(200)
+    }
+
+    @Test
+    fun `a token without a scope claim is refused`() {
+        val token = tokenSignedWith(authorizationServerKey, mapOf("authorities" to listOf("VAUTHENTICATOR_ADMIN")))
+
+        assertThat(statusFor(token, "/api/roles")).isEqualTo(401)
+    }
+
+    @Test
+    fun `an expired token is refused`() {
+        // beyond the clock skew the validator allows
+        val expired = tokenSignedWith(authorizationServerKey, expiresAt = Instant.now().minusSeconds(300))
+
+        assertThat(statusFor(expired)).isEqualTo(401)
     }
 }

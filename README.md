@@ -84,6 +84,7 @@ Runtime auth/API settings are loaded from a static `GET /config.json`, generated
 | --- | --- |
 | root (`pom.xml`) | `./mvnw install` builds `platform/`, `auth-server`, `communication-server` and `identity-server` in one reactor; `./mvnw test -pl auth-server -am` for auth-server only |
 | `communication-server` | from the root: `./mvnw test -pl communication-server -am`, `./mvnw package -pl communication-server -am` |
+| `identity-server` | from the root: `./mvnw test -pl identity-server -am`, `./mvnw package -pl identity-server -am` |
 | `auth-server` | `../mvnw spring-boot:run` after a root `./mvnw install -DskipTests` |
 | `auth-server/src/main/frontend` | `npm install`, `npm run build`, `npm run production-build`, `npm run watch` |
 | `management-ui/src` | `npm install`, `npm run build`, `npm run production-build`, `npm run watch` |

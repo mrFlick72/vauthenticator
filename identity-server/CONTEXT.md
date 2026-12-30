@@ -75,4 +75,3 @@ _Avoid_: admin authority
 **Protected Role**:
 A role that cannot be deleted because the system depends on it, such as the administrator role. Which roles are protected is set by configuration, not by an admin.
 _Avoid_: system role, default role
-
