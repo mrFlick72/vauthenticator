@@ -25,6 +25,7 @@ private const val PHONE = "+39 339 2323223"
 private const val MOVED_TO_SMS = "moved-to-sms@domain.com"
 private const val WITH_EMAIL_DEVICE = "with-email-device@domain.com"
 private const val ONLY_ENROLLED = "only-enrolled@domain.com"
+private const val NOT_VERIFIED = "not-verified@domain.com"
 
 /** Runs the statements of the 0.11 upgrade notes as they are written there, on the tables of a 0.10 database. */
 class EmailAssociationUpgradeTest {
@@ -48,6 +49,9 @@ class EmailAssociationUpgradeTest {
         JdbcUtils.resetDb()
         jdbcClient.sql("DROP TABLE MFA_EMAIL_ASSOCIATION").update()
 
+        listOf(MOVED_TO_SMS, WITH_EMAIL_DEVICE, ONLY_ENROLLED).forEach { account(it, emailVerified = true) }
+        account(NOT_VERIFIED, emailVerified = false)
+
         // verified by link, then the phone made default and the email revoked
         val email = devices.save(MOVED_TO_SMS, EMAIL_MFA_METHOD, MOVED_TO_SMS, true)
         val phone = devices.save(MOVED_TO_SMS, SMS_MFA_METHOD, PHONE, true)
@@ -59,6 +63,8 @@ class EmailAssociationUpgradeTest {
             devices.save(WITH_EMAIL_DEVICE, EMAIL_MFA_METHOD, WITH_EMAIL_DEVICE, true).mfaDeviceId
         )
         devices.save(ONLY_ENROLLED, EMAIL_MFA_METHOD, ONLY_ENROLLED, false)
+        // enabled by an administrator before its email was verified
+        devices.setAsDefault(NOT_VERIFIED, devices.save(NOT_VERIFIED, SMS_MFA_METHOD, PHONE, true).mfaDeviceId)
 
         jdbcClient.sql(upgradeStatements()).update()
     }
@@ -91,12 +97,31 @@ class EmailAssociationUpgradeTest {
     }
 
     @Test
+    fun `an email verified only after the upgrade is associated, and the default device stays`() {
+        associate(NOT_VERIFIED)
+
+        assertThat(devices.findAll(NOT_VERIFIED).filter { it.associated }.map { it.mfaChannel })
+            .containsExactlyInAnyOrder(PHONE, NOT_VERIFIED)
+        val phone = devices.findAll(NOT_VERIFIED).single { it.mfaChannel == PHONE }
+        assertThat(devices.getDefaultDevice(NOT_VERIFIED)).isEqualTo(phone.mfaDeviceId)
+    }
+
+    @Test
     fun `the upgrade makes the table of a new installation`() {
         val upgraded = columns()
 
         JdbcUtils.resetDb()
 
         assertThat(upgraded).isNotEmpty().isEqualTo(columns())
+    }
+
+    private fun account(email: String, emailVerified: Boolean) {
+        jdbcClient.sql(
+            "INSERT INTO ACCOUNT (username, password, email, email_verified) VALUES (:email, 'a-hash', :email, :emailVerified)"
+        )
+            .param("email", email)
+            .param("emailVerified", emailVerified)
+            .update()
     }
 
     private fun associate(email: String) = associateVerifiedEmail.execute(
