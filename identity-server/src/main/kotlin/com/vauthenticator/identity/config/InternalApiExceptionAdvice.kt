@@ -5,11 +5,14 @@ import com.vauthenticator.identity.account.domain.AccountRegistrationException
 import com.vauthenticator.identity.password.domain.PasswordPolicyViolation
 import com.vauthenticator.identity.password.domain.UnknownAccountPasswordException
 import com.vauthenticator.identity.ticket.domain.InvalidTicketException
+import jakarta.servlet.http.HttpServletRequest
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.servlet.HandlerMapping
 
 enum class InternalRefusalReason { PASSWORD_POLICY, ACCOUNT_EXISTS, INVALID_TICKET, ACCOUNT_NOT_FOUND }
 
@@ -19,6 +22,8 @@ data class InternalRefusal(val reason: InternalRefusalReason, val message: Strin
 /** The refusals of the internal API. The REST API keeps its statuses. */
 @RestControllerAdvice(annotations = [InternalEndPoint::class])
 class InternalApiExceptionAdvice {
+
+    private val logger = LoggerFactory.getLogger(InternalApiExceptionAdvice::class.java)
 
     // the message is the policy's own, which says what the password lacks and never what it is
     @ExceptionHandler(PasswordPolicyViolation::class)
@@ -35,9 +40,16 @@ class InternalApiExceptionAdvice {
     @ExceptionHandler(AccountNotFoundException::class, UnknownAccountPasswordException::class)
     fun accountNotFound() = refusal(InternalRefusalReason.ACCOUNT_NOT_FOUND, "there is no such account")
 
-    // Spring would log why, quoting the body, which may hold a password
+    // handled here because Spring would log why, quoting the body, which may hold a password
     @ExceptionHandler(HttpMessageNotReadableException::class)
-    fun unreadable(): ResponseEntity<Unit> = ResponseEntity.badRequest().build()
+    fun unreadable(request: HttpServletRequest): ResponseEntity<Unit> {
+        // the pattern of the endpoint, not the path the caller wrote
+        logger.warn(
+            "a request to {} could not be read",
+            request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)
+        )
+        return ResponseEntity.badRequest().build()
+    }
 
     private fun refusal(reason: InternalRefusalReason, message: String) =
         ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(InternalRefusal(reason, message))

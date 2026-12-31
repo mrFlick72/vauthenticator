@@ -15,11 +15,13 @@ private const val INTERNAL_PATHS = "/internal/**"
 private const val IDENTITY_SERVER_AUDIENCE = "vauthenticator-identity-server"
 private const val INTERNAL_SCOPE = "internal:identity"
 
-// the claims only, never a role or an authority: an Administrator is not the authorization server
+// The claims only, never a role or an authority: an Administrator is not the authorization server. It signs the token
+// for its own calls (ADR 0006), so it names no account holder and no client app: no `user_name`
 private val internalTokenOnly = AuthorizationManager<RequestAuthorizationContext> { authentication, _ ->
     val token = (authentication.get() as? JwtAuthenticationToken)?.token
     AuthorizationDecision(
         token != null &&
+                !token.hasClaim("user_name") &&
                 IDENTITY_SERVER_AUDIENCE in token.audience.orEmpty() &&
                 INTERNAL_SCOPE in token.getClaimAsStringList("scope").orEmpty()
     )

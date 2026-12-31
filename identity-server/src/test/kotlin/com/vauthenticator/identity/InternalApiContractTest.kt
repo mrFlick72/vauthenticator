@@ -455,5 +455,14 @@ class InternalApiContractTest {
             assertThat(it.body()).doesNotContain("Secret")
         }
         assertThat(output.all).doesNotContain("Unquoted_Secret1", "Quoted_Secret2", "Secret_Context3")
+        // one fixed line for each, which says which endpoint and nothing of the request
+        assertThat(output.all.lines().filter { "could not be read" in it })
+            .hasSize(3)
+            .allMatch { "WARN" in it }
+            .satisfiesExactly(
+                { assertThat(it).endsWith("a request to /internal/password-check could not be read") },
+                { assertThat(it).endsWith("a request to /internal/password-check could not be read") },
+                { assertThat(it).endsWith("a request to /internal/password-reset could not be read") }
+            )
     }
 }

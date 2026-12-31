@@ -7,8 +7,8 @@ See `CONTEXT.md` for the vocabulary and the root `docs/adr/0006` for why it is a
 
 ## API
 
-Every endpoint of this REST API takes an access token of the authorization server, except the password reset, which the ticket of the
-link authorizes. An Administrator token passes every scope check.
+Every endpoint of this REST API takes an access token of the authorization server, except the password reset, which
+the ticket of the link authorizes. An Administrator token passes every scope check.
 
 | Endpoint                                | Scope                                    |
 |-----------------------------------------|------------------------------------------|
@@ -45,21 +45,21 @@ The authorization server calls it for logins, signup and password flows. **Never
 only `/api/**` from outside.
 
 It takes an access token whose `aud` contains `vauthenticator-identity-server` and whose `scope` contains
-`internal:identity`, and no other: no Administrator token passes, and this one gives nothing on `/api/**`. `401` without
-a valid token, `403` with another one.
+`internal:identity`, and which has no `user_name`: it names no account holder and no client app. No Administrator token
+passes, and this one gives nothing on `/api/**`. `401` without a valid token, `403` with another one.
 
 All are `POST` with a JSON body. `context` is `{"ipAddress", "userAgent"?, "sessionReference"?}`: the request the
-authorization server is answering, which the events name.
+authorization server is answering, which the events name. A `?` marks what can be left out.
 
-| Path                                  | Request                                                                                                | Answer                                                           |
-|---------------------------------------|--------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| `/internal/password-check`            | `username`, `password`, `clientAppId`?, `context`                                                      | `200`, `PROVEN` with the `account` or `REFUSED` with a `reason`  |
-| `/internal/account-lookup`            | `username`                                                                                             | `200` with the `account`, `null` when there is none              |
-| `/internal/signup`                    | `email`, `password`, `firstName`, `lastName`, `birthDate`?, `phone`?, `locale`?, `clientAppId`, `context` | `201`                                                            |
-| `/internal/reset-password-challenge`  | `email`, `context`                                                                                     | `204`, also for an unknown email                                 |
-| `/internal/password-reset`            | `ticket`, `newPassword`, `context`                                                                     | `204`                                                            |
-| `/internal/email-verification`        | `ticket`, `context`                                                                                    | `204`                                                            |
-| `/internal/mandatory-password-change` | `username`, `newPassword`, `context`                                                                   | `204`                                                            |
+- `/internal/password-check`: `username`, `password`, `clientAppId`?, `context`. `200` with `PROVEN` and the `account`,
+  or `REFUSED` and a `reason`.
+- `/internal/account-lookup`: `username`. `200` with the `account`, `null` when there is none.
+- `/internal/signup`: `email`, `password`, `firstName`, `lastName`, `birthDate`?, `phone`?, `locale`?, `clientAppId`,
+  `context`. `201`. A `birthDate`, `phone` or `locale` it cannot read is dropped, as the REST signup does.
+- `/internal/reset-password-challenge`: `email`, `context`. `204`, also for an unknown email.
+- `/internal/password-reset`: `ticket`, `newPassword`, `context`. `204`.
+- `/internal/email-verification`: `ticket`, `context`. `204`.
+- `/internal/mandatory-password-change`: `username`, `newPassword`, `context`. `204`.
 
 What is refused answers `422` with a `message` and a `reason`: `PASSWORD_POLICY`, `ACCOUNT_EXISTS`, `INVALID_TICKET` or
 `ACCOUNT_NOT_FOUND`. A body that cannot be read is `400`. Examples of every request and answer are in

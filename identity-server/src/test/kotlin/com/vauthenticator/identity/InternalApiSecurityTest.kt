@@ -1,6 +1,7 @@
 package com.vauthenticator.identity
 
 import com.vauthenticator.identity.account.domain.AccountRepository
+import com.vauthenticator.identity.config.InternalEndPoint
 import com.vauthenticator.identity.support.A_PASSWORD_HASH
 import com.vauthenticator.identity.support.AccountFixture.anAccount
 import com.vauthenticator.identity.support.AuthorizationServerStub
@@ -12,11 +13,13 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
+import org.springframework.boot.webmvc.autoconfigure.error.BasicErrorController
+import org.springframework.core.annotation.AnnotatedElementUtils
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import java.net.URI
 import java.net.http.HttpClient
@@ -26,7 +29,6 @@ import java.time.Instant
 
 private const val AUDIENCE = "vauthenticator-identity-server"
 private const val SCOPE = "internal:identity"
-private const val CLIENT_ID = "the-authorization-server"
 private const val UNMAPPED = "/internal/no-such-endpoint"
 
 /** Everything under `/internal` asks for the internal token, whatever endpoint is registered there. */
@@ -63,8 +65,7 @@ class InternalApiSecurityTest {
     var apiPort: Int = 0
 
     @Autowired
-    @Qualifier("requestMappingHandlerMapping")
-    lateinit var handlerMapping: RequestMappingHandlerMapping
+    lateinit var handlerMappings: List<RequestMappingHandlerMapping>
 
     @Autowired
     lateinit var accountRepository: AccountRepository
@@ -74,8 +75,10 @@ class InternalApiSecurityTest {
     @BeforeEach
     fun setUp() = JdbcUtils.resetDb()
 
-    private fun registeredPaths() = handlerMapping.handlerMethods.keys
-        .flatMap { it.pathPatternsCondition!!.patternValues }
+    private fun patternsOf(mapping: RequestMappingInfo) = mapping.pathPatternsCondition!!.patternValues
+
+    private fun registeredPaths() = handlerMappings.flatMap { it.handlerMethods.keys }
+        .flatMap { patternsOf(it) }
         .filter { it.startsWith("/internal") }
         .toSet()
 
@@ -160,6 +163,18 @@ class InternalApiSecurityTest {
         authorizationServer.token(mapOf("aud" to listOf(AUDIENCE), "scope" to listOf("$SCOPE-reader")))
     )
 
+    // the internal token names no account holder and no client app
+    @Test
+    fun `a token with a user name is refused, whatever the name`() = listOf("the-authorization-server", EMAIL, "")
+        .forEach {
+            everyPathAnswers(
+                403,
+                authorizationServer.token(
+                    mapOf("aud" to listOf(AUDIENCE), "scope" to listOf(SCOPE), "user_name" to it)
+                )
+            )
+        }
+
     @Test
     fun `an expired internal token is refused`() = everyPathAnswers(
         401,
@@ -170,41 +185,47 @@ class InternalApiSecurityTest {
         )
     )
 
-    // as the authorization server issues a client app's token: `user_name` is the client id, never an account holder
-    private fun internalClientToken(vararg audiences: String) = authorizationServer.token(
-        mapOf("aud" to audiences.toList(), "scope" to listOf(SCOPE), "user_name" to CLIENT_ID)
-    )
-
     private fun storeAnAccount() = accountRepository.create(anAccount(), A_PASSWORD_HASH)
-
-    private fun changeProfileWith(token: String) =
-        send("/api/accounts", token, "PUT", """{"firstName": "Changed", "lastName": "Changed"}""").statusCode()
 
     @Test
     fun `the internal token changes no account through the API`() {
         storeAnAccount()
 
-        // the client id first, as in every token of a client app
-        assertThat(changeProfileWith(internalClientToken(CLIENT_ID, AUDIENCE))).isEqualTo(403)
-        assertThat(changeProfileWith(authorizationServer.internalToken())).isEqualTo(401)
-        // without it first the API takes the client id for a username, which no account has
-        assertThat(changeProfileWith(internalClientToken(AUDIENCE))).isEqualTo(204)
+        val response = send(
+            "/api/accounts", authorizationServer.internalToken(), "PUT",
+            """{"firstName": "Changed", "lastName": "Changed"}"""
+        )
 
-        assertThat(accountRepository.accountFor(EMAIL)).isEqualTo(accountRepository.accountFor(EMAIL)!!.copy(
-            firstName = anAccount().firstName,
-            lastName = anAccount().lastName
-        ))
+        assertThat(response.statusCode()).isEqualTo(401)
+        assertThat(accountRepository.accountFor(EMAIL)!!.firstName).isEqualTo(anAccount().firstName)
     }
 
     @Test
     fun `the internal token reads nothing of the admin API`() {
         storeAnAccount()
 
-        val response = send(
-            "/api/admin/accounts/$EMAIL/email", internalClientToken(CLIENT_ID, AUDIENCE), "GET", ""
-        )
+        val response = send("/api/admin/accounts/$EMAIL/email", authorizationServer.internalToken(), "GET", "")
 
         assertThat(response.statusCode()).isEqualTo(403)
+    }
+
+    @Test
+    fun `every endpoint is part of the REST API or of the internal one`() {
+        // /error is Spring Boot's own
+        val paths = handlerMappings.flatMap { it.handlerMethods.entries }
+            .filterNot { it.value.beanType == BasicErrorController::class.java }
+            .flatMap { patternsOf(it.key) }
+
+        assertThat(paths).isNotEmpty.allMatch { it.startsWith("/api/") || it.startsWith("/internal/") }
+    }
+
+    @Test
+    fun `every internal endpoint is under the internal path`() {
+        val paths = handlerMappings.flatMap { it.handlerMethods.entries }
+            .filter { AnnotatedElementUtils.hasAnnotation(it.value.beanType, InternalEndPoint::class.java) }
+            .flatMap { patternsOf(it.key) }
+
+        assertThat(paths).isNotEmpty.allMatch { it.startsWith("/internal/") }
     }
 
     @Test

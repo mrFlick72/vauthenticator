@@ -21,11 +21,12 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
 
 ## Package Map (`com.vauthenticator.identity`)
 
-- `config`: the wiring the domains share: the API security filter chain, `ApiPermissions` (the check every REST endpoint
-  makes on the caller's access token), `InternalApiSecurityConfig` (the filter chain of the internal API),
-  `InternalApi` (what its endpoints share), `InternalApiExceptionAdvice` (its refusals), `TokenClaims` (the account holder, `user_name`, and the client app, `aud`, of that
-  token), `ApiExceptionAdvice` (the 401 and 403), `CacheConfig` (the opt-in Redis regions), `EventsConfig` (events stay
-  in the process: nothing is published on a Channel) and `TimeConfig` (the clock)
+- `config`: the wiring the domains share: the API security filter chain, `ApiPermissions` (the check every REST
+  endpoint makes on the caller's access token), `InternalApiSecurityConfig` (the filter chain of the internal API),
+  `InternalApi` (what its endpoints share), `InternalApiExceptionAdvice` (its refusals), `TokenClaims` (the account
+  holder, `user_name`, and the client app, `aud`, of that token), `ApiExceptionAdvice` (the 401 and 403), `CacheConfig`
+  (the opt-in Redis regions), `EventsConfig` (events stay in the process: nothing is published on a Channel) and
+  `TimeConfig` (the clock)
 - `account`: accounts, signup, email verification and their APIs, wired by `AccountConfig`
   - `domain`: `Account` (no password), `AccountProfile` (what events carry), `AccountRepository`,
     `AccountAdministration` (who may write which account), `SaveAccount` (the account holder's own profile),
@@ -70,8 +71,8 @@ There is no `web`: account holders' pages stay on the authorization server.
 paths). It must never be exposed outside the cluster.
 
 - Its check reads the claims of the token: `aud` contains `vauthenticator-identity-server` and `scope` contains
-  `internal:identity`. Never `ApiPermissions`, a role or an authority. Every path under `/internal` has it, mapped or
-  not, and `InternalApiSecurityTest` goes over the registered ones.
+  `internal:identity`, and there is no `user_name`. Never `ApiPermissions`, a role or an authority. Every path under
+  `/internal` has it, mapped or not, and `InternalApiSecurityTest` goes over the registered ones.
 - An endpoint is annotated `@InternalEndPoint`, lives under `/internal`, calls `context.actFor()` before its use case,
   so that events name the browser, and answers types of its own, never `Account`.
 - `src/test/resources/internal-api/*.json` are the contract: `InternalApiContractTest` answers them here and the
