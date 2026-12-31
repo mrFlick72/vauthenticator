@@ -328,9 +328,8 @@ identity and only takes profile fields from the body (`account/domain/SaveAccoun
 Signup should do likewise — strip or whitelist authorities on creation.
 
 **Partly mitigated (#365, ADR 0017):** signup checks administration before creating the account,
-so a signup that carries `VAUTHENTICATOR_ADMIN` from a caller that is not an Administrator now
-gets `403`. Signup still takes other caller-supplied roles and groups, so this
-finding stays open.
+so a signup that carries `VAUTHENTICATOR_ADMIN` from a caller that is not an Administrator
+got `403`; other caller-supplied roles and groups were still taken.
 
 **Fixed (#485, root ADR 0006):** a signup no longer sets roles or groups: both are ignored, and the
 new account gets the default role.
