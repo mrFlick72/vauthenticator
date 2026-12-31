@@ -19,10 +19,10 @@ private const val SECRET_CODE = "987654"
 private const val DESTINATION = "jane.doe@example.com"
 private const val CHANNEL = "authorization-server-events"
 
-class AuthorizationServerEventListenerTest {
+class PublishedEventListenerTest {
 
     private val sendEventMessage = mockk<SendEventMessage>()
-    private val uut = AuthorizationServerEventListener(JsonAuthorizationServerEventReader(), sendEventMessage)
+    private val uut = PublishedEventListener(JsonPublishedEventReader(), sendEventMessage)
 
     private val mfaChallenge = ReceivedMessage(
         CHANNEL, "event-1",

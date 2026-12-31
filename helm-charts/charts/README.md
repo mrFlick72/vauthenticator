@@ -104,8 +104,7 @@ single-node Kafka in the namespace, on the official `apache/kafka` image, secure
   in the Secret `vauthenticator-kafka-users`, one `<username>-password` key each
 - ACLs: `authserver` writes `authorization-server-events` and `identityserver` writes `identity-server-events`;
   `communicationserver` may read both in the `vauthenticator-communication` group and write their `-dead-letter`
-  topics (it does not subscribe to the identity server's yet);
-  nothing else is allowed, and topics are never created on first use
+  topics; nothing else is allowed, and topics are never created on first use
 - a post-install/post-upgrade Job creates the four topics (short retention: events carry codes and links) and the ACLs
 
 ```yaml
@@ -156,7 +155,8 @@ renderer such as Argo CD, which would then generate new ones on every render: th
 **External Kafka:** set `in-namespace.kafka.enabled: false`, `kafka.bootstrapServers`, and point
 `kafka.users.secretName` and `kafka.tls.caSecretName` at Secrets with the same keys. The broker must offer SASL PLAIN
 over TLS on that address and grant the same ACLs; create yourself the `authorization-server-events` topic and its
-dead letter, and only if you install the identity server, `identity-server-events` and its dead letter.
+dead letter, and `identity-server-events` and its dead letter, which the communication server subscribes to also
+without the identity server.
 
 ## AWS
 

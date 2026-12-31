@@ -1,21 +1,21 @@
 # VAuthenticator Communication Server
 
-Renders and sends the emails and SMS the authorization server's events call for, from templates the tenant's admins edit.
+Renders and sends the emails and SMS the authorization server's and the identity server's events call for, from templates the tenant's admins edit.
 
 ## Language
 
 ### Events
 
-**Authorization Server Event**:
-A fact the authorization server published, such as an account signing up or a **Challenge Issued** (`auth-server/CONTEXT.md`). This server reacts to the events it knows by sending one email or SMS, of the **Email Type** or **SMS Type** the event's kind calls for, and ignores every other event: the authorization server publishes them for any server, not for this one. An event carries everything needed to render and deliver its message, so this server needs no account data of its own; its secret part — a code, or a link carrying a one-time proof — may only be delivered, never stored or written anywhere. The authorization server never learns whether the message was delivered. An event whose secret has a lifetime is acted on only within it; past that deadline its message is never delivered, so a late code or a dead link never reaches the account holder, whose remedy is to ask again.
-_Avoid_: Communication Request (retired: no server asks this server for a message any more), notification
+**Published Event**:
+A fact the authorization server or the identity server published, such as an account signing up or a **Challenge Issued** (`auth-server/CONTEXT.md`). This server reacts to the events it knows by sending one email or SMS, of the **Email Type** or **SMS Type** the event's kind calls for, and ignores every other event: they are published for any server, not for this one. An event carries everything needed to render and deliver its message, so this server needs no account data of its own; its secret part — a code, or a link carrying a one-time proof — may only be delivered, never stored or written anywhere. The publisher never learns whether the message was delivered. An event whose secret has a lifetime is acted on only within it; past that deadline its message is never delivered, so a late code or a dead link never reaches the account holder, whose remedy is to ask again.
+_Avoid_: Authorization Server Event (both servers publish), Communication Request (retired: no server asks this server for a message any more), notification
 
 **Undeliverable Event**:
-An **Authorization Server Event** whose message can never be delivered, however often it is tried: the event is not valid, its template is not set up, or its destination is refused as invalid. It is set aside at once rather than retried. Any other failure — the mail server or SMS provider down or busy — is retried for a while.
+A **Published Event** whose message can never be delivered, however often it is tried: the event is not valid, its template is not set up, or its destination is refused as invalid. It is set aside at once rather than retried. Any other failure — the mail server or SMS provider down or busy — is retried for a while.
 _Avoid_: bounced (a delivery report this server never receives), undeliverable request
 
 **Welcome Resend**:
-An authorized client asking this server to send an account's welcome email again, naming the account only by its email. Unlike an event, it does not carry the account's values: this server reads them from the authorization server, as a client of its own.
+An authorized client asking this server to send an account's welcome email again, naming the account only by its email. Unlike an event, it does not carry the account's values: this server reads them from the identity server (from the authorization server while accounts are still there), as a client of its own.
 
 ### Templates
 
@@ -27,7 +27,7 @@ The admin-editable document an email of a given **Email Type** is rendered from.
 _Avoid_: email body, mail content
 
 **Placeholder**:
-A marked spot in an **Email Template** or **SMS Template** that is filled with a value of the **Authorization Server Event** (the account holder's name, a code, a link) when the message is rendered; the destination is always available as one. Placeholder syntax belongs to the rendering engine, which may change; outside rendering, a placeholder is just part of the template's text.
+A marked spot in an **Email Template** or **SMS Template** that is filled with a value of the **Published Event** (the account holder's name, a code, a link) when the message is rendered; the destination is always available as one. Placeholder syntax belongs to the rendering engine, which may change; outside rendering, a placeholder is just part of the template's text.
 
 **SMS Type**:
 The purpose an SMS is sent for; each type has exactly one **SMS Template**. Today the only type is the MFA challenge; more purposes may be added later.

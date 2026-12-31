@@ -85,6 +85,8 @@ kafka:
   bootstrapServers: vauthenticator-kafka:9092
   # the authorization server's events Channel
   eventChannel: authorization-server-events
+  # the identity server's events Channel, subscribed also where no identity server is installed
+  identityEventChannel: identity-server-events
   consumerGroup: vauthenticator-communication
   username: communicationserver
   # the Secret and key holding this server's Kafka password
@@ -104,13 +106,19 @@ application:
   authServer:
     # its JWKS, reached inside the cluster
     jwkSetUri: http://vauthenticator:8080/oauth2/jwks
-    # its base URL inside the cluster: the Welcome Resend reads accounts there and gets its token at /oauth2/token
+    # its base URL inside the cluster: the Welcome Resend gets its token at /oauth2/token and, unless
+    # application.identityServer.baseUrl is set, reads accounts there
     baseUrl: http://vauthenticator:8080
     # the secret of the client app vauthenticator-communication-server, which the vauthenticator release's tenant
     # setup creates; by default the Secret that release generates
     clientSecret:
       name: vauthenticator-communication-server-client
       key: client-secret
+
+  identityServer:
+    # where the Welcome Resend reads accounts, inside the cluster; empty: application.authServer.baseUrl.
+    # Keep it empty until the authorization server uses the identity server for its accounts
+    baseUrl: ""
 
   # the browser origins allowed to call the template API: the management UI's
   cors:
@@ -153,7 +161,7 @@ application:
       # the share of requests traced, from 0 to 1
       samplingProbability: 1.0
 
-  # retries before an event is set aside on <eventChannel>-dead-letter
+  # retries before an event is set aside on its topic's -dead-letter
   messaging:
     retry:
       maxRetries: 5

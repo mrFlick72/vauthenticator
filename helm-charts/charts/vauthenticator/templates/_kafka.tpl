@@ -7,6 +7,15 @@ CA and their passwords by them, so they do not depend on the release name.
 vauthenticator-kafka
 {{- end }}
 
+{{/* Defaults here too: `helm upgrade --reuse-values` keeps the values of a release from before the identity server. */}}
+{{- define "vauthenticator.kafka.identityServerUsername" -}}
+{{- ((.Values.kafka.users).identityServer).username | default "identityserver" }}
+{{- end }}
+
+{{- define "vauthenticator.kafka.identityEventChannel" -}}
+{{- .Values.kafka.identityEventChannel | default "identity-server-events" }}
+{{- end }}
+
 {{- define "vauthenticator.kafka.usersSecretName" -}}
 {{- default "vauthenticator-kafka-users" .Values.kafka.users.secretName }}
 {{- end }}
@@ -103,7 +112,7 @@ data:
       printf ' user_admin="%s"' "$ADMIN_PASSWORD"
       printf ' user_{{ .Values.kafka.users.authServer.username }}="%s"' "$AUTH_SERVER_PASSWORD"
       printf ' user_{{ .Values.kafka.users.communicationServer.username }}="%s"' "$COMMUNICATION_SERVER_PASSWORD"
-      printf ' user_{{ .Values.kafka.users.identityServer.username }}="%s";\n' "$IDENTITY_SERVER_PASSWORD"
+      printf ' user_{{ include "vauthenticator.kafka.identityServerUsername" . }}="%s";\n' "$IDENTITY_SERVER_PASSWORD"
     } >> /var/run/kafka/server.properties
     /opt/kafka/bin/kafka-storage.sh format --ignore-formatted -t "$CLUSTER_ID" -c /var/run/kafka/server.properties
     exec /opt/kafka/bin/kafka-server-start.sh /var/run/kafka/server.properties

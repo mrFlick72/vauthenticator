@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory
 import java.time.Clock
 
 /**
- * Sends the email or SMS an event of the authorization server calls for ([EventMessages]); an event this server does
+ * Sends the email or SMS a Published Event calls for ([EventMessages]); an event this server does
  * not know is let go. A message past its deadline is dropped, never delivered: a late code or a dead link must not
  * reach the account holder. Logs name the event by id and the message by type only: destinations and values may be
  * secrets.
@@ -26,7 +26,7 @@ class SendEventMessage(
      * @throws com.vauthenticator.communication.domain.message.UndeliverableException when the message can never be
      * delivered; any other failure may succeed on a retry
      */
-    fun execute(event: AuthorizationServerEvent) {
+    fun execute(event: PublishedEvent) {
         val message = EventMessages.messageFor(event) ?: return
         val reference = "${event.id.escapedForLog()} (${message.typeName()})"
 

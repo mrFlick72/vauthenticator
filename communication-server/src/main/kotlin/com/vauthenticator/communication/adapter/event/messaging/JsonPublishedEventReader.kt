@@ -1,6 +1,6 @@
 package com.vauthenticator.communication.adapter.event.messaging
 
-import com.vauthenticator.communication.domain.event.AuthorizationServerEvent
+import com.vauthenticator.communication.domain.event.PublishedEvent
 import com.vauthenticator.communication.domain.event.InvalidEventException
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.DeserializationFeature
@@ -9,10 +9,10 @@ import tools.jackson.module.kotlin.KotlinModule
 import tools.jackson.module.kotlin.readValue
 
 /**
- * Reads the JSON contract of the authorization server's events Channel. Unknown fields are ignored, so the
- * authorization server can add to an event without breaking this server; a JSON null is no value at all.
+ * Reads the JSON of an events Channel, the same on the authorization server's and the identity server's. Unknown
+ * fields are ignored, so a server can add to an event without breaking this server; a JSON null is no value at all.
  */
-class JsonAuthorizationServerEventReader {
+class JsonPublishedEventReader {
 
     private val jsonMapper = JsonMapper.builder()
         .addModule(KotlinModule.Builder().build())
@@ -20,9 +20,9 @@ class JsonAuthorizationServerEventReader {
         .build()
 
     /** @throws InvalidEventException when the payload is not an event of the contract */
-    fun read(payload: String): AuthorizationServerEvent {
+    fun read(payload: String): PublishedEvent {
         val json = try {
-            jsonMapper.readValue<AuthorizationServerEventJson>(payload)
+            jsonMapper.readValue<PublishedEventJson>(payload)
         } catch (e: JacksonException) {
             throw InvalidEventException("the payload is not an event", e)
         }
@@ -30,7 +30,7 @@ class JsonAuthorizationServerEventReader {
         @Suppress("UNCHECKED_CAST")
         val account = (json.data?.get("account") as? Map<String, Any?>).orEmpty().withValues()
 
-        return AuthorizationServerEvent(
+        return PublishedEvent(
             id = json.id.required("id"),
             type = json.type.required("type"),
             account = account,
@@ -45,7 +45,7 @@ class JsonAuthorizationServerEventReader {
     private fun Map<String, Any?>.withValues(): Map<String, Any> = filterValues { it != null }.mapValues { it.value!! }
 }
 
-private data class AuthorizationServerEventJson(
+private data class PublishedEventJson(
     val id: String? = null,
     val type: String? = null,
     val data: Map<String, Any?>? = null,

@@ -5,7 +5,7 @@
   "ingestKey": "${TELEMETRY_INGEST_KEY}",
   "service": "vauthenticator-management-ui",
   "version": "${VERSION}",
-  "servers": ["/", "${IDP_BASE_URL}", "${COMMUNICATION_BASE_URL}"],
+  "servers": ["/", "${IDP_BASE_URL}", "${COMMUNICATION_BASE_URL}", "${IDENTITY_BASE_URL}"],
   "page": {
     "/callback": "callback",
     "/callback.html": "callback",

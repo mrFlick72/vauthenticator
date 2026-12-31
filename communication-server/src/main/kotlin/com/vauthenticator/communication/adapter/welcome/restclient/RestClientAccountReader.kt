@@ -5,8 +5,9 @@ import org.springframework.core.ParameterizedTypeReference
 import org.springframework.web.client.RestClient
 
 /**
- * Reads an account from the authorization server's `GET /api/admin/accounts/{email}/email`, as the
- * `vauthenticator-communication-server` client app (the [restClient] adds its access token). That API answers an
+ * Reads an account from `GET /api/admin/accounts/{email}/email` at the [restClient]'s address
+ * (`communication.identity-server.base-url`), as the `vauthenticator-communication-server` client app of the
+ * authorization server (the [restClient] adds its access token). That API answers an
  * unknown email with an empty body. Only the account holder's values it gives are kept, named as the events name
  * them: email, names, enabled and authorities, not the birth date, phone or locale an event carries.
  */

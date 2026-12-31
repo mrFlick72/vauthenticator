@@ -131,8 +131,9 @@ paths). It must never be exposed outside the cluster.
 - A password, hash, Ticket, link, username or email is never in a URL, log line or span of a new endpoint or client.
   Client-controlled text is logged through `escapedForLog()`.
 - `docs/identity-server-events.md` is the contract of the events Channel, and
-  `src/test/resources/identity-server-events/*.json` its examples, which subscribers' tests will read. An event is published
-  only when `ChannelPublishingEventConsumer` lists it; adding one changes the contract and its examples too.
+  `src/test/resources/identity-server-events/*.json` its examples, which the communication server's tests read:
+  changing either is a cross-project change with it. An event is published only when `ChannelPublishingEventConsumer`
+  lists it; adding one changes the contract and its examples too.
 - A test of the whole server that publishes imports `RecordingMessagePublisher`: no test needs a broker.
   `UnreachableBrokerTest` is the exception: it runs the real publisher with no broker to reach.
 - The server holds no Documents, so it excludes the platform's `DocumentAutoConfiguration`.

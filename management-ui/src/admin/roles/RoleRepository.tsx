@@ -1,4 +1,4 @@
-import { getIdpBaseUrl } from "../../config/ConfigLoader";
+import { getIdentityBaseUrl } from "../../config/ConfigLoader";
 import { ApiSubject, ensureOk, jsonOf } from "../../utils/ApiError";
 
 export const ROLES: ApiSubject = { managed: "roles", missing: "role" }
@@ -9,7 +9,7 @@ export interface Role {
 }
 
 export async function findAllRoles(): Promise<Role[]> {
-    const baseUrl = await getIdpBaseUrl()
+    const baseUrl = await getIdentityBaseUrl()
 
     let response = await fetch(`${baseUrl}/api/roles`,
         {
@@ -25,7 +25,7 @@ export async function findAllRoles(): Promise<Role[]> {
 }
 
 export async function deleteRoleFor(roleId: string): Promise<void> {
-    const baseUrl = await getIdpBaseUrl()
+    const baseUrl = await getIdentityBaseUrl()
 
     const response = await fetch(`${baseUrl}/api/roles/${roleId}`,
         {
@@ -40,7 +40,7 @@ export async function deleteRoleFor(roleId: string): Promise<void> {
 }
 
 export async function saveRoleFor(role: Role): Promise<void> {
-    const baseUrl = await getIdpBaseUrl()
+    const baseUrl = await getIdentityBaseUrl()
 
     const response = await fetch(`${baseUrl}/api/roles`,
         {

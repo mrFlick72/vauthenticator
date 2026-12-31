@@ -1,6 +1,6 @@
 package com.vauthenticator.communication.domain.event
 
-import com.vauthenticator.communication.domain.event.AuthorizationServerEvent
+import com.vauthenticator.communication.domain.event.PublishedEvent
 import com.vauthenticator.communication.domain.event.EventMessages
 import com.vauthenticator.communication.domain.event.InvalidEventException
 import com.vauthenticator.communication.domain.message.EMailMessage
@@ -18,7 +18,7 @@ class EventMessagesTest {
     private val validUntil = "2026-12-05T10:15:30Z"
 
     private fun event(type: String, data: Map<String, Any> = emptyMap(), secret: Map<String, Any> = emptyMap()) =
-        AuthorizationServerEvent("e-1", type, account, data, secret)
+        PublishedEvent("e-1", type, account, data, secret)
 
     @Test
     fun `a sign-up is welcomed at the account's email, with no deadline`() {
