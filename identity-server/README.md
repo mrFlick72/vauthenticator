@@ -55,8 +55,9 @@ It takes an access token whose `aud` contains `vauthenticator-identity-server` a
 passes, and this one gives nothing on `/api/**`. `401` without a valid token, `403` with another one.
 
 All are `POST` with a JSON body. `context` is `{"ipAddress", "userAgent"?, "sessionReference"?}`: the request the
-authorization server is answering, which the events name. `sessionReference` is the SHA-256 of the session id, never the
-id itself, because a session id is a credential. A `?` marks what can be left out.
+authorization server is answering, which the events name. `sessionReference` is the SHA-256 of the session id, as 64
+lowercase hexadecimal digits, never the id itself, because a session id is a credential. A `?` marks what can be left
+out.
 
 - `/internal/password-check`: `username`, `password`, `clientAppId`?, `context`. `200` with `PROVEN` and the `account`,
   or `REFUSED` and a `reason`: `BAD_CREDENTIALS`, `LOCKED`, `DISABLED`, `ACCOUNT_EXPIRED` or `CREDENTIALS_EXPIRED`.

@@ -18,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper
  * payload designed: once published it is a promise to every subscriber. What must be proven travels in the `secret`
  * part only. It runs for every event, unlike the consumers switched on by `event.consumer.enable.*`: without it no
  * subscriber ever hears of a verification or reset link. A publish the broker does not confirm fails the use case: the
- * caller learns that and can ask again, though the event may still arrive.
+ * caller learns that, though the event may still arrive. A challenge can be asked for again; a sign-up is stored already.
  */
 class ChannelPublishingEventConsumer(
     private val publisher: MessagePublisher,

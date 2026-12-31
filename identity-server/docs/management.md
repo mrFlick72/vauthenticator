@@ -47,8 +47,8 @@ If the call fails part way:
   works;
 - storing the password history fails: the account exists, and a rerun is refused.
 
-If the broker is down, the call fails after the account is stored: the Administrator exists, its sign-up is not
-published, and running the setup again is refused.
+If the broker is down, the call fails after the account is stored: the Administrator exists, its sign-up may
+not be published, and running the setup again is refused.
 
 | Property | Default | Notes |
 |---|---|---|
