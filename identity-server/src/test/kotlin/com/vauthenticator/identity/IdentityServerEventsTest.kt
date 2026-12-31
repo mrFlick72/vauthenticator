@@ -37,7 +37,8 @@ private const val A_PASSWORD = "A_Passw0rd!"
         "identity.front-channel-base-url=https://auth.example.com",
         "password.password-life-cycle.cron=-",
         "management.server.port=-1",
-        "login.failed-login-lock.threshold=2"
+        "login.failed-login-lock.threshold=2",
+        "event.channel=another-channel"
     ]
 )
 @Import(RecordingMessagePublisher::class)
@@ -99,6 +100,13 @@ class IdentityServerEventsTest {
         aSignUp()
 
         assertThat(broker.publishedTypes()).containsExactly("AccountSignedUp", "EmailVerificationChallengeIssued")
+    }
+
+    @Test
+    fun `the events go to the configured Channel`() {
+        aSignUp()
+
+        assertThat(broker.channels).isNotEmpty.containsOnly("another-channel")
     }
 
     @Test

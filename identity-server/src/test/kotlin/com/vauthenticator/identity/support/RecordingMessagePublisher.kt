@@ -9,18 +9,23 @@ import java.util.concurrent.CopyOnWriteArrayList
 class RecordingMessagePublisher : MessagePublisher {
     val published = CopyOnWriteArrayList<String>()
 
+    /** The Channel of each publish, in the order of [published]. */
+    val channels = CopyOnWriteArrayList<String>()
+
     /** The event type the broker refuses, none by default. */
     var refused: String? = null
 
     override fun publish(channel: String, key: String, payload: String) {
         if (typeOf(payload) == refused) throw MessagePublishingException("refused by the test")
         published += payload
+        channels += channel
     }
 
     fun publishedTypes() = published.map(::typeOf)
 
     fun clear() {
         published.clear()
+        channels.clear()
         refused = null
     }
 

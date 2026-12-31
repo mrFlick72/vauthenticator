@@ -13,7 +13,7 @@ import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.boot.context.properties.EnableConfigurationProperties
-import org.springframework.boot.test.context.runner.ApplicationContextRunner
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner
 import org.springframework.context.annotation.Configuration
 import java.time.Clock
 
@@ -23,7 +23,9 @@ class TenantSetUpPropertiesConfig
 
 class TenantSetUpConfigTest {
 
-    private val contextRunner = ApplicationContextRunner()
+    // a web application with a management port of its own: where the endpoints exist
+    private val contextRunner = WebApplicationContextRunner()
+        .withPropertyValues("management.server.port=8081")
         .withUserConfiguration(TenantSetUpConfig::class.java, TenantSetUpPropertiesConfig::class.java)
         .withBean(RoleRepository::class.java, { mockk<RoleRepository>(relaxed = true) })
         .withBean(PasswordPolicy::class.java, { mockk<PasswordPolicy>(relaxed = true) })

@@ -31,7 +31,7 @@ private const val JANE = "jane.doe@example.com"
 
 /**
  * This server keeps the contract of its events Channel (`docs/identity-server-events.md`). What it publishes must be
- * exactly its own examples, which its subscribers' tests read too, so the two cannot drift apart.
+ * exactly its own examples, which its subscribers' tests will read too, so the two cannot drift apart.
  */
 class IdentityServerEventsContractTest {
 

@@ -8,8 +8,10 @@ The actuator has **no authentication**: whoever reaches its port can call what i
 creates an Administrator. What protects it:
 
 - it listens on a port of its own, 8081 (`management.server.port`), and nothing is served under `/actuator` on the API
-  port. Do not set it to the API port, and **never expose this port outside the cluster**: publish only the API port in
-  the Service and route only `/api/**` from outside;
+  port. **Never expose this port outside the cluster**: publish only the API port in the Service and route only
+  `/api/**` from outside;
+- the endpoints below exist only when the management port differs from the API port. With one port for both they answer
+  `404`, exposed or not;
 - only `health` is exposed by default. The endpoints below answer `404` until they are exposed:
 
 ```yaml
@@ -32,9 +34,18 @@ subscribes to this server's events yet.
 Each server has its own Tenant Setup. Run them in this order: communication server, identity server, authorization
 server.
 
-Run it on a new tenant only. A second call answers `500` and leaves the account as it is: the password is refused as
-already used, or, if it has changed since, the account as already existing. The two roles are saved again first, so
-their descriptions are reset.
+Run it on a new tenant only, **never on a database that already has accounts**: with another configured email, a second
+call answers `204` and creates another Administrator.
+
+With the same email a second call answers `500` and leaves the account as it is: the password is refused as already
+used, or the account as already existing, if the password has changed since or reuse prevention is off. The two roles
+are saved again first, so their descriptions are reset.
+
+If the call fails part way:
+
+- the password policy refuses the password: the roles stay, no account is created, and a rerun with a password it accepts
+  works;
+- storing the password history fails: the account exists, and a rerun is refused.
 
 If the broker is down, the call fails after the account is stored: the Administrator exists, its sign-up is not
 published, and running the setup again is refused.

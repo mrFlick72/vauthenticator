@@ -11,6 +11,8 @@ import com.vauthenticator.identity.role.domain.RoleRepository
 import com.vauthenticator.identity.ticket.domain.TicketRepository
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
+import org.springframework.boot.actuate.autoconfigure.web.server.ConditionalOnManagementPort
+import org.springframework.boot.actuate.autoconfigure.web.server.ManagementPortType
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import java.time.Clock
@@ -50,10 +52,13 @@ class TenantSetUpConfig {
         clock
     )
 
+    // the actuator has no authentication: these two exist only on a port of its own
     @Bean
+    @ConditionalOnManagementPort(ManagementPortType.DIFFERENT)
     fun tenantSetUpEndPoint(createFirstAdministrator: CreateFirstAdministrator) =
         TenantSetUpEndPoint(createFirstAdministrator)
 
     @Bean
+    @ConditionalOnManagementPort(ManagementPortType.DIFFERENT)
     fun ticketCleanUpEndPoint(ticketRepository: TicketRepository) = TicketCleanUpEndPoint(ticketRepository)
 }

@@ -80,7 +80,7 @@ paths). It must never be exposed outside the cluster.
 - An endpoint is annotated `@InternalEndPoint`, lives under `/internal`, calls `context.actFor()` before its use case,
   so that events name the browser, and answers types of its own, never `Account`.
 - `src/test/resources/internal-api/*.json` are the contract: `InternalApiContractTest` answers them here and the
-  authorization server's tests read the same files, so a change to one is a change of both servers.
+  authorization server's tests will read the same files, so a change to one is a change of both servers.
 
 ## Configuration
 
@@ -131,9 +131,10 @@ paths). It must never be exposed outside the cluster.
 - A password, hash, Ticket, link, username or email is never in a URL, log line or span of a new endpoint or client.
   Client-controlled text is logged through `escapedForLog()`.
 - `docs/identity-server-events.md` is the contract of the events Channel, and
-  `src/test/resources/identity-server-events/*.json` its examples, which subscribers' tests read. An event is published
+  `src/test/resources/identity-server-events/*.json` its examples, which subscribers' tests will read. An event is published
   only when `ChannelPublishingEventConsumer` lists it; adding one changes the contract and its examples too.
 - A test of the whole server that publishes imports `RecordingMessagePublisher`: no test needs a broker.
+  `UnreachableBrokerTest` is the exception: it runs the real publisher with no broker to reach.
 - The server holds no Documents, so it excludes the platform's `DocumentAutoConfiguration`.
 - The keys that verify tokens are fetched with the first token, never at startup.
 - Browser pages call the API cross-origin (the management UI): `identity.cors.allowed-origins` lists the origins

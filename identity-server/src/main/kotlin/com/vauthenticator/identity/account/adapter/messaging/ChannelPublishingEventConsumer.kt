@@ -17,8 +17,8 @@ import tools.jackson.databind.json.JsonMapper
  * (`docs/identity-server-events.md`), keyed by a new id per event. An event joins the list deliberately, with its
  * payload designed: once published it is a promise to every subscriber. What must be proven travels in the `secret`
  * part only. It runs for every event, unlike the consumers switched on by `event.consumer.enable.*`: without it no
- * subscriber ever hears of a verification or reset link. A publish the broker refuses fails the use case, so the
- * caller learns that the link went nowhere and can ask for it again.
+ * subscriber ever hears of a verification or reset link. A publish the broker does not confirm fails the use case: the
+ * caller learns that and can ask again, though the event may still arrive.
  */
 class ChannelPublishingEventConsumer(
     private val publisher: MessagePublisher,

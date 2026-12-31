@@ -64,7 +64,7 @@ private val BROWSER = RequestContext(
 )
 
 /**
- * The internal API answers the examples of `internal-api/`, which the tests of the authorization server read too: a
+ * The internal API answers the examples of `internal-api/`, which the tests of the authorization server will read too: a
  * change here is a change of the contract between the two servers.
  */
 @SpringBootTest(
@@ -267,6 +267,7 @@ class InternalApiContractTest {
 
         val event = recorded.events.filterIsInstance<FailedLoginLockAppliedEvent>().single()
         assertThat(event.requestContext).isEqualTo(BROWSER)
+        assertThat(event.clientId).isEqualTo("a-client-app")
     }
 
     @Test
@@ -274,6 +275,22 @@ class InternalApiContractTest {
         store()
 
         assertAnswer(post("account-lookup", example("account-lookup-request")), 200, "account-lookup-found")
+    }
+
+    @Test
+    fun `a lookup says that a password change is pending, and leaves out what the account was not given`() {
+        store(
+            jane().copy(
+                birthDate = null,
+                phone = null,
+                locale = null,
+                mandatoryAction = AccountMandatoryAction.RESET_PASSWORD
+            )
+        )
+
+        val response = post("account-lookup", example("account-lookup-request"))
+
+        assertAnswer(response, 200, "account-lookup-pending-password-change")
     }
 
     @Test
@@ -308,7 +325,28 @@ class InternalApiContractTest {
 
         assertThat(response.statusCode()).isEqualTo(201)
         assertThat(response.body()).isEmpty()
-        passwordIs(JOHN, "John_Passw0rd!")
+        val request = objectMapper.readTree(example("signup-request"))
+        fun asked(field: String) = request.get(field).asString()
+        assertThat(accountRepository.accountFor(JOHN)).isEqualTo(
+            Account(
+                accountNonExpired = true,
+                accountNonLocked = false,
+                credentialsNonExpired = true,
+                enabled = false,
+                emailVerified = false,
+                username = asked("email"),
+                email = asked("email"),
+                firstName = asked("firstName"),
+                lastName = asked("lastName"),
+                authorities = setOf("ROLE_USER"),
+                groups = emptySet(),
+                birthDate = Date.isoDateFor(asked("birthDate")),
+                phone = Phone.phoneFor(asked("phone")),
+                locale = UserLocale.localeFrom(asked("locale")),
+                mandatoryAction = AccountMandatoryAction.NO_ACTION
+            )
+        )
+        passwordIs(JOHN, asked("password"))
         assertThat(recorded.events.map { it.clientId }).contains("a-client-app")
         assertEventsNameTheBrowser()
     }
@@ -368,6 +406,7 @@ class InternalApiContractTest {
         assertNoContent(post("mandatory-password-change", example("mandatory-password-change-request")))
 
         passwordIs(JANE, NEW_PASSWORD)
+        assertThat(accountRepository.accountFor(JANE)!!.mandatoryAction).isEqualTo(AccountMandatoryAction.NO_ACTION)
         assertEventsNameTheBrowser()
     }
 

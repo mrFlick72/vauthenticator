@@ -89,6 +89,8 @@ class UnreachableBrokerTest {
         assertThat(countOf("TICKET")).isZero()
         assertThrows(AccountRegistrationException::class.java) { aSignUp() }
         assertThat(output).contains("identity-server-events") // the capture sees this run's logs
+        // the logger wrote the event, so what follows is about a line that is there
+        assertThat(output).contains("event payload: SignedUpAccount(*****)")
         assertThat(output).doesNotContain(A_PASSWORD)
     }
 
@@ -100,6 +102,8 @@ class UnreachableBrokerTest {
 
         assertThat(countOf("TICKET")).isEqualTo(1)
         assertThat(output).contains("identity-server-events") // the capture sees this run's logs
+        // the logger wrote the event, so what follows is about a line that is there
+        assertThat(output).contains("event payload: EmailVerificationChallenge(*****)")
         assertThat(output).doesNotContain("/email-verify/")
     }
 
@@ -111,6 +115,8 @@ class UnreachableBrokerTest {
 
         assertThat(countOf("TICKET")).isEqualTo(1)
         assertThat(output).contains("identity-server-events") // the capture sees this run's logs
+        // the logger wrote the event, so what follows is about a line that is there
+        assertThat(output).contains("event payload: ResetPasswordChallenge(*****)")
         assertThat(output).doesNotContain("/reset-password/")
     }
 }

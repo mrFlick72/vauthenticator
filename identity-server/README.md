@@ -55,20 +55,29 @@ It takes an access token whose `aud` contains `vauthenticator-identity-server` a
 passes, and this one gives nothing on `/api/**`. `401` without a valid token, `403` with another one.
 
 All are `POST` with a JSON body. `context` is `{"ipAddress", "userAgent"?, "sessionReference"?}`: the request the
-authorization server is answering, which the events name. A `?` marks what can be left out.
+authorization server is answering, which the events name. `sessionReference` is the SHA-256 of the session id, never the
+id itself, because a session id is a credential. A `?` marks what can be left out.
 
 - `/internal/password-check`: `username`, `password`, `clientAppId`?, `context`. `200` with `PROVEN` and the `account`,
-  or `REFUSED` and a `reason`.
-- `/internal/account-lookup`: `username`. `200` with the `account`, `null` when there is none.
+  or `REFUSED` and a `reason`: `BAD_CREDENTIALS`, `LOCKED`, `DISABLED`, `ACCOUNT_EXPIRED` or `CREDENTIALS_EXPIRED`.
+- `/internal/account-lookup`: `username`. `200` with the `account`, `null` when there is none. It releases no lock, so it
+  may show `accountNonLocked: false` for a Failed-Login Lock that has already expired: only the Password Check decides.
 - `/internal/signup`: `email`, `password`, `firstName`, `lastName`, `birthDate`?, `phone`?, `locale`?, `clientAppId`,
-  `context`. `201`. A `birthDate`, `phone` or `locale` it cannot read is dropped, as the REST signup does.
+  `context`. `201`. A `birthDate`, `phone` or `locale` it cannot read is dropped, as the REST signup does. `422`:
+  `ACCOUNT_EXISTS`, `PASSWORD_POLICY`.
 - `/internal/reset-password-challenge`: `email`, `context`. `204`, also for an unknown email.
-- `/internal/password-reset`: `ticket`, `newPassword`, `context`. `204`.
-- `/internal/email-verification`: `ticket`, `context`. `204`.
-- `/internal/mandatory-password-change`: `username`, `newPassword`, `context`. `204`.
+- `/internal/password-reset`: `ticket`, `newPassword`, `context`. `204`. `422`: `INVALID_TICKET`, `PASSWORD_POLICY`.
+- `/internal/email-verification`: `ticket`, `context`. `204`. `422`: `INVALID_TICKET`.
+- `/internal/mandatory-password-change`: `username`, `newPassword`, `context`. `204`. `422`: `PASSWORD_POLICY`,
+  `ACCOUNT_NOT_FOUND`.
 
-What is refused answers `422` with a `message` and a `reason`: `PASSWORD_POLICY`, `ACCOUNT_EXISTS`, `INVALID_TICKET` or
-`ACCOUNT_NOT_FOUND`. A body that cannot be read is `400`. Examples of every request and answer are in
+The `account` of the Password Check and of the lookup has a `mandatoryAction`:
+
+- `NO_ACTION`: the caller goes on with the login.
+- `RESET_PASSWORD`: the caller has the account holder set a new password, through `/internal/mandatory-password-change`,
+  before the login goes on.
+
+A `422` has a `message` and a `reason`. A body that cannot be read is `400`. Examples of requests and answers are in
 `src/test/resources/internal-api/`.
 
 ## Configuration

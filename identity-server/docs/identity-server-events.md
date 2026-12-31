@@ -46,10 +46,16 @@ and `authorities` (list of strings). A value the account does not have is absent
 | Type                               | Published when                                           | `data`, besides `account`                | `secret`                |
 |------------------------------------|----------------------------------------------------------|------------------------------------------|-------------------------|
 | `AccountSignedUp`                  | an account signs up, the first Administrator included    | —                                        | —                       |
-| `EmailVerificationChallengeIssued` | an account with an unverified email is asked to verify it | `validUntil`: the lifetime of its Ticket | `verificationEMailLink` |
-| `ResetPasswordChallengeIssued`     | a password reset is asked for an existing account        | `validUntil`: the lifetime of its Ticket | `resetPasswordLink`     |
+| `EmailVerificationChallengeIssued` | an account with an unverified email is asked to verify it | `validUntil`                             | `verificationEMailLink` |
+| `ResetPasswordChallengeIssued`     | a password reset is asked for an existing account        | `validUntil`                             | `resetPasswordLink`     |
 
-A challenge is worth acting on only until `validUntil`: past it its link no longer works.
+`validUntil` is the ISO-8601 instant at which the Ticket's lifetime ends. A challenge is worth acting on only until
+then: past it its link no longer works.
 
-Events are keyed by their own id, so a subscriber may receive them in any order, a signup and its verification challenge
-included.
+## Delivery
+
+A subscriber must expect that:
+
+- an event may arrive even though the call that caused it failed
+- an event may arrive twice
+- events arrive in any order, a signup and its verification challenge included: each is keyed by its own id
