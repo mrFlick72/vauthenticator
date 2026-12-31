@@ -94,8 +94,9 @@ curl -X POST http://localhost:8081/actuator/tenant-setup
 ```
 
 Without `application.tenantSetup.adminAccount` values the first Administrator is `admin@email.com` with the documented
-default password `secret!`: set them before the setup on a real tenant. A password Secret of your own must exist before
-installing:
+default password `secret!`: set them before the setup on a real tenant. The pod reads the password when it starts: if you
+change only that, run `kubectl rollout restart deploy/identity-server` before the setup. A password Secret of your own must
+exist before installing:
 
 ```bash
 kubectl -n <namespace> create secret generic identity-admin --from-literal=password='<password>'
@@ -109,9 +110,9 @@ The expired Tickets are removed by `POST /actuator/database-clean-up` on the sam
 ## Redis
 
 The defaults are the `vauthenticator` chart's Redis, for a release named `vauthenticator`: the host
-`vauthenticator-redis-master`, with the password of its Secret `vauthenticator-redis`. For another Redis set `application.redis.host` and name the Secret with its password in
-`application.redis.passwordSecret`; an empty name means Redis asks for none. The connection is not encrypted (no TLS):
-keep it inside a network you trust.
+`vauthenticator-redis-master`, with the password of its Secret `vauthenticator-redis`. For another Redis set
+`application.redis.host` and name the Secret with its password in `application.redis.passwordSecret`; an empty name
+means Redis asks for none. The connection is not encrypted (no TLS): keep it inside a network you trust.
 
 ## Kafka
 
@@ -136,7 +137,8 @@ change them together with its `kafka.*` values, or point them at an external Kaf
 
 The keys under `application.password`, `application.login`, `application.ticket` and `application.role` are the
 `vauthenticator` chart's: copy your values. `application.password.encoder` is the exception: that chart has no such
-value, and this one must name the algorithm the authorization server uses. Do not copy the cache names: on a shared Redis each server would read what the other cached.
+value, and this one must name the algorithm the authorization server uses. Do not copy the cache names: on a shared
+Redis each server would read what the other cached.
 
 ## Values
 

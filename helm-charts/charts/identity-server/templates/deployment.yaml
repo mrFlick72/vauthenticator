@@ -14,7 +14,6 @@ spec:
     metadata:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        checksum/tenant-setup-admin: {{ include (print $.Template.BasePath "/tenant-setup-admin-secret.yaml") . | sha256sum }}
         {{- with .Values.pod.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
