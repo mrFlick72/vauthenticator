@@ -63,6 +63,7 @@ jobs:
           set_chart_version helm-charts/charts/vauthenticator/Chart.yaml
           set_chart_version helm-charts/charts/management-ui/Chart.yaml
           set_chart_version helm-charts/charts/communication-server/Chart.yaml
+          set_chart_version helm-charts/charts/identity-server/Chart.yaml
 
           if git diff --quiet; then
             echo "No version changes to commit (already at $RELEASE_VERSION)."
@@ -93,6 +94,17 @@ jobs:
           docker build -t mrflick72/vauthenticator-communication-k8s:$RELEASE_VERSION -f application.Dockerfile .
           "$GITHUB_WORKSPACE/.github/scripts/check-jdk-floor.sh" mrflick72/vauthenticator-communication-k8s:$RELEASE_VERSION
           docker push mrflick72/vauthenticator-communication-k8s:$RELEASE_VERSION
+
+      - name: Build and push identity-server docker image
+        env:
+          RELEASE_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          cd identity-server
+
+          docker login -u ${{ secrets.DOCKER_HUB_USERNAME }} -p ${{ secrets.DOCKER_HUB_PASSWORD }}
+          docker build -t mrflick72/vauthenticator-identity-k8s:$RELEASE_VERSION -f application.Dockerfile .
+          "$GITHUB_WORKSPACE/.github/scripts/check-jdk-floor.sh" mrflick72/vauthenticator-identity-k8s:$RELEASE_VERSION
+          docker push mrflick72/vauthenticator-identity-k8s:$RELEASE_VERSION
 
       - name: Build and push management-ui docker image
         env:

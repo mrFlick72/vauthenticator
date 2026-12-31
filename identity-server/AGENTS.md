@@ -159,4 +159,4 @@ The tests need PostgreSQL on `localhost:5432` (user and password `postgres`) and
 their own database, `identity_test`, and create it when it is missing.
 
 The image (`application.Dockerfile`, `mrflick72/vauthenticator-identity-k8s`) is built and checked against the JDK floor
-by the root workflow `identity-server-build.yml`. It is not published yet.
+by the root workflow `identity-server-build.yml`, which pushes it to Docker Hub.

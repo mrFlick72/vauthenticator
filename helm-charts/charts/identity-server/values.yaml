@@ -1,0 +1,207 @@
+imagePullSecrets: []
+
+replicaCount: 1
+
+image:
+  repository: mrflick72/vauthenticator-identity-k8s
+  pullPolicy: Always
+  tag: "latest"
+
+resources:
+  requests:
+    cpu: "250m"
+    memory: "256Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+
+# Only the API port is exposed. The management port, with the Tenant Setup, stays inside the cluster.
+service:
+  type: ClusterIP
+  port: 8080
+
+# /api is the only path routed from outside, by the Ingress or by the HTTPRoute
+ingress:
+  # empty: every host
+  host: ""
+  annotations: { }
+  tls: { }
+  enabled: true
+  class: nginx
+
+gateway:
+  enabled: false
+
+# Gateway API routing, as in the other charts: ingress.enabled and httpRoute.enabled are mutually exclusive.
+httpRoute:
+  enabled: false
+  gatewayClassName: traefik
+  # Gateways the HTTPRoute attaches to; empty means the Gateway this chart renders
+  parentRefs: [ ]
+  gatewayPort: 8443
+  hostnames: [ ]
+  tls: [ ]
+  annotations: { }
+
+# who can reach the pod. When enabled, only the sources listed here do: NetworkPolicy peers (podSelector,
+# namespaceSelector, ipBlock). A port with no sources is closed (see README.md)
+networkPolicy:
+  enabled: false
+  api:
+    from: [ ]
+  # the management port has no authentication
+  management:
+    from: [ ]
+
+pod:
+  probes:
+    liveness:
+      initialDelaySeconds: 20
+      periodSeconds: 30
+    readiness:
+      initialDelaySeconds: 20
+      periodSeconds: 30
+  # How long a pod that is being replaced keeps serving before it is told to stop, so that the gateway or ingress has
+  # the time to stop sending it requests. Needs Kubernetes 1.30 or later: set 0, which turns it off, on an older one
+  preStopSleepSeconds: 5
+  # Kubernetes kills the pod after this time, which includes the sleep above and the up to 30 seconds the server takes
+  # to finish the requests in progress
+  terminationGracePeriodSeconds: 45
+  podAnnotations: { }
+  # Pod DNS ndots option (see README.md): kept low so external hostnames resolve as absolute names instead of first
+  # being tried against inherited search domains
+  dnsConfig:
+    ndots: "1"
+
+labels: { }
+
+selectorLabels:
+  app: vauthenticator-identity
+
+# Kafka, installed by the vauthenticator chart's release in the same namespace by default (install it first). The
+# names are that release's defaults; change them together with its kafka.* values, or for an external Kafka.
+kafka:
+  bootstrapServers: vauthenticator-kafka:9092
+  # this server's events Channel
+  eventChannel: identity-server-events
+  username: identityserver
+  # the Secret and key holding this server's Kafka password
+  passwordSecret:
+    name: vauthenticator-kafka-users
+    key: identityserver-password
+  # the Secret whose `ca.crt` signs the broker's certificate
+  caSecret:
+    name: vauthenticator-kafka-tls
+    key: ca.crt
+
+application:
+  server:
+    port: 8080
+
+  # required: this server's own database, which the chart does not create (see README.md)
+  datasource:
+    url: ""   # e.g. jdbc:postgresql://postgres:5432/identity
+    # required: the Secret, created by you, with the database user and password
+    credentialsSecret:
+      name: ""
+      usernameKey: username
+      passwordKey: password
+
+  # required: the counts of failed logins, and the opt-in caches. The defaults are the vauthenticator release's Redis
+  redis:
+    database: 0
+    host: vauthenticator-redis-master
+    # the Secret holding the password; an empty name: Redis asks for none
+    passwordSecret:
+      name: vauthenticator-redis
+      key: redis-password
+
+  # required: the authorization server inside the cluster, e.g. http://vauthenticator:8080; its /oauth2/jwks verifies the
+  # tokens of the API's callers
+  authorizationServer:
+    baseUrl: ""
+
+  # required: the public address of the authorization server's pages, where the verification and reset links lead
+  frontChannelBaseUrl: ""
+
+  # required: the browser origins allowed to call the API, the management UI's
+  cors:
+    allowedOrigins: [ ]
+
+  role:
+    protectedFromDelete: ROLE_USER,VAUTHENTICATOR_ADMIN
+
+  # Opt-in Redis read-through caches. Keep names apart from the authorization server's: each reads its own database
+  cache:
+    account:
+      enabled: false
+      ttl: 1h
+      name: identity_account_cache
+    role:
+      enabled: false
+      ttl: 1h
+      name: identity_role_cache
+
+  # the authorization server's names: copy the values of your installation
+  password:
+    # bcrypt or argon2, the same as the authorization server's
+    encoder: bcrypt
+    history:
+      evaluationLimit: 1
+      maxHistoryAllowedSize: 3
+    policy:
+      minSize: 1
+      minSpecialSymbol: 1
+      enablePasswordReusePrevention: true
+    lifeCycle:
+      # Spring cron expression (six fields, seconds first) for the password lifecycle job.
+      cron: "0 0 * * * *"
+
+  # Failed-Login Lock: after `threshold` consecutive failed logins the account is
+  # locked for `duration` (a Spring duration). A threshold of 0 applies no new locks.
+  login:
+    failedLoginLock:
+      threshold: 5
+      duration: 1m
+
+  # how long the reset-password and email-verification links work, as Spring durations
+  ticket:
+    ttl:
+      resetPassword: 15m
+      emailVerification: 24h
+
+  events:
+    # writes every event to the log, with the username it happened to
+    enableLoggerConsumer: false
+
+  # traces, metrics and logs, sent to an OpenTelemetry collector over OTLP/HTTP; nothing is sent without an endpoint
+  telemetry:
+    otlp:
+      # the collector's base address, e.g. http://otel-collector:4318: /v1/traces, /v1/metrics and /v1/logs are added
+      endpoint: ""
+      # the header the collector authenticates with, and the Secret (created by you) holding its whole value,
+      # e.g. "Bearer <token>"; without a Secret name no header is sent
+      authorizationHeader: Authorization
+      authorizationSecret:
+        name: ""
+        key: authorization
+    tracing:
+      # the share of requests traced, from 0 to 1
+      samplingProbability: 1.0
+
+  # what POST /actuator/tenant-setup creates: the first Administrator. An empty value is not rendered: the server's
+  # default (in comments) applies.
+  tenantSetup:
+    adminAccount:
+      email: ""              # admin@email.com; also the username
+      firstName: ""          # Admin
+      lastName: ""           # empty
+      birthDate: ""          # not set; yyyy-MM-dd
+      phone: ""              # not set; quoted, e.g. "+39 333 1234567"
+      locale: ""             # not set; a language tag, e.g. it-IT
+      # the password: from passwordSecret when its name is set (a Secret created by you before installing), else
+      # from password, quoted, which the chart keeps in its own Secret <name>-tenant-setup-admin; both empty: secret!
+      password: ""
+      passwordSecret:
+        name: ""
+        key: password

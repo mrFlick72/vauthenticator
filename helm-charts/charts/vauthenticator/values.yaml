@@ -3,19 +3,21 @@ in-namespace:
     enabled: true
   db:
     enabled: true
-  # a single-node Kafka for the authorization server's events (docs/adr/0003), secured by default: TLS, SASL and ACLs.
+  # a single-node Kafka for the servers' events (docs/adr/0003), secured by default: TLS, SASL and ACLs.
   # Disable it to use an external Kafka through kafka.bootstrapServers.
   kafka:
     enabled: true
 
 # Kafka carries the authorization server's events to the communication server, installed by the
-# communication-server chart, which sends an email or SMS for them. The secret names and usernames below are what
-# that chart's release reads.
+# communication-server chart, which sends an email or SMS for them, and the events of the identity server, installed by
+# the identity-server chart. The secret names and usernames below are what those charts' releases read.
 kafka:
   # empty: the in-namespace Kafka. Set it, with users.secretName and tls.caSecretName, for an external one.
   bootstrapServers: ""
   # the authorization server's events Channel (auth-server/docs/authorization-server-events.md)
   eventChannel: authorization-server-events
+  # the identity server's events Channel (identity-server/docs/identity-server-events.md)
+  identityEventChannel: identity-server-events
   # the communication server's consumer group, which the ACLs grant
   communicationServerGroup: vauthenticator-communication
   users:
@@ -25,6 +27,8 @@ kafka:
       username: authserver
     communicationServer:
       username: communicationserver
+    identityServer:
+      username: identityserver
   tls:
     # the Secret whose `ca.crt` the clients trust; empty: vauthenticator-kafka-tls
     caSecretName: ""

@@ -1,6 +1,6 @@
 {{/*
-Kafka carries the authorization server's events to the communication server (docs/adr/0003). The names below are a contract with the communication-server chart: it finds the broker, its
-CA and its password by them, so they do not depend on the release name.
+Kafka carries the authorization server's events to the communication server, and the identity server's events (docs/adr/0003). The names below are a contract with the communication-server and identity-server charts: they find the broker, its
+CA and their passwords by them, so they do not depend on the release name.
 */}}
 
 {{- define "vauthenticator.kafka.name" -}}
@@ -102,7 +102,8 @@ data:
       printf ' username="admin" password="%s"' "$ADMIN_PASSWORD"
       printf ' user_admin="%s"' "$ADMIN_PASSWORD"
       printf ' user_{{ .Values.kafka.users.authServer.username }}="%s"' "$AUTH_SERVER_PASSWORD"
-      printf ' user_{{ .Values.kafka.users.communicationServer.username }}="%s";\n' "$COMMUNICATION_SERVER_PASSWORD"
+      printf ' user_{{ .Values.kafka.users.communicationServer.username }}="%s"' "$COMMUNICATION_SERVER_PASSWORD"
+      printf ' user_{{ .Values.kafka.users.identityServer.username }}="%s";\n' "$IDENTITY_SERVER_PASSWORD"
     } >> /var/run/kafka/server.properties
     /opt/kafka/bin/kafka-storage.sh format --ignore-formatted -t "$CLUSTER_ID" -c /var/run/kafka/server.properties
     exec /opt/kafka/bin/kafka-server-start.sh /var/run/kafka/server.properties

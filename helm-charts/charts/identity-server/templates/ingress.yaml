@@ -1,0 +1,32 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "identity-server.name" . }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    kubernetes.io/ingress.class: {{ .Values.ingress.class }}
+    {{- with .Values.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  rules:
+    # /api only, not configurable: /internal is reached through the Service
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "identity-server.name" . }}
+                port:
+                  number: {{ .Values.service.port }}
+      {{- /* "*" is not a host Kubernetes accepts: like empty, it means every host */}}
+      {{- if and .Values.ingress.host (ne .Values.ingress.host "*") }}
+      host: {{ .Values.ingress.host | quote }}
+      {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}

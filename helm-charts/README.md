@@ -2,12 +2,14 @@
 
 This directory contains the Helm chart repository assets for the VAuthenticator ecosystem.
 
-Three charts are published from this directory:
+Four charts are published from this directory:
 
 - `charts/vauthenticator`: VAuthenticator authorization server (`application`), a single-node Kafka
   secured by default, and optional in-namespace Redis and PostgreSQL dependencies from Bitnami
 - `charts/communication-server`: the communication server, which sends the emails and SMS the authorization server
   requests over Kafka. Install it after `vauthenticator`, in the same namespace
+- `charts/identity-server`: the identity server, which will own accounts, passwords, roles and groups; nothing uses it
+  yet. Install it after `vauthenticator`, in the same namespace
 - `charts/management-ui`: the standalone management UI static React SPA, served by nginx
 
 ## Usage
@@ -31,6 +33,16 @@ helm template vauthenticator charts/vauthenticator --set ingress.host=localhost
 helm lint charts/communication-server --set application.documentRepository.bucketName=templates
 helm template communication charts/communication-server --set application.documentRepository.bucketName=templates
 
+identity_values=(
+  --set application.datasource.url=jdbc:postgresql://localhost:5432/identity
+  --set application.datasource.credentialsSecret.name=identity-database
+  --set application.authorizationServer.baseUrl=http://vauthenticator:8080
+  --set application.frontChannelBaseUrl=http://localhost
+  --set 'application.cors.allowedOrigins[0]=http://localhost'
+)
+helm lint charts/identity-server "${identity_values[@]}"
+helm template identity charts/identity-server "${identity_values[@]}"
+
 helm lint charts/management-ui \
   --set application.idpBaseUrl=http://localhost \
   --set application.clientApplicationId=vauthenticator-management-ui \
@@ -53,10 +65,11 @@ The chart can install Redis in the same namespace when `in-namespace.redis.enabl
 
 ## Kafka
 
-The authorization server and the communication server need Kafka. The `vauthenticator` chart runs one by default; see [charts/README.md](charts/README.md#kafka) for its settings and for using your own.
+The authorization server, the communication server and the identity server need Kafka. The `vauthenticator` chart runs one by default; see [charts/README.md](charts/README.md#kafka) for its settings and for using your own.
 
 ## Documentation
 
 Detailed chart values are documented in [charts/README.md](charts/README.md) (vauthenticator),
-[charts/communication-server/README.md](charts/communication-server/README.md) (communication-server)
+[charts/communication-server/README.md](charts/communication-server/README.md) (communication-server),
+[charts/identity-server/README.md](charts/identity-server/README.md) (identity-server)
 and [charts/management-ui/README.md](charts/management-ui/README.md) (management-ui).
