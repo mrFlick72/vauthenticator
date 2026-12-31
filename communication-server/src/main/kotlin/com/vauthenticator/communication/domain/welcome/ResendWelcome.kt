@@ -6,7 +6,7 @@ import com.vauthenticator.communication.domain.template.EMailType
 
 /**
  * The Welcome Resend: an authorized client asks for an account's welcome email again, naming the account by its email
- * only. Unlike an event it carries no account values, so they are read from the authorization server (root
+ * only. Unlike an event it carries no account values, so they are read from the server that keeps the accounts (root
  * `docs/adr/0003`). The email is sent at once, not through the events Channel.
  */
 class ResendWelcome(
@@ -15,7 +15,7 @@ class ResendWelcome(
     private val idGenerator: () -> String
 ) {
 
-    /** @throws AccountNotFoundException when the authorization server has no account with this email */
+    /** @throws AccountNotFoundException when no account has this email */
     fun execute(email: String) {
         val account = accountReader.accountFor(email)
             ?: throw AccountNotFoundException("no account with this email")

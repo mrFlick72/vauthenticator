@@ -29,7 +29,7 @@ The server subscribes to `identity-server-events` also where no identity server 
 its user needs Read and Describe on both events topics, Write and Describe on both dead-letter topics, and Read on
 its consumer group (`vauthenticator-communication`). A topic it
 is refused is logged and not read until the server is restarted; the other topic is still read. A topic that does not
-exist is waited for, and read once it is created.
+exist, on a broker that lets the user see that, is waited for and read once it is created.
 
 ## Welcome Resend
 
