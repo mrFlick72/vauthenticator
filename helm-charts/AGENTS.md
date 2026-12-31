@@ -92,7 +92,8 @@ Lint and template do not exercise TLS, SASL or ACLs: a Kafka change is verified 
 - Use helpers from `_helpers.tpl` for names, labels, and selector labels.
 - Quote strings that may be parsed ambiguously by YAML, and use `toYaml` plus `nindent` for nested maps.
 - Validate rendered manifests with `helm lint` and, when changing templates, `helm template`.
-- The default ingress host is `*`; pass explicit host values when linting or rendering locally.
+- The default ingress host is `*`, except in `identity-server`, where a host is required; pass explicit host values
+  when linting or rendering locally.
 
 ## Files Worth Reading First
 

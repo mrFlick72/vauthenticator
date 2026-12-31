@@ -2,6 +2,9 @@
 {{- if .Values.ingress.enabled -}}
 {{- fail "ingress.enabled and httpRoute.enabled are mutually exclusive: enable only one routing mechanism" }}
 {{- end }}
+{{- if not .Values.httpRoute.hostnames }}
+{{- fail "httpRoute.hostnames must be set: this chart takes /api on them, so a host shared with the authorization server would lose its whole /api ([\"*\"] for every host)" }}
+{{- end }}
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -19,9 +22,10 @@ spec:
   {{- else }}
     - name: {{ include "identity-server.name" . }}
   {{- end }}
-  {{- with .Values.httpRoute.hostnames }}
+  {{- /* "*" alone means every host: the route then names none */}}
+  {{- if ne (toJson .Values.httpRoute.hostnames) "[\"*\"]" }}
   hostnames:
-    {{- toYaml . | nindent 4 }}
+    {{- toYaml .Values.httpRoute.hostnames | nindent 4 }}
   {{- end }}
   # /api only, not configurable: /internal is reached through the Service
   rules:

@@ -12,7 +12,10 @@ spec:
     - name: https-{{ $index }}
       protocol: HTTPS
       port: {{ $.Values.httpRoute.gatewayPort }}
+      {{- /* a listener without a hostname takes every host */}}
+      {{- if ne $hostname "*" }}
       hostname: {{ $hostname | quote }}
+      {{- end }}
       allowedRoutes:
         namespaces:
           from: Same

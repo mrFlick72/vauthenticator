@@ -1,4 +1,5 @@
 {{- if .Values.ingress.enabled }}
+{{- $host := required "ingress.host must be set: this chart takes /api on it, so a host shared with the authorization server would lose its whole /api (\"*\" for every host)" .Values.ingress.host }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -21,9 +22,9 @@ spec:
                 name: {{ include "identity-server.name" . }}
                 port:
                   number: {{ .Values.service.port }}
-      {{- /* "*" is not a host Kubernetes accepts: like empty, it means every host */}}
-      {{- if and .Values.ingress.host (ne .Values.ingress.host "*") }}
-      host: {{ .Values.ingress.host | quote }}
+      {{- /* "*" is not a host Kubernetes accepts: it means every host */}}
+      {{- if ne $host "*" }}
+      host: {{ $host | quote }}
       {{- end }}
   {{- with .Values.ingress.tls }}
   tls:

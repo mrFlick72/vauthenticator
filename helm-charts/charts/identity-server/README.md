@@ -15,9 +15,10 @@ its API and `identity-server/docs/management.md` for its management endpoints.
 
 1. the `vauthenticator` chart, installed or upgraded: by default it runs Redis and Kafka and creates their Secrets,
    the password of this server's Kafka user included
-2. the database and its schema, then the Secret with its user and password
-3. this chart, in the same namespace
-4. on a new tenant only, the Tenant Setups, in this order: communication server, identity server, authorization server
+2. the `communication-server` chart, in the same namespace: it sends the emails and SMS
+3. the database and its schema, then the Secret with its user and password
+4. this chart, in the same namespace
+5. on a new tenant only, the Tenant Setups, in this order: communication server, identity server, authorization server
 
 ## Database
 
@@ -31,6 +32,28 @@ psql -h <host> -U <user of this server> -d identity -v ON_ERROR_STOP=1 -f schema
 
 kubectl -n <namespace> create secret generic identity-database \
   --from-literal=username='<user>' --from-literal=password='<password>'
+```
+
+For the PostgreSQL the `vauthenticator` chart runs in the namespace (a release named `vauthenticator`), the admin user
+is `postgres` and `<host>` is `localhost` while this runs in another terminal:
+
+```bash
+kubectl -n <namespace> port-forward svc/vauthenticator-postgresql 5432:5432
+```
+
+The admin password, asked by `createuser` and `createdb`, is in the Secret the subchart creates:
+
+```bash
+kubectl -n <namespace> get secret vauthenticator-postgresql -o jsonpath='{.data.postgres-password}' | base64 -d
+```
+
+The server then reaches it at `jdbc:postgresql://vauthenticator-postgresql:5432/identity`.
+
+**A pod that is Ready does not mean the schema is loaded:** its health check only connects. Check that the tables are
+listed:
+
+```bash
+psql -h <host> -U <user of this server> -d identity -c '\dt'
 ```
 
 ## Install
@@ -51,7 +74,7 @@ The Ingress and the HTTPRoute route `/api` only, and this is not configurable: `
 server calls, so it is reached through the Service only.
 
 Give this Ingress, or HTTPRoute, a host of its own: on the authorization server's host it would take that host's whole
-`/api`.
+`/api`. So `ingress.host`, or `httpRoute.hostnames`, is required; `*` alone says you want every host.
 
 The management port, 8081, has no authentication and is in no Service, Ingress or HTTPRoute. **Never expose it outside
 the cluster.**
@@ -61,7 +84,7 @@ the cluster.**
 Off by default. When on, the pod accepts only the sources named, separately for the two ports; a port with no sources
 is closed. Your cluster's network plugin must enforce NetworkPolicies. Allow:
 
-- on the API port: the authorization server and the ingress controller (or gateway);
+- on the API port: the authorization server, the communication server and the ingress controller (or gateway);
 - on the management port: the metrics collector, and whatever runs the Tenant Setup from another pod. Whoever reaches
   this port can create an Administrator. `kubectl port-forward` needs no entry with the usual network plugins.
 
@@ -73,6 +96,9 @@ networkPolicy:
       - podSelector:
           matchLabels:
             app: vauthenticator
+      - podSelector:
+          matchLabels:
+            app: vauthenticator-communication
       - namespaceSelector:
           matchLabels:
             kubernetes.io/metadata.name: ingress-nginx
@@ -86,7 +112,8 @@ networkPolicy:
 ## Tenant Setup
 
 It creates the roles `ROLE_USER` and `VAUTHENTICATOR_ADMIN` and the first Administrator. **Run it on a new tenant only,
-never on a database that already has accounts.**
+never on a database that already has accounts.** On an existing installation do not run it: its accounts will be
+copied in.
 
 ```bash
 kubectl -n <namespace> port-forward deploy/identity-server 8081:8081
@@ -106,6 +133,16 @@ The password policy applies to it. Do not use `${` in it, nor in the database pa
 placeholder.
 
 The expired Tickets are removed by `POST /actuator/database-clean-up` on the same port; nothing runs it on a schedule.
+
+## Sizing
+
+A password check is slow and costly on purpose, so that a stolen hash is hard to guess. Size the pod by the logins that
+arrive at the same time, and add replicas (`replicaCount`) for more of them.
+
+- **CPU**, with either algorithm: checks above the CPU limit queue, and every login waits for those before it.
+- **Memory**, with `argon2`: each check in progress needs about 16 MiB of heap. The heap may take
+  `application.jvm.maxRamPercentage` of the memory limit, so about 600 MiB of the default 1 GiB: enough for some tens of
+  checks at once, not for hundreds. Raise the limit for more, or the server runs out of memory.
 
 ## Redis
 
@@ -145,17 +182,19 @@ Redis each server would read what the other cached.
 | Key | Description | Default |
 | --- | --- | --- |
 | `image.repository` / `image.tag` / `image.pullPolicy` | the identity server image | `mrflick72/vauthenticator-identity-k8s` / `latest` / `Always` |
-| `imagePullSecrets`, `replicaCount`, `resources`, `labels`, `selectorLabels` | as in the other charts | see `values.yaml` |
+| `imagePullSecrets`, `replicaCount`, `labels`, `selectorLabels` | as in the other charts | see `values.yaml` |
+| `resources` | see "Sizing" | `500m` / `512Mi` requested, `2` / `1Gi` at most |
 | `service.type` / `service.port` | the API port the Service exposes | `ClusterIP` / `8080` |
-| `ingress.enabled` / `ingress.host` / `ingress.class` / `ingress.annotations` / `ingress.tls` | Ingress for `/api`. An empty host (or `*`) means every host | on / `""` / `nginx` |
-| `gateway.enabled`, `httpRoute.*` | Gateway API routing of `/api`, as in the other charts; `ingress.enabled` and `httpRoute.enabled` are exclusive | off |
+| `ingress.enabled` / `ingress.host` / `ingress.class` / `ingress.annotations` / `ingress.tls` | Ingress for `/api`. The host is **required** with the Ingress; `*` means every host | on / `""` / `nginx` |
+| `gateway.enabled`, `httpRoute.*` | Gateway API routing of `/api`, as in the other charts; `ingress.enabled` and `httpRoute.enabled` are exclusive. `httpRoute.hostnames` is **required** with the HTTPRoute; `["*"]` means every host | off |
 | `networkPolicy.enabled` / `networkPolicy.api.from` / `networkPolicy.management.from` | see above; the `from` entries are NetworkPolicy peers | `false` / `[]` / `[]` |
-| `pod.probes.liveness.*` / `pod.probes.readiness.*` | probe timing; a startup probe waits up to 5 minutes | `20`, `30` |
+| `pod.probes.liveness.*` / `pod.probes.readiness.*` | probe timing (`initialDelaySeconds`, `periodSeconds`, `timeoutSeconds`); a startup probe waits up to 5 minutes | `20`, `30`, `5` |
 | `pod.preStopSleepSeconds` | how long a pod that is being replaced keeps serving before it is told to stop. Needs Kubernetes 1.30 or later: set `0` on an older one | `5` |
 | `pod.terminationGracePeriodSeconds` | how long Kubernetes waits before it kills a pod that is stopping | `45` |
 | `pod.podAnnotations` / `pod.dnsConfig.ndots` | pod annotations; the DNS `ndots` option, low so external names resolve as absolute first | `{}` / `"1"` |
 | `kafka.*` | see "Kafka" | |
 | `application.server.port` | the API container port | `8080` |
+| `application.jvm.maxRamPercentage` | the share of the memory limit the heap may take, rendered in `JAVA_TOOL_OPTIONS`; see "Sizing" | `60` |
 | `application.datasource.url` | **required**: JDBC URL of the identity database | `""` |
 | `application.datasource.credentialsSecret.name` / `.usernameKey` / `.passwordKey` | **required** name: your Secret with the database user and password | `""` / `username` / `password` |
 | `application.redis.database` / `.host` | Redis | `0` / `vauthenticator-redis-master` |

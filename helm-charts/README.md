@@ -39,6 +39,7 @@ identity_values=(
   --set application.authorizationServer.baseUrl=http://vauthenticator:8080
   --set application.frontChannelBaseUrl=http://localhost
   --set 'application.cors.allowedOrigins[0]=http://localhost'
+  --set ingress.host=identity.localhost
 )
 helm lint charts/identity-server "${identity_values[@]}"
 helm template identity charts/identity-server "${identity_values[@]}"

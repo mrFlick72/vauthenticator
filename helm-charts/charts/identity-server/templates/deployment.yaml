@@ -68,6 +68,8 @@ spec:
               path: /actuator/health
               port: 8081
             periodSeconds: 5
+            # a busy server answers slowly, and must not be restarted for it
+            timeoutSeconds: 5
             failureThreshold: 60
           livenessProbe:
             httpGet:
@@ -75,12 +77,14 @@ spec:
               port: 8081
             initialDelaySeconds: {{ .Values.pod.probes.liveness.initialDelaySeconds }}
             periodSeconds: {{ .Values.pod.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.pod.probes.liveness.timeoutSeconds }}
           readinessProbe:
             httpGet:
               path: /actuator/health
               port: 8081
             initialDelaySeconds: {{ .Values.pod.probes.readiness.initialDelaySeconds }}
             periodSeconds: {{ .Values.pod.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.pod.probes.readiness.timeoutSeconds }}
           {{- with .Values.pod.preStopSleepSeconds }}
           lifecycle:
             preStop:
@@ -90,6 +94,9 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           env:
+            # not in the image, and the OpenTelemetry agent is on its command line: nothing is replaced
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage={{ .Values.application.jvm.maxRamPercentage }}"
             {{- with .Values.application.telemetry }}
             {{- if .otlp.endpoint }}
             # switches on the OpenTelemetry agent of the image (root docs/adr/0004)

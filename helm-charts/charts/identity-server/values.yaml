@@ -7,13 +7,14 @@ image:
   pullPolicy: Always
   tag: "latest"
 
+# every password check costs CPU on purpose, and with argon2 about 16 MiB of memory too (see README.md, "Sizing")
 resources:
   requests:
-    cpu: "250m"
-    memory: "256Mi"
-  limits:
     cpu: "500m"
     memory: "512Mi"
+  limits:
+    cpu: "2"
+    memory: "1Gi"
 
 # Only the API port is exposed. The management port, with the Tenant Setup, stays inside the cluster.
 service:
@@ -22,7 +23,7 @@ service:
 
 # /api is the only path routed from outside, by the Ingress or by the HTTPRoute
 ingress:
-  # empty: every host
+  # required with the Ingress: this chart takes /api on it, so give it a host of its own. "*": every host
   host: ""
   annotations: { }
   tls: { }
@@ -39,6 +40,7 @@ httpRoute:
   # Gateways the HTTPRoute attaches to; empty means the Gateway this chart renders
   parentRefs: [ ]
   gatewayPort: 8443
+  # required with the HTTPRoute, as ingress.host is. [ "*" ]: every host
   hostnames: [ ]
   tls: [ ]
   annotations: { }
@@ -58,9 +60,11 @@ pod:
     liveness:
       initialDelaySeconds: 20
       periodSeconds: 30
+      timeoutSeconds: 5
     readiness:
       initialDelaySeconds: 20
       periodSeconds: 30
+      timeoutSeconds: 5
   # How long a pod that is being replaced keeps serving before it is told to stop, so that the gateway or ingress has
   # the time to stop sending it requests. Needs Kubernetes 1.30 or later: set 0, which turns it off, on an older one
   preStopSleepSeconds: 5
@@ -97,6 +101,10 @@ kafka:
 application:
   server:
     port: 8080
+
+  jvm:
+    # the share of the memory limit the heap may take: the JVM's own default, a quarter, is too little for argon2
+    maxRamPercentage: 60
 
   # required: this server's own database, which the chart does not create (see README.md)
   datasource:
