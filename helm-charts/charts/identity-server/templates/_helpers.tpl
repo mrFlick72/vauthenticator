@@ -51,3 +51,17 @@ chart's own, made from adminAccount.password; empty when neither is set (the ser
 {{- print "password" }}
 {{- end }}
 {{- end }}
+
+{{/*
+The Gateway API refuses an empty hostname, and "*": "*" is this chart's word for every host, so it stands alone.
+*/}}
+{{- define "identity-server.checkHostnames" -}}
+{{- range .Values.httpRoute.hostnames }}
+{{- if not . }}
+{{- fail "httpRoute.hostnames has an empty entry: give each entry a host name" }}
+{{- end }}
+{{- if and (eq . "*") (gt (len $.Values.httpRoute.hostnames) 1) }}
+{{- fail "httpRoute.hostnames has \"*\" together with other entries: \"*\" means every host, so give it alone" }}
+{{- end }}
+{{- end }}
+{{- end }}

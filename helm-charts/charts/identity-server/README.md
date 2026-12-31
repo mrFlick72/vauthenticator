@@ -144,6 +144,8 @@ arrive at the same time, and add replicas (`replicaCount`) for more of them.
   `application.jvm.maxRamPercentage` of the memory limit, so about 600 MiB of the default 1 GiB: enough for some tens of
   checks at once, not for hundreds. Raise the limit for more, or the server runs out of memory.
 
+The chart sets `JAVA_TOOL_OPTIONS`, so the one of an image built on this one is replaced: its options are lost.
+
 ## Redis
 
 The defaults are the `vauthenticator` chart's Redis, for a release named `vauthenticator`: the host
