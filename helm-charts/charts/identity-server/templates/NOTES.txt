@@ -1,0 +1,20 @@
+The identity server is installed. Nothing uses it yet.
+
+A pod that is Ready does not mean the database has the schema: the server does not create its tables. Check that
+they are listed before anything else (see the chart README):
+
+  psql -h <host> -U <user of this server> -d <database> -c '\dt'
+
+On a new tenant, install the communication-server chart first, then run the Tenant Setups in this order:
+communication server, identity server, authorization server. On an existing installation do not run this one: its
+accounts will be copied in.
+
+  kubectl -n {{ .Release.Namespace }} port-forward deploy/{{ include "identity-server.name" . }} 8081:8081
+  curl -X POST http://localhost:8081/actuator/tenant-setup
+{{- with .Values.application.tenantSetup.adminAccount }}
+{{- if not (or .passwordSecret.name .password) }}
+
+WARNING: neither application.tenantSetup.adminAccount.passwordSecret.name nor .password is set, so the first
+Administrator gets the well-known default password secret!. Set one before running the Tenant Setup on a real tenant.
+{{- end }}
+{{- end }}

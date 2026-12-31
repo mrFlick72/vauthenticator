@@ -1,7 +1,7 @@
 # VAuthenticator Identity Server
 
 Will own the accounts, passwords, roles and groups of a tenant, and answer the authorization server whether a password
-is right. It is being built: nothing calls it yet, and it is not published.
+is right. It is being built: nothing calls it yet. Its Helm chart is `helm-charts/charts/identity-server`.
 
 See `CONTEXT.md` for the vocabulary and the root `docs/adr/0006` for why it is a separate server.
 

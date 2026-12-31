@@ -6,6 +6,8 @@ services:
       - POSTGRES_USER=postgres
     volumes:
       - ../auth-server/src/main/resources/data/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - ../auth-server/local/identity-database.sql:/docker-entrypoint-initdb.d/identity-database.sql:ro
+      - ../identity-server/src/main/resources/data/schema.sql:/identity-server/schema.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres"]
       interval: 2s
@@ -107,6 +109,29 @@ services:
     ports:
       - "9090:9090"
       - "9091:9091"
+
+  identity-server:
+    build:
+      context: ../identity-server
+      dockerfile: application.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      kafka:
+        condition: service_healthy
+    environment:
+      - OTEL_JAVAAGENT_ENABLED=true
+      - OTEL_TRACES_EXPORTER=logging-otlp
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_BSP_SCHEDULE_DELAY=500
+    volumes:
+      - ./identity-server/application.yml:/usr/local/vauthenticator-identity/config/application.yml:ro
+    ports:
+      - "9097:9097"
+      - "9098:9098"
 
   management-ui:
     build:

@@ -1,0 +1,32 @@
+# identity-server configuration for the e2e stack (e2e/docker-compose.yml).
+spring:
+  datasource:
+    url: jdbc:postgresql://postgres:5432/identity
+    username: postgres
+    password: postgres
+  data:
+    redis:
+      host: redis
+  kafka:
+    bootstrap-servers: kafka:9092
+
+identity:
+  front-channel-base-url: http://local.api.vauthenticator.com:9090
+  authorization-server:
+    jwk-set-uri: http://auth-server:9090/oauth2/jwks
+  cors:
+    allowed-origins: http://local.management.vauthenticator.com:8085
+
+event:
+  channel: identity-server-events
+
+server:
+  port: 9097
+
+management:
+  server:
+    port: 9098
+  endpoints:
+    web:
+      exposure:
+        include: "health,tenant-setup,database-clean-up"

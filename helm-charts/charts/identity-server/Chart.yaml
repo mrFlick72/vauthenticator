@@ -1,0 +1,8 @@
+apiVersion: v2
+name: identity-server
+description: A Helm chart for the VAuthenticator identity server, which will own the accounts, passwords, roles and groups of a tenant
+type: application
+
+# Set by .github/workflows/release.yml at release time, like the other charts: do not bump by hand.
+version: "0.10"
+appVersion: "0.10"

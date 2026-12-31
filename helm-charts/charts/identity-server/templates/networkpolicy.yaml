@@ -1,0 +1,25 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- /* a rule with an empty `from` would allow everyone: a port with no sources has no rule, so nothing reaches it */}}
+{{- $rules := list }}
+{{- with .Values.networkPolicy.api.from }}
+{{- $rules = append $rules (dict "from" . "ports" (list (dict "protocol" "TCP" "port" "http"))) }}
+{{- end }}
+{{- with .Values.networkPolicy.management.from }}
+{{- $rules = append $rules (dict "from" . "ports" (list (dict "protocol" "TCP" "port" "management"))) }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "identity-server.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "identity-server.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "identity-server.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    {{- toYaml $rules | nindent 4 }}
+{{- end }}

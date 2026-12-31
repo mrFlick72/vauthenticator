@@ -1,0 +1,33 @@
+{{- if .Values.ingress.enabled }}
+{{- $host := required "ingress.host must be set: this chart takes /api on it, so a host shared with the authorization server would lose its whole /api (\"*\" for every host)" .Values.ingress.host }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "identity-server.name" . }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    kubernetes.io/ingress.class: {{ .Values.ingress.class }}
+    {{- with .Values.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  rules:
+    # /api only, not configurable: /internal is reached through the Service
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "identity-server.name" . }}
+                port:
+                  number: {{ .Values.service.port }}
+      {{- /* "*" is not a host Kubernetes accepts: it means every host */}}
+      {{- if ne $host "*" }}
+      host: {{ $host | quote }}
+      {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}

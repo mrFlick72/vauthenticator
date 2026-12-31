@@ -1,0 +1,30 @@
+{{- if .Values.gateway.enabled -}}
+{{- include "identity-server.checkHostnames" . }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: {{ include "identity-server.name" . }}
+  labels:
+    {{- include "identity-server.labels" . | nindent 4 }}
+spec:
+  gatewayClassName: {{ .Values.httpRoute.gatewayClassName }}
+  listeners:
+    {{- range $index, $hostname := .Values.httpRoute.hostnames }}
+    - name: https-{{ $index }}
+      protocol: HTTPS
+      port: {{ $.Values.httpRoute.gatewayPort }}
+      {{- /* a listener without a hostname takes every host */}}
+      {{- if ne $hostname "*" }}
+      hostname: {{ $hostname | quote }}
+      {{- end }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+      tls:
+        mode: Terminate
+        certificateRefs:
+          {{- range $.Values.httpRoute.tls }}
+          - name: {{ .secretName }}
+          {{- end }}
+    {{- end }}
+{{- end }}

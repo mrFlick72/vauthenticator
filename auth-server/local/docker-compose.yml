@@ -7,6 +7,8 @@ services:
       - ./postgresql:/var/lib/postgresql
       # loaded on an empty database only
       - ../src/main/resources/data/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - ./identity-database.sql:/docker-entrypoint-initdb.d/identity-database.sql:ro
+      - ../../identity-server/src/main/resources/data/schema.sql:/identity-server/schema.sql:ro
     ports:
       - "5432:5432"
     environment:
@@ -94,6 +96,32 @@ services:
       - ./communication-server.yml:/usr/local/vauthenticator-communication/config/application.yml:ro
       # the email and SMS templates; /var/tmp is writable by the container's user, so the volume is too
       - communication-documents:/var/tmp
+
+  # built from the working tree, like the communication server
+  identity-server:
+    build:
+      context: ../../identity-server
+      dockerfile: application.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
+      kafka:
+        condition: service_healthy
+    ports:
+      - "9097:9097"
+      - "9098:9098"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # telemetry to the Grafana above
+      - OTEL_JAVAAGENT_ENABLED=true
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://grafana:4318
+      # Spring Boot's own Redis observation would take the place of the agent's
+      - SPRING_AUTOCONFIGURE_EXCLUDE=org.springframework.boot.data.redis.autoconfigure.observation.LettuceObservationAutoConfiguration
+    volumes:
+      - ./identity-server.yml:/usr/local/vauthenticator-identity/config/application.yml:ro
 
 volumes:
   communication-documents:

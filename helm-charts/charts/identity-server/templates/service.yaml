@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "identity-server.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "identity-server.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  # the API port only: the management port has no authentication
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: http
+      name: http
+  selector:
+    {{- include "identity-server.selectorLabels" . | nindent 4 }}

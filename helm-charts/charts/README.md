@@ -94,17 +94,19 @@ subchart's `primary.initdb.scriptsConfigMap` on first startup.
 ## Kafka
 
 The authorization server publishes its events on Kafka; the communication server, installed by the
-`communication-server` chart, sends an email or SMS for the ones it knows (root `docs/adr/0003`). By default this chart runs a
+`communication-server` chart, sends an email or SMS for the ones it knows (root `docs/adr/0003`). The identity server,
+installed by the `identity-server` chart, publishes its own. By default this chart runs a
 single-node Kafka in the namespace, on the official `apache/kafka` image, secured by default:
 
 - clients reach only the `CLIENT` listener (port 9092), over TLS with a CA and certificate the chart generates, and
   authenticate with SASL PLAIN; the broker's own controller and inter-broker listeners bind to localhost only
-- one user per server (`authserver`, `communicationserver`) plus `admin`, with generated passwords in the Secret
-  `vauthenticator-kafka-users`, one `<username>-password` key each
-- ACLs: `authserver` writes `authorization-server-events`; `communicationserver` reads it in the
-  `vauthenticator-communication` group and writes `authorization-server-events-dead-letter`; nothing else is
-  allowed, and topics are never created on first use
-- a post-install/post-upgrade Job creates both topics (short retention: events carry codes and links) and the ACLs
+- one user per server (`authserver`, `communicationserver`, `identityserver`) plus `admin`, with generated passwords
+  in the Secret `vauthenticator-kafka-users`, one `<username>-password` key each
+- ACLs: `authserver` writes `authorization-server-events` and `identityserver` writes `identity-server-events`;
+  `communicationserver` may read both in the `vauthenticator-communication` group and write their `-dead-letter`
+  topics (it does not subscribe to the identity server's yet);
+  nothing else is allowed, and topics are never created on first use
+- a post-install/post-upgrade Job creates the four topics (short retention: events carry codes and links) and the ACLs
 
 ```yaml
 in-namespace:
@@ -113,6 +115,7 @@ in-namespace:
 kafka:
   bootstrapServers: ""          # empty: the in-namespace Kafka
   eventChannel: authorization-server-events
+  identityEventChannel: identity-server-events
   communicationServerGroup: vauthenticator-communication
   users:
     secretName: ""              # empty: vauthenticator-kafka-users
@@ -120,6 +123,8 @@ kafka:
       username: authserver
     communicationServer:
       username: communicationserver
+    identityServer:
+      username: identityserver
   tls:
     caSecretName: ""            # empty: vauthenticator-kafka-tls
   inNamespace:
@@ -139,7 +144,8 @@ kafka:
 
 **Install order:** install this chart first, then the `communication-server` chart in the same namespace: it reads
 `vauthenticator-kafka-users` (its password) and `vauthenticator-kafka-tls` (`ca.crt`) and connects to
-`vauthenticator-kafka:9092`. On a new tenant, run the communication server's Tenant Setup before this chart's.
+`vauthenticator-kafka:9092`. The `identity-server` chart reads the same two Secrets. On a new tenant, run the
+communication server's Tenant Setup before this chart's.
 
 **Generated values survive upgrades:** the passwords, the CA and certificate and the Kafka cluster id are generated
 once and read back with `lookup` on every upgrade. `lookup` sees no cluster under `helm template` or a GitOps
@@ -149,7 +155,8 @@ renderer such as Argo CD, which would then generate new ones on every render: th
 
 **External Kafka:** set `in-namespace.kafka.enabled: false`, `kafka.bootstrapServers`, and point
 `kafka.users.secretName` and `kafka.tls.caSecretName` at Secrets with the same keys. The broker must offer SASL PLAIN
-over TLS on that address and grant the same ACLs; create the two topics yourself.
+over TLS on that address and grant the same ACLs; create yourself the `authorization-server-events` topic and its
+dead letter, and only if you install the identity server, `identity-server-events` and its dead letter.
 
 ## AWS
 
@@ -570,7 +577,7 @@ application:
 | `application.telemetry.otlp.authorizationHeader` | the name of that header | `Authorization` |
 | `application.telemetry.tracing.samplingProbability` | the share of requests traced, from `0` to `1`. A request that arrives with a `traceparent` header follows its caller's choice | `1.0` |
 
-Set the same values in the `communication-server` chart, so a trace goes on from a request to the email or SMS it causes.
+Set the same values in the `communication-server` chart, so a trace goes on from a request to the email or SMS it causes, and in the `identity-server` chart if you install it.
 
 An endpoint switches on the OpenTelemetry agent of the image. A pod then takes about twice as long to start, and more memory: the startup probe waits up to 5 minutes. Under the default limits both servers fit, but give them more if they are busy.
 

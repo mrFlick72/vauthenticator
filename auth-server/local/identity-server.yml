@@ -1,0 +1,34 @@
+# identity-server configuration for the local environment (docker-compose.yml): nothing calls it yet. It takes the
+# tokens of the auth-server running on the host.
+spring:
+  datasource:
+    url: jdbc:postgresql://postgres:5432/identity
+    username: postgres
+    password: postgres
+  data:
+    redis:
+      host: redis
+  kafka:
+    bootstrap-servers: kafka:29092
+
+identity:
+  front-channel-base-url: http://local.api.vauthenticator.com:9090
+  authorization-server:
+    # the auth-server runs on the host, not in the compose stack
+    jwk-set-uri: http://host.docker.internal:9090/oauth2/jwks
+  cors:
+    allowed-origins: http://local.management.vauthenticator.com:8085
+
+event:
+  channel: identity-server-events
+
+server:
+  port: 9097
+
+management:
+  server:
+    port: 9098
+  endpoints:
+    web:
+      exposure:
+        include: "health,tenant-setup,database-clean-up"

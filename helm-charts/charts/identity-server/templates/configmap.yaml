@@ -1,0 +1,134 @@
+{{- $encoder := .Values.application.password.encoder }}
+{{- if not (has $encoder (list "bcrypt" "argon2")) }}
+{{- fail "application.password.encoder must be bcrypt or argon2" }}
+{{- end }}
+{{- if not .Values.application.cors.allowedOrigins }}
+{{- fail "application.cors.allowedOrigins must be set: the management UI's origin" }}
+{{- end }}
+{{- /* only the values set: the server's defaults apply to the others; the password comes from a Secret (deployment.yaml) */}}
+{{- $tenantSetUp := .Values.application.tenantSetup }}
+{{- /* YAML reads an unquoted all-digit phone as a number, which Helm would render as a float */}}
+{{- with $tenantSetUp.adminAccount.phone }}
+{{- if not (kindIs "string" .) }}
+{{- fail "application.tenantSetup.adminAccount.phone must be a quoted string, such as \"+39 333 1234567\"" }}
+{{- end }}
+{{- end }}
+{{- $adminAccount := dict }}
+{{- range $key, $value := dict "email" $tenantSetUp.adminAccount.email "first-name" $tenantSetUp.adminAccount.firstName "last-name" $tenantSetUp.adminAccount.lastName "birth-date" $tenantSetUp.adminAccount.birthDate "phone" $tenantSetUp.adminAccount.phone "locale" $tenantSetUp.adminAccount.locale }}
+{{- if $value }}{{- $_ := set $adminAccount $key $value }}{{- end }}
+{{- end }}
+{{- if include "identity-server.tenantSetup.adminPasswordSecretName" . }}
+{{- $_ := set $adminAccount "password" "${TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD}" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "identity-server.name" . }}-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "identity-server.labels" . | nindent 4 }}
+data:
+  application.yml: |
+    spring:
+      datasource:
+        url: {{ required "application.datasource.url must be set: the identity server's own database" .Values.application.datasource.url | quote }}
+        username: "${DATABASE_USER}"
+        password: "${DATABASE_PASSWORD}"
+      data:
+        redis:
+          database: {{ .Values.application.redis.database }}
+          host: {{ .Values.application.redis.host }}
+          {{- if .Values.application.redis.passwordSecret.name }}
+          password: "${REDIS_PASSWORD}"
+          {{- end }}
+      kafka:
+        bootstrap-servers: {{ required "kafka.bootstrapServers must be set" .Values.kafka.bootstrapServers }}
+        properties:
+          security.protocol: SASL_SSL
+          sasl.mechanism: PLAIN
+          sasl.jaas.config: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="{{ .Values.kafka.username }}" password="${KAFKA_PASSWORD}";'
+        ssl:
+          trust-store-type: PEM
+          trust-store-location: file:/usr/local/vauthenticator-identity/kafka-ca/ca.crt
+
+    identity:
+      front-channel-base-url: {{ required "application.frontChannelBaseUrl must be set: the public address of the verification and reset pages" .Values.application.frontChannelBaseUrl | trimSuffix "/" | quote }}
+      authorization-server:
+        jwk-set-uri: {{ printf "%s/oauth2/jwks" (required "application.authorizationServer.baseUrl must be set" .Values.application.authorizationServer.baseUrl | trimSuffix "/") | quote }}
+      cors:
+        allowed-origins:
+        {{- toYaml .Values.application.cors.allowedOrigins | nindent 10 }}
+      role:
+        {{- /* the server reads one comma-separated value: it would ignore a YAML list and keep its defaults */}}
+        {{- $protected := .Values.application.role.protectedFromDelete }}
+        {{- if kindIs "slice" $protected }}
+        {{- $protected = join "," $protected }}
+        {{- end }}
+        protected-from-delete: {{ $protected | quote }}
+      cache:
+        account:
+          enabled: {{ .Values.application.cache.account.enabled }}
+          ttl: {{ .Values.application.cache.account.ttl }}
+          name: {{ .Values.application.cache.account.name }}
+        role:
+          enabled: {{ .Values.application.cache.role.enabled }}
+          ttl: {{ .Values.application.cache.role.ttl }}
+          name: {{ .Values.application.cache.role.name }}
+
+    password:
+      password-history:
+        history-evaluation-limit: {{ .Values.application.password.history.evaluationLimit }}
+        max-history-allowed-size: {{ .Values.application.password.history.maxHistoryAllowedSize }}
+      policy:
+        minSize: {{ .Values.application.password.policy.minSize }}
+        minSpecialSymbol: {{ .Values.application.password.policy.minSpecialSymbol }}
+        enablePasswordReusePrevention: {{ .Values.application.password.policy.enablePasswordReusePrevention }}
+      password-life-cycle:
+        cron: {{ .Values.application.password.lifeCycle.cron | quote }}
+
+    # both flags: with Argon2 alone the server does not start
+    password-encoder:
+      implementation:
+        bcrypt: {{ eq $encoder "bcrypt" }}
+        argon2: {{ eq $encoder "argon2" }}
+
+    login:
+      failed-login-lock:
+        threshold: {{ .Values.application.login.failedLoginLock.threshold }}
+        duration: {{ .Values.application.login.failedLoginLock.duration }}
+
+    ticket:
+      ttl:
+        reset-password: {{ .Values.application.ticket.ttl.resetPassword }}
+        email-verification: {{ .Values.application.ticket.ttl.emailVerification }}
+
+    event:
+      channel: {{ .Values.kafka.eventChannel }}
+      consumer:
+        enable:
+          logger-event-consumer: {{ .Values.application.events.enableLoggerConsumer }}
+
+    {{- if $adminAccount }}
+
+    tenant-setup:
+      admin-account:
+        {{- range $key, $value := $adminAccount }}
+        {{ $key }}: {{ $value | quote }}
+        {{- end }}
+    {{- end }}
+
+    server:
+      port: {{ .Values.application.server.port }}
+      forward-headers-strategy: framework
+
+    # the actuator has no authentication, so it is on a port the Service does not expose; only what is listed here is served
+    management:
+      server:
+        port: 8081
+      endpoints:
+        web:
+          exposure:
+            include: "health,prometheus,tenant-setup,database-clean-up"
+      endpoint:
+        health:
+          show-details: ALWAYS
