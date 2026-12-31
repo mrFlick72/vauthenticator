@@ -575,7 +575,7 @@ application:
 | `application.telemetry.otlp.authorizationHeader` | the name of that header | `Authorization` |
 | `application.telemetry.tracing.samplingProbability` | the share of requests traced, from `0` to `1`. A request that arrives with a `traceparent` header follows its caller's choice | `1.0` |
 
-Set the same values in the `communication-server` chart, so a trace goes on from a request to the email or SMS it causes.
+Set the same values in the `communication-server` chart, so a trace goes on from a request to the email or SMS it causes, and in the `identity-server` chart if you install it.
 
 An endpoint switches on the OpenTelemetry agent of the image. A pod then takes about twice as long to start, and more memory: the startup probe waits up to 5 minutes. Under the default limits both servers fit, but give them more if they are busy.
 

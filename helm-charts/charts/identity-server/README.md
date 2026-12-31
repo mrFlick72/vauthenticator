@@ -21,11 +21,12 @@ its API and `identity-server/docs/management.md` for its management endpoints.
 
 ## Database
 
-Create a database named `identity` and load the schema of the release you install,
-`identity-server/src/main/resources/data/schema.sql`: the server does not create its tables.
+Create a database named `identity`, owned by the user of this server, and load into it, as that user, the schema of the
+release you install, `identity-server/src/main/resources/data/schema.sql`: the server does not create its tables.
 
 ```bash
-psql -h <host> -U <admin user> -d postgres -c 'CREATE DATABASE identity'
+createuser -h <host> -U <admin user> --pwprompt <user of this server>
+createdb -h <host> -U <admin user> --owner <user of this server> identity
 psql -h <host> -U <user of this server> -d identity -v ON_ERROR_STOP=1 -f schema.sql
 
 kubectl -n <namespace> create secret generic identity-database \
