@@ -123,6 +123,14 @@ CREATE TABLE MFA_ACCOUNT_METHODS
 
 CREATE INDEX mfa_account_methods_mfa_device_id ON MFA_ACCOUNT_METHODS (mfa_device_id);
 
+CREATE TABLE MFA_EMAIL_ASSOCIATION
+(
+    user_name varchar(255) not null,
+    email     varchar(255) not null,
+
+    primary key (user_name, email)
+);
+
 CREATE TABLE CLIENT_APPLICATION
 (
     client_app_id            varchar(255) not null PRIMARY KEY,

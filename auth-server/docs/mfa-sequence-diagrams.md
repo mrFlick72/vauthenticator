@@ -16,7 +16,7 @@ sequenceDiagram
     participant EP as MfaEnrolmentAssociationEndPoint
     participant PV as PermissionValidator
     participant Enrollment as MfaMethodsEnrollment
-    participant AccountRepo as «interface»<br/>AccountRepository
+    participant Accounts as «interface»<br/>AccountHolders
     participant MfaRepo as «interface»<br/>MfaAccountMethodsRepository
     participant KeyRepository
     participant KeyGenerator as «interface»<br/>KeyGenerator
@@ -32,8 +32,9 @@ sequenceDiagram
     EP->>PV: validate(authentication, mfa:enrollment)
     Note right of PV: JWT only (ADR 0007):<br/>no JWT → 401, missing scope → 403
     EP->>Enrollment: enroll(userName, mfaMethod, mfaChannel, clientAppId)
-    Enrollment->>AccountRepo: accountFor(userName)
-    AccountRepo->>AccountDB: read account
+    Enrollment->>Accounts: find(userName)
+    Accounts->>AccountDB: read account
+    Note right of Enrollment: associates the account's verified email:<br/>see 8. Associate the verified email
     Enrollment->>MfaRepo: findBy(userName, mfaMethod, mfaChannel)
     MfaRepo->>MfaDB: read device
     opt channel not registered yet
@@ -62,7 +63,7 @@ sequenceDiagram
 
 ## 2. Associate an MFA Device
 
-`POST /api/mfa/associate`: confirms the code sent to an enrolled device and makes it associated. Every failure is an `MfaAssociationFailureException` whose reason the endpoint maps to a status and a `{reason}` body: `WRONG_CODE` → `422`, `INVALID_TICKET` → `410`, `ALREADY_ASSOCIATED` → `409` (ADR 0013). The email-verification link follows the same path without a code (self-association), redeems only `emailVerification` tickets and always sets the device as default.
+`POST /api/mfa/associate`: confirms the code sent to an enrolled device and makes it associated. Every failure is an `MfaAssociationFailureException` whose reason the endpoint maps to a status and a `{reason}` body: `WRONG_CODE` → `422`, `INVALID_TICKET` → `410`, `ALREADY_ASSOCIATED` → `409` (ADR 0013). The email-verification link has nothing to do with it: it only verifies the account's email, which is associated as in 8.
 
 ```mermaid
 sequenceDiagram
@@ -73,7 +74,7 @@ sequenceDiagram
     participant TicketRepo as «interface»<br/>TicketRepository
     participant MfaRepo as «interface»<br/>MfaAccountMethodsRepository
     participant Verifier as OtpMfaVerifier
-    participant AccountRepo as «interface»<br/>AccountRepository
+    participant Accounts as «interface»<br/>AccountHolders
     participant OtpMfa as «interface»<br/>OtpMfa
     participant TicketDB as Ticket store<br/>(database)
     participant AccountDB as Account store<br/>(database)
@@ -86,6 +87,9 @@ sequenceDiagram
     alt expired, unknown, another account's, or not purpose = mfaEnrollment
         Association-->>EP: INVALID_TICKET (the ticket is left in place)
     end
+    Association->>Accounts: find(userName)
+    Accounts->>AccountDB: read account
+    Note right of Association: associates the account's verified email:<br/>see 8. Associate the verified email
     Association->>MfaRepo: findBy(userName, mfaMethod, mfaChannel) from the ticket
     MfaRepo->>MfaDB: read device
     alt device gone, or not the device the ticket names
@@ -106,8 +110,8 @@ sequenceDiagram
     Association->>Verifier: verifyMfaChallengeToBeAssociatedFor(userName, mfaDeviceId, code)
     Verifier->>MfaRepo: findBy(mfaDeviceId)
     Note right of Verifier: missing or another account's device<br/>→ MfaDeviceNotFoundException
-    Verifier->>AccountRepo: accountFor(userName)
-    AccountRepo->>AccountDB: read account
+    Verifier->>Accounts: find(userName)
+    Accounts->>AccountDB: read account
     Verifier->>OtpMfa: verify(account, mfaMethod, mfaChannel, code)
     Note right of OtpMfa: secret lookup: see 6. Issue a challenge
     alt wrong code (WrongMfaCodeException), below the fifth
@@ -143,8 +147,10 @@ sequenceDiagram
     participant ClientAppRepo as «interface»<br/>ClientApplicationRepository
     participant Enrollment as MfaMethodsEnrollment
     participant MfaRepo as «interface»<br/>MfaAccountMethodsRepository
+    participant Accounts as «interface»<br/>AccountHolders
     participant Masker as SensitiveDataMaskerResolver
     participant ClientAppDB as Client application store<br/>(database)
+    participant AccountDB as Account store<br/>(database)
     participant MfaDB as MFA device store<br/>(database)
     Client->>EP: GET /api/mfa/enrollment<br/>Bearer JWT or browser session
     EP->>PV: validate(authentication, session, mfa:enrollment)
@@ -159,6 +165,9 @@ sequenceDiagram
         EP-->>Client: 400 Bad Request
     end
     EP->>Enrollment: getEnrollmentsFor(userName, association filter, masked = true)
+    Enrollment->>Accounts: find(userName)
+    Accounts->>AccountDB: read account
+    Note right of Enrollment: associates the account's verified email:<br/>see 8. Associate the verified email
     Enrollment->>MfaRepo: getDefaultDevice(userName)
     MfaRepo->>MfaDB: read default
     Enrollment->>MfaRepo: findAll(userName)
@@ -183,6 +192,7 @@ sequenceDiagram
     Client->>EP: PUT /api/mfa/device {mfaDeviceId}<br/>Bearer JWT
     EP->>PV: validate(authentication, mfa:enrollment)
     EP->>MfaDevices: setAsDefault(userName, mfaDeviceId)
+    Note right of MfaDevices: associates the account's verified email:<br/>see 8. Associate the verified email
     MfaDevices->>MfaRepo: findBy(mfaDeviceId)
     MfaRepo->>MfaDB: read device
     alt missing, another account's, or only enrolled
@@ -213,6 +223,7 @@ sequenceDiagram
     Client->>EP: DELETE /api/mfa/enrollment/{mfaDeviceId}<br/>Bearer JWT
     EP->>PV: validate(authentication, mfa:enrollment)
     EP->>MfaDevices: revoke(userName, mfaDeviceId, clientAppId)
+    Note right of MfaDevices: associates the account's verified email:<br/>see 8. Associate the verified email
     MfaDevices->>MfaRepo: revoke(userName, mfaDeviceId, check)
     MfaRepo->>MfaDB: read the account's devices and default<br/>(JDBC: SELECT … FOR UPDATE)
     alt no device of the account with this id
@@ -248,7 +259,7 @@ sequenceDiagram
     participant PV as PermissionValidator
     participant Issue as IssueMfaChallenge
     participant MfaRepo as «interface»<br/>MfaAccountMethodsRepository
-    participant AccountRepo as «interface»<br/>AccountRepository
+    participant Accounts as «interface»<br/>AccountHolders
     participant OtpMfa as «interface»<br/>OtpMfa
     participant KeyRepository
     participant KeyStorage as «interface»<br/>KeyStorage
@@ -261,19 +272,19 @@ sequenceDiagram
     opt PUT /api/mfa/challenge
         EP->>PV: validate(authentication, session, mfa:always)
     end
+    EP->>Issue: issueFor(userName[, mfaDeviceId])
+    Issue->>Accounts: find(userName)
+    Accounts->>AccountDB: read account
+    Note right of Issue: associates the account's verified email:<br/>see 8. Associate the verified email
     alt mfa-device-id given
-        EP->>Issue: issueFor(userName, mfaDeviceId)
         Issue->>MfaRepo: findBy(mfaDeviceId)
         MfaRepo->>MfaDB: read device
     else Default Device
-        EP->>Issue: issueFor(userName)
         Issue->>MfaRepo: getDefaultDevice(userName)
         MfaRepo->>MfaDB: read default
         Note right of Issue: no default device → no challenge is issued
         Issue->>MfaRepo: findBy(defaultDeviceId)
     end
-    Issue->>AccountRepo: accountFor(userName)
-    AccountRepo->>AccountDB: read account
     Issue->>OtpMfa: generateSecretKeyFor(account, mfaMethod, mfaChannel)
     OtpMfa->>MfaRepo: findBy(account email, mfaMethod, mfaChannel)
     Note right of OtpMfa: no such device on the account → MfaException
@@ -297,17 +308,18 @@ sequenceDiagram
     participant Controller as MfaController
     participant Verifier as OtpMfaVerifier
     participant MfaRepo as «interface»<br/>MfaAccountMethodsRepository
-    participant AccountRepo as «interface»<br/>AccountRepository
+    participant Accounts as «interface»<br/>AccountHolders
     participant OtpMfa as «interface»<br/>OtpMfa
     participant Publisher as «interface»<br/>ApplicationEventPublisher
     participant Handlers as «interface»<br/>AuthenticationSuccessHandler /<br/>AuthenticationFailureHandler
     participant AccountDB as Account store<br/>(database)
     participant MfaDB as MFA device store<br/>(database)
     Browser->>Controller: POST /mfa-challenge<br/>mfa-code[, mfa-device-id]<br/>browser session
-    alt mfa-device-id given
-        Controller->>Verifier: verifyAssociatedMfaChallengeFor(userName, mfaDeviceId, code)
-    else Default Device
-        Controller->>Verifier: verifyAssociatedMfaChallengeFor(userName, code)
+    Controller->>Verifier: verifyAssociatedMfaChallengeFor(userName[, mfaDeviceId], code)
+    Verifier->>Accounts: find(userName)
+    Accounts->>AccountDB: read account
+    Note right of Verifier: associates the account's verified email:<br/>see 8. Associate the verified email
+    opt no mfa-device-id: Default Device
         Verifier->>MfaRepo: getDefaultDevice(userName)
         MfaRepo->>MfaDB: read default
         Note right of Verifier: no default device → MfaDeviceNotFoundException
@@ -315,8 +327,6 @@ sequenceDiagram
     Verifier->>MfaRepo: findBy(mfaDeviceId)
     MfaRepo->>MfaDB: read device
     Note right of Verifier: missing or another account's device → MfaDeviceNotFoundException<br/>only enrolled → UnAssociatedMfaVerificationException
-    Verifier->>AccountRepo: accountFor(userName)
-    AccountRepo->>AccountDB: read account
     Verifier->>OtpMfa: verify(account, mfaMethod, mfaChannel, code)
     Note right of OtpMfa: secret lookup: see 6. Issue a challenge,<br/>wrong code → MfaException
     alt verified
@@ -325,5 +335,34 @@ sequenceDiagram
     else any exception
         Controller->>Publisher: publishEvent(MfaFailureEvent)
         Controller->>Handlers: onAuthenticationFailure
+    end
+```
+
+## 8. Associate the verified email
+
+Every use case above calls it before it reads the account's devices. It happens once per account and email, so a device the account holder revoked does not come back (ADR 0009). The row and the device are written in one transaction: a request that arrives meanwhile waits for it, then finds the device.
+
+```mermaid
+sequenceDiagram
+    participant UseCase as Any MFA use case
+    participant Associate as AssociateVerifiedEmail
+    participant Once as «interface»<br/>EmailAssociationRepository
+    participant MfaRepo as «interface»<br/>MfaAccountMethodsRepository
+    participant MfaDB as MFA device store<br/>(database)
+    UseCase->>Associate: execute(account)
+    opt the account's email is verified
+        Associate->>Once: once(userName, email, association)
+        Once->>MfaDB: insert (userName, email) in MFA_EMAIL_ASSOCIATION, on conflict do nothing
+        opt row inserted
+            Once->>Associate: association()
+            Associate->>MfaRepo: findAll(userName)
+            opt no associated device on the email
+                Associate->>MfaRepo: save(userName, EMAIL_MFA_METHOD, email, associated = true)
+                Note right of MfaRepo: a device only enrolled keeps its id and key
+            end
+            opt account has no default device
+                Associate->>MfaRepo: setAsDefault(userName, mfaDeviceId)
+            end
+        end
     end
 ```

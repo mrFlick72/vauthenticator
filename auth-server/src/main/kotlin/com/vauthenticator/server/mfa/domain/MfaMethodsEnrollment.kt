@@ -4,7 +4,6 @@ import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.mask.SensitiveDataMaskerResolver
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
-import com.vauthenticator.server.ticket.domain.Ticket.Companion.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE
 import com.vauthenticator.server.ticket.domain.TicketContext
 import com.vauthenticator.server.ticket.domain.TicketCreator
 import com.vauthenticator.server.ticket.domain.TicketId
@@ -17,7 +16,8 @@ class MfaMethodsEnrollment(
     private val ticketRepository: TicketRepository,
     private val issueMfaChallenge: IssueMfaChallenge,
     private val mfaAccountMethodsRepository: MfaAccountMethodsRepository,
-    private val sensitiveDataMaskerResolver: SensitiveDataMaskerResolver
+    private val sensitiveDataMaskerResolver: SensitiveDataMaskerResolver,
+    private val associateVerifiedEmail: AssociateVerifiedEmail
 ) {
 
     private val logger = LoggerFactory.getLogger(MfaMethodsEnrollment::class.java)
@@ -27,6 +27,7 @@ class MfaMethodsEnrollment(
         associationFilter: MfaDeviceAssociationFilter = MfaDeviceAssociationFilter.ASSOCIATED,
         withMaskedSensibleInformation: Boolean = false
     ): List<MfaDevice> {
+        accountHolders.find(userName)?.let(associateVerifiedEmail::execute)
         val defaultMfaDevice = mfaAccountMethodsRepository.getDefaultDevice(userName)
         return mfaAccountMethodsRepository.findAll(userName)
             .filter { associationFilter.accepts(it.associated) }
@@ -52,6 +53,7 @@ class MfaMethodsEnrollment(
         sendChallengeCode: Boolean = true
     ): TicketId {
         val account = accountFor(userName)
+        associateVerifiedEmail.execute(account)
         val mfaAccountMethod = enrolledDeviceFor(userName, mfaMethod, mfaChannel)
         if (mfaAccountMethod.associated) {
             throw MfaAssociationFailureException(
@@ -76,34 +78,6 @@ class MfaMethodsEnrollment(
                 mfaChannel = mfaChannel
             )
         )
-    }
-
-    // the verification link redeems the account's email device without a code; an already associated one is reused
-    fun enrollForEmailVerification(userName: String): TicketId {
-        val account = accountFor(userName)
-        val mfaAccountMethod = enrolledDeviceFor(userName, MfaMethod.EMAIL_MFA_METHOD, account.email)
-
-        return ticketCreator.createTicketFor(
-            account.email,
-            ClientAppId.empty(),
-            TicketContext.mfaContextFor(
-                mfaDeviceId = mfaAccountMethod.mfaDeviceId.content,
-                mfaMethod = MfaMethod.EMAIL_MFA_METHOD,
-                mfaChannel = account.email,
-                autoAssociation = true,
-                purpose = EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE
-            )
-        )
-    }
-
-    // an account created with its email already verified skips the verification link, so its email is associated here
-    fun associateVerifiedEmail(userName: String) {
-        val account = accountFor(userName)
-        val emailDevice = mfaAccountMethodsRepository.save(userName, MfaMethod.EMAIL_MFA_METHOD, account.email, true)
-        // an account with an associated device always has a default one: login challenges go to it
-        if (mfaAccountMethodsRepository.getDefaultDevice(userName) == null) {
-            mfaAccountMethodsRepository.setAsDefault(userName, emailDevice.mfaDeviceId)
-        }
     }
 
     private fun accountFor(userName: String) =

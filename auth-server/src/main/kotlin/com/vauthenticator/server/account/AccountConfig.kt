@@ -15,12 +15,11 @@ import com.vauthenticator.server.account.domain.emailverification.IssueEmailVeri
 import com.vauthenticator.server.account.domain.emailverification.IssueEmailVerificationChallengeUponSignUpEventConsumer
 import com.vauthenticator.server.account.domain.emailverification.VerifyEMailChallenge
 import com.vauthenticator.server.account.domain.signup.SignUpUse
-import com.vauthenticator.server.mfa.domain.MfaMethodsEnrollment
-import com.vauthenticator.server.mfa.domain.MfaMethodsEnrollmentAssociation
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.password.domain.PasswordPolicy
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
 import com.vauthenticator.server.role.domain.Administration
+import com.vauthenticator.server.ticket.domain.TicketCreator
 import com.vauthenticator.server.ticket.domain.TicketRepository
 import java.time.Clock
 import java.time.Duration
@@ -77,7 +76,7 @@ class EMailVerificationConfig {
     @Bean
     fun issueEmailVerificationChallenge(
         accountRepository: AccountRepository,
-        mfaMethodsEnrollment: MfaMethodsEnrollment,
+        ticketCreator: TicketCreator,
         eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
         @Value("\${vauthenticator.host}") frontChannelBaseUrl: String,
         clock: Clock,
@@ -86,7 +85,7 @@ class EMailVerificationConfig {
     ) =
         IssueEmailVerificationChallenge(
             accountRepository,
-            mfaMethodsEnrollment,
+            ticketCreator,
             eventsDispatcher,
             frontChannelBaseUrl,
             clock,
@@ -97,14 +96,12 @@ class EMailVerificationConfig {
     fun verifyMailChallengeSent(
         accountRepository: AccountRepository,
         accountAdministration: AccountAdministration,
-        ticketRepository: TicketRepository,
-        mfaMethodsEnrollmentAssociation: MfaMethodsEnrollmentAssociation
+        ticketRepository: TicketRepository
     ) =
         VerifyEMailChallenge(
             ticketRepository,
             accountRepository,
-            accountAdministration,
-            mfaMethodsEnrollmentAssociation
+            accountAdministration
         )
 
     @Bean

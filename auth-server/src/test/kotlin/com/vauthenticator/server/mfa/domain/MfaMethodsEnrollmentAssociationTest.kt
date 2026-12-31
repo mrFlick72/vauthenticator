@@ -1,5 +1,6 @@
 package com.vauthenticator.server.mfa.domain
 
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.keys.domain.Kid
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.support.AccountTestFixture
@@ -8,13 +9,13 @@ import com.vauthenticator.server.ticket.domain.Ticket
 import com.vauthenticator.server.ticket.domain.TicketContext
 import com.vauthenticator.server.ticket.domain.TicketId
 import com.vauthenticator.server.ticket.domain.TicketRepository
-import io.mockk.core.ValueClassSupport.maybeUnboxValueForMethodReturn
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import io.mockk.just
 import io.mockk.runs
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -64,53 +65,22 @@ class MfaMethodsEnrollmentAssociationTest {
     @MockK
     lateinit var mfaVerifier: MfaVerifier
 
+    @MockK
+    lateinit var accountHolders: AccountHolders
+
+    @MockK
+    lateinit var associateVerifiedEmail: AssociateVerifiedEmail
+
     lateinit var underTest: MfaMethodsEnrollmentAssociation
 
     @BeforeEach
     fun setUp() {
-        underTest = MfaMethodsEnrollmentAssociation(ticketRepository, mfaAccountMethodsRepository, mfaVerifier)
+        underTest = MfaMethodsEnrollmentAssociation(
+            ticketRepository, mfaAccountMethodsRepository, mfaVerifier, accountHolders, associateVerifiedEmail
+        )
+        every { accountHolders.find(userName) } returns account
+        every { associateVerifiedEmail.execute(any()) } just runs
         every { ticketRepository.recordCodeAttempt(ticketId) } returns 1
-    }
-
-    @Test
-    fun `when mfa is associated with auto association feature enabled`() {
-        val ticketWithAutoAssociationFeatureEnabled =
-            ticket.copy(
-                context = TicketFixture.ticketContext(
-                    userName,
-                    Ticket.MFA_SELF_ASSOCIATION_CONTEXT_VALUE,
-                    "AN_MFA_DEVICE_ID",
-                    Ticket.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE
-                )
-            )
-        every { ticketRepository.loadFor(ticketId) } returns ticketWithAutoAssociationFeatureEnabled
-        every { mfaAccountMethodsRepository.findBy(ticket.userName, ticket.context.mfaMethod(), ticket.context.mfaChannel())} returns notAssociatedMfaAccountMethod
-
-        every {
-            mfaAccountMethodsRepository.save(
-                userName,
-                ticket.context.mfaMethod(),
-                ticket.context.mfaChannel(),
-                true
-            )
-        } returns mfaAccountMethod
-        every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns MfaDeviceId("ANOTHER_MFA_DEVICE_ID")
-        every { ticketRepository.delete(ticketWithAutoAssociationFeatureEnabled.ticketId) } just runs
-
-        underTest.associate(RAW_TICKET)
-
-        verify { ticketRepository.loadFor(ticketId) }
-        verify { mfaAccountMethodsRepository.findBy(ticket.userName, ticket.context.mfaMethod(), ticket.context.mfaChannel())}
-
-        verify {
-            mfaAccountMethodsRepository.save(
-                userName,
-                ticket.context.mfaMethod(),
-                ticket.context.mfaChannel(),
-                true
-            )
-        }
-        verify { ticketRepository.delete(ticketWithAutoAssociationFeatureEnabled.ticketId) }
     }
 
     @Test
@@ -192,19 +162,6 @@ class MfaMethodsEnrollmentAssociationTest {
 
         verify(exactly = 0) { mfaAccountMethodsRepository.save(any(), any(), any(), any()) }
         verify { ticketRepository.delete(ticket.ticketId) }
-    }
-
-    @Test
-    fun `when the mfa device of a self association ticket no longer exists the association is rejected`() {
-        val selfAssociationTicket =
-            ticket.copy(context = emailVerificationTicketContext())
-        every { ticketRepository.loadFor(ticketId) } returns selfAssociationTicket
-        every { mfaAccountMethodsRepository.findBy(ticket.userName, ticket.context.mfaMethod(), ticket.context.mfaChannel())} returns null
-        every { ticketRepository.delete(selfAssociationTicket.ticketId) } just runs
-
-        assertFailsWith(MfaAssociationFailureReason.INVALID_TICKET) { underTest.associate(RAW_TICKET) }
-
-        verify(exactly = 0) { mfaAccountMethodsRepository.save(any(), any(), any(), any()) }
     }
 
     @Test
@@ -292,7 +249,6 @@ class MfaMethodsEnrollmentAssociationTest {
                 ticket.copy(
                     context = TicketFixture.ticketContext(
                         userName,
-                        Ticket.MFA_SELF_ASSOCIATION_CONTEXT_VALUE,
                         purpose = Ticket.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE
                     )
                 )
@@ -332,37 +288,6 @@ class MfaMethodsEnrollmentAssociationTest {
         assertFailsWith(MfaAssociationFailureReason.INVALID_TICKET) { underTest.associate(userName, RAW_TICKET, CODE) }
 
         verify { ticketRepository.delete(ticketId) }
-    }
-
-    @Test
-    fun `when a self association ticket is for an already associated device the association fails as already associated`() {
-        every { ticketRepository.loadFor(ticketId) } returns
-                ticket.copy(context = emailVerificationTicketContext())
-        every { mfaAccountMethodsRepository.findBy(ticket.userName, ticket.context.mfaMethod(), ticket.context.mfaChannel())} returns mfaAccountMethod
-        every { ticketRepository.delete(ticket.ticketId) } just runs
-
-        assertFailsWith(MfaAssociationFailureReason.ALREADY_ASSOCIATED) { underTest.associate(RAW_TICKET) }
-    }
-
-    @Test
-    fun `when a ticket without self association is redeemed without a code the association fails`() {
-        every { ticketRepository.loadFor(ticketId) } returns ticket
-        every { mfaAccountMethodsRepository.findBy(ticket.userName, ticket.context.mfaMethod(), ticket.context.mfaChannel())} returns notAssociatedMfaAccountMethod
-
-        assertFailsWith(MfaAssociationFailureReason.INVALID_TICKET) { underTest.associate(RAW_TICKET) }
-
-        verify(exactly = 0) { mfaAccountMethodsRepository.save(any(), any(), any(), any()) }
-    }
-
-    @Test
-    fun `when a self association ticket has no email verification purpose the association fails`() {
-        every { ticketRepository.loadFor(ticketId) } returns
-                ticket.copy(context = TicketFixture.ticketContext(userName, Ticket.MFA_SELF_ASSOCIATION_CONTEXT_VALUE, purpose = null))
-
-        assertFailsWith(MfaAssociationFailureReason.INVALID_TICKET) { underTest.associate(RAW_TICKET) }
-
-        verify(exactly = 0) { mfaAccountMethodsRepository.save(any(), any(), any(), any()) }
-        verify(exactly = 0) { ticketRepository.delete(any()) }
     }
 
     @Test
@@ -433,11 +358,19 @@ class MfaMethodsEnrollmentAssociationTest {
         verify { ticketRepository.delete(ticketId) }
     }
 
-    private fun emailVerificationTicketContext() = TicketFixture.ticketContext(
-        userName,
-        Ticket.MFA_SELF_ASSOCIATION_CONTEXT_VALUE,
-        purpose = Ticket.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE
-    )
+    @Test
+    fun `the verified email is associated before the device of the ticket is looked for`() {
+        every { ticketRepository.loadFor(ticketId) } returns ticket
+        every { mfaAccountMethodsRepository.findBy(ticket.userName, ticket.context.mfaMethod(), ticket.context.mfaChannel())} returns mfaAccountMethod
+        every { ticketRepository.delete(ticket.ticketId) } just runs
+
+        assertFailsWith(MfaAssociationFailureReason.ALREADY_ASSOCIATED) { underTest.associate(userName, RAW_TICKET, CODE) }
+
+        verifyOrder {
+            associateVerifiedEmail.execute(account)
+            mfaAccountMethodsRepository.findBy(ticket.userName, ticket.context.mfaMethod(), ticket.context.mfaChannel())
+        }
+    }
 
     private fun assertFailsWith(reason: MfaAssociationFailureReason, association: () -> Unit) {
         val failure = Assertions.assertThrows(MfaAssociationFailureException::class.java) { association() }

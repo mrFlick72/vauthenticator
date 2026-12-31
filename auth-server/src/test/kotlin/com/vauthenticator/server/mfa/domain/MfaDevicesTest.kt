@@ -1,12 +1,14 @@
 package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.platform.events.EventsDispatcher
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.events.MfaDeviceRevokedEvent
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.keys.domain.KeyPurpose
 import com.vauthenticator.server.keys.domain.KeyRepository
 import com.vauthenticator.server.keys.domain.Kid
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
@@ -14,6 +16,7 @@ import io.mockk.just
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
@@ -25,6 +28,7 @@ class MfaDevicesTest {
 
     private val userName = "user@email.com"
     private val clientAppId = ClientAppId("A_CLIENT_APP_ID")
+    private val account = anAccountHolder().copy(username = userName, email = userName)
 
     private val associatedDevice = device("ASSOCIATED_DEVICE_ID", associated = true)
     private val anotherAssociatedDevice = device("ANOTHER_ASSOCIATED_DEVICE_ID", associated = true)
@@ -39,11 +43,21 @@ class MfaDevicesTest {
     @MockK
     lateinit var eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>
 
+    @MockK
+    lateinit var accountHolders: AccountHolders
+
+    @MockK
+    lateinit var associateVerifiedEmail: AssociateVerifiedEmail
+
     lateinit var underTest: MfaDevices
 
     @BeforeEach
     fun setUp() {
-        underTest = MfaDevices(mfaAccountMethodsRepository, keyRepository, eventsDispatcher)
+        underTest = MfaDevices(
+            mfaAccountMethodsRepository, keyRepository, eventsDispatcher, accountHolders, associateVerifiedEmail
+        )
+        every { accountHolders.find(userName) } returns account
+        every { associateVerifiedEmail.execute(any()) } just runs
         every { keyRepository.deleteKeyFor(any(), KeyPurpose.MFA) } just runs
         every { eventsDispatcher.dispatch(any()) } just runs
     }
@@ -161,6 +175,23 @@ class MfaDevicesTest {
         }
 
         verify(exactly = 0) { mfaAccountMethodsRepository.setAsDefault(any(), any()) }
+    }
+
+    @Test
+    fun `the verified email is associated before a revocation is decided and before a device is set as default`() {
+        givenRevocationOf(associatedDevice, listOf(associatedDevice, anotherAssociatedDevice), anotherAssociatedDevice.mfaDeviceId)
+        every { mfaAccountMethodsRepository.findBy(anotherAssociatedDevice.mfaDeviceId) } returns anotherAssociatedDevice
+        every { mfaAccountMethodsRepository.setAsDefault(userName, anotherAssociatedDevice.mfaDeviceId) } just runs
+
+        underTest.revoke(userName, associatedDevice.mfaDeviceId, clientAppId)
+        underTest.setAsDefault(userName, anotherAssociatedDevice.mfaDeviceId)
+
+        verifyOrder {
+            associateVerifiedEmail.execute(account)
+            mfaAccountMethodsRepository.revoke(userName, associatedDevice.mfaDeviceId, any())
+            associateVerifiedEmail.execute(account)
+            mfaAccountMethodsRepository.findBy(anotherAssociatedDevice.mfaDeviceId)
+        }
     }
 
     private fun givenRevocationOf(

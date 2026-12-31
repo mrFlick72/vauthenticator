@@ -51,7 +51,7 @@ The backend is organized by domain-oriented packages. The important ones are:
 - `keys`: signing/encryption key generation, storage, and rotation
 - `login`: login page, `IdentityAuthenticationProvider` (asks the `PasswordChecker` port whether a login is right), the login workflow (`login/workflow`, see `docs/login-workflow.md`), and the Failed-Login Lock (`login/failedloginlock`, see `docs/failed-login-lock.md`)
 - `management`: actuator-style setup and cleanup endpoints, including tenant bootstrap
-- `mfa`: MFA enrollment, challenge, association, and login workflow integration
+- `mfa`: MFA enrollment, challenge, association, and login workflow integration. Every use case that reads or changes an account's devices calls `AssociateVerifiedEmail` first, which makes the verified email a device once per account and email (`MFA_EMAIL_ASSOCIATION`, no foreign key: accounts are leaving this database)
 - `oauth2`: authorization storage, registered client adaptation, and token enhancement
 - `oidc`: RP-initiated logout, OIDC Session Management, userinfo, and ID token enrichment
 - `password`: password reset, change, generation, policy/history logic, and password lifecycle rules (`domain/lifecycle`) evaluated by a scheduled job

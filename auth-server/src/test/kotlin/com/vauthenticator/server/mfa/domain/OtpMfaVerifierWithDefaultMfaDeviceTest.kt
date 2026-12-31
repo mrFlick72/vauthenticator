@@ -15,12 +15,16 @@ import io.mockk.junit5.MockKExtension
 import io.mockk.just
 import io.mockk.runs
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 @ExtendWith(MockKExtension::class)
 class OtpMfaVerifierWithDefaultMfaDeviceTest {
+
+    @MockK
+    lateinit var associateVerifiedEmail: AssociateVerifiedEmail
 
     @MockK
     lateinit var accountHolders: AccountHolders
@@ -35,7 +39,8 @@ class OtpMfaVerifierWithDefaultMfaDeviceTest {
 
     @BeforeEach
     fun setUp() {
-        underTest = OtpMfaVerifier(accountHolders, otpMfa, mfaAccountMethodsRepository)
+        underTest = OtpMfaVerifier(accountHolders, otpMfa, mfaAccountMethodsRepository, associateVerifiedEmail)
+        every { associateVerifiedEmail.execute(any()) } just runs
     }
 
     @Test
@@ -118,5 +123,24 @@ class OtpMfaVerifierWithDefaultMfaDeviceTest {
         verify { mfaAccountMethodsRepository.findBy(mfaDeviceId) }
         verify { accountHolders.find(account.email) }
         verify { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) }
+    }
+
+    @Test
+    fun `the verified email is associated before the device to verify is looked for`() {
+        every { accountHolders.find(userName) } returns account
+        every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns mfaDeviceId
+        every { mfaAccountMethodsRepository.findBy(mfaDeviceId) } returns
+                associatedMfaAccountMethod(userName, email, MfaMethod.EMAIL_MFA_METHOD)
+        every { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) } just runs
+
+        underTest.verifyAssociatedMfaChallengeFor(userName, challenge)
+        underTest.verifyAssociatedMfaChallengeFor(userName, mfaDeviceId, challenge)
+
+        verifyOrder {
+            associateVerifiedEmail.execute(account)
+            mfaAccountMethodsRepository.getDefaultDevice(userName)
+            associateVerifiedEmail.execute(account)
+            mfaAccountMethodsRepository.findBy(mfaDeviceId)
+        }
     }
 }

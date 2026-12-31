@@ -37,9 +37,7 @@ class TicketCreatorTest {
     private val clientAppId = ClientAppFixture.aClientAppId()
     private val account = AccountTestFixture.anAccount()
     private val mfaEnrollmentContext = TicketContext.mfaContextFor(EMAIL_MFA_METHOD, account.email, "A_DEVICE_ID")
-    private val emailVerificationContext = TicketContext.mfaContextFor(
-        EMAIL_MFA_METHOD, account.email, "A_DEVICE_ID", true, Ticket.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE
-    )
+    private val emailVerificationContext = TicketContext.emailVerificationContext()
 
     @Test
     fun `happy path`() {

@@ -6,6 +6,8 @@ import com.vauthenticator.server.account.domain.AccountMandatoryAction.NO_ACTION
 import com.vauthenticator.server.account.domain.AccountMandatoryAction.RESET_PASSWORD
 import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.management.init.KeySetUpJob
+import com.vauthenticator.server.mfa.domain.MfaDeviceAssociationFilter
+import com.vauthenticator.server.mfa.domain.MfaMethodsEnrollment
 import com.vauthenticator.server.oauth2.clientapp.domain.*
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
 import com.vauthenticator.server.support.AccountTestFixture.anAccount
@@ -126,6 +128,24 @@ class BrowserFlowsTest {
     @Test
     fun `a link that verifies nothing answers 500`() {
         assertThat(send("GET", "/email-verify/NOT_A_TICKET")).isEqualTo(500)
+    }
+
+    @Test
+    fun `a link verifies the email once, and MFA then finds it among the devices`() {
+        val email = "to-verify@domain.com"
+        accounts().create(account.copy(username = email, email = email, emailVerified = false, enabled = false))
+        val ticket = server.getBean(TicketCreator::class.java)
+            .createTicketFor(email, ClientAppId.empty(), TicketContext.emailVerificationContext()).content
+        val mfaMethodsEnrollment = server.getBean(MfaMethodsEnrollment::class.java)
+
+        assertThat(mfaMethodsEnrollment.getEnrollmentsFor(email, MfaDeviceAssociationFilter.ALL)).isEmpty()
+        assertThat(send("GET", "/email-verify/$ticket")).isEqualTo(200)
+        assertThat(send("GET", "/email-verify/$ticket")).isEqualTo(500)
+
+        assertThat(accounts().accountFor(email)!!.emailVerified).isTrue()
+        val device = mfaMethodsEnrollment.getEnrollmentsFor(email).single()
+        assertThat(device.mfaChannel).isEqualTo(email)
+        assertThat(device.default).isTrue()
     }
 
     @Test

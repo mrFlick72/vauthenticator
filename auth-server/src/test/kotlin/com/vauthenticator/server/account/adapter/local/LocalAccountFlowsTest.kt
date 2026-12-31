@@ -5,15 +5,12 @@ import com.vauthenticator.server.account.api.SignUpAccountConverter
 import com.vauthenticator.server.account.domain.NewAccount
 import com.vauthenticator.server.account.domain.emailverification.VerifyEMailChallenge
 import com.vauthenticator.server.account.domain.signup.SignUpUse
-import com.vauthenticator.server.mfa.domain.MfaAssociationFailureException
-import com.vauthenticator.server.mfa.domain.MfaAssociationFailureReason
 import com.vauthenticator.server.password.api.ResetPasswordRequest
 import com.vauthenticator.server.password.domain.changepassword.CompleteMandatoryPasswordChange
 import com.vauthenticator.server.password.domain.resetpassword.IssueResetPasswordChallenge
 import com.vauthenticator.server.password.domain.resetpassword.ResetAccountPassword
 import com.vauthenticator.server.support.ClientAppFixture.aClientAppId
 import com.vauthenticator.server.support.EMAIL
-import com.vauthenticator.server.ticket.domain.InvalidTicketException
 import com.vauthenticator.server.ticket.domain.TicketId
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
@@ -22,7 +19,6 @@ import io.mockk.just
 import io.mockk.runs
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -130,14 +126,6 @@ class LocalAccountFlowsTest {
         uut.verifyEmail("A_TICKET")
 
         verify { verifyEMailChallenge.verifyMail("A_TICKET") }
-    }
-
-    @Test
-    fun `a ticket that does not verify an email is not valid`() {
-        every { verifyEMailChallenge.verifyMail("A_TICKET") } throws
-                MfaAssociationFailureException(MfaAssociationFailureReason.INVALID_TICKET, "not valid")
-
-        assertThrows(InvalidTicketException::class.java) { uut.verifyEmail("A_TICKET") }
     }
 
     @Test

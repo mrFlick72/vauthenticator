@@ -9,15 +9,13 @@ object TicketFixture {
 
     fun ticketContext(
         email: String,
-        selfAssociation: String = "false",
         mfaDeviceId: String = "AN_MFA_DEVICE_ID",
         purpose: String? = "mfaEnrollment"
     ) = TicketContext(
         mapOf(
             "mfaDeviceId" to mfaDeviceId,
             "mfaChannel" to email,
-            "mfaMethod" to MfaMethod.EMAIL_MFA_METHOD.name,
-            "selfAssociation" to selfAssociation
+            "mfaMethod" to MfaMethod.EMAIL_MFA_METHOD.name
         ) + (purpose?.let { mapOf("purpose" to it) } ?: emptyMap())
     )
 

@@ -9,13 +9,11 @@ import com.vauthenticator.server.account.domain.Phone
 import com.vauthenticator.server.account.domain.UserLocale
 import com.vauthenticator.server.account.domain.emailverification.VerifyEMailChallenge
 import com.vauthenticator.server.account.domain.signup.SignUpUse
-import com.vauthenticator.server.mfa.domain.MfaAssociationFailureException
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.password.api.ResetPasswordRequest
 import com.vauthenticator.server.password.domain.changepassword.CompleteMandatoryPasswordChange
 import com.vauthenticator.server.password.domain.resetpassword.IssueResetPasswordChallenge
 import com.vauthenticator.server.password.domain.resetpassword.ResetAccountPassword
-import com.vauthenticator.server.ticket.domain.InvalidTicketException
 import com.vauthenticator.server.ticket.domain.TicketId
 
 /**
@@ -40,11 +38,7 @@ class LocalAccountFlows(
         resetAccountPassword.resetPasswordFromMailChallenge(TicketId(ticket), ResetPasswordRequest(newPassword))
 
     override fun verifyEmail(ticket: String) =
-        try {
-            verifyEMailChallenge.verifyMail(ticket)
-        } catch (e: MfaAssociationFailureException) {
-            throw InvalidTicketException(e.message.orEmpty())
-        }
+        verifyEMailChallenge.verifyMail(ticket)
 
     override fun completeMandatoryPasswordChange(username: String, newPassword: String) =
         completeMandatoryPasswordChange.execute(username, newPassword)

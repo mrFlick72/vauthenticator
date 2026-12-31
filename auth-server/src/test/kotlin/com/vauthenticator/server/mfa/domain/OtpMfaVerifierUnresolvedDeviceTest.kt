@@ -11,6 +11,8 @@ import com.vauthenticator.server.support.MfaFixture.userName
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
+import io.mockk.just
+import io.mockk.runs
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
@@ -19,6 +21,9 @@ import org.junit.jupiter.api.extension.ExtendWith
 
 @ExtendWith(MockKExtension::class)
 class OtpMfaVerifierUnresolvedDeviceTest {
+
+    @MockK
+    lateinit var associateVerifiedEmail: AssociateVerifiedEmail
 
     @MockK
     lateinit var accountHolders: AccountHolders
@@ -36,7 +41,8 @@ class OtpMfaVerifierUnresolvedDeviceTest {
 
     @BeforeEach
     fun setUp() {
-        underTest = OtpMfaVerifier(accountHolders, otpMfa, mfaAccountMethodsRepository)
+        underTest = OtpMfaVerifier(accountHolders, otpMfa, mfaAccountMethodsRepository, associateVerifiedEmail)
+        every { associateVerifiedEmail.execute(any()) } just runs
         every { mfaAccountMethodsRepository.findBy(any(), any(), any()) } returns null
         every { accountHolders.find(userName) } returns account
     }

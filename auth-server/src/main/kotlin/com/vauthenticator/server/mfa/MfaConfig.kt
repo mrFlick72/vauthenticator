@@ -10,6 +10,7 @@ import com.vauthenticator.server.keys.domain.MasterKid
 import com.vauthenticator.server.mask.SensitiveDataMaskerResolver
 import com.vauthenticator.server.mask.SensitiveEmailMasker
 import com.vauthenticator.server.mask.SensitivePhoneMasker
+import com.vauthenticator.server.mfa.adapter.jdbc.JdbcEmailAssociationRepository
 import com.vauthenticator.server.mfa.adapter.jdbc.JdbcMfaAccountMethodsRepository
 import com.vauthenticator.server.mfa.domain.*
 import com.vauthenticator.server.ticket.domain.TicketCreator
@@ -22,6 +23,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.transaction.support.TransactionOperations
 
 @Configuration(proxyBeanMethods = false)
 class MfaConfig {
@@ -37,6 +39,16 @@ class MfaConfig {
             keyRepository,
             MasterKid(masterKey)
         ) { MfaDeviceId(UUID.randomUUID().toString()) }
+
+    @Bean
+    fun associateVerifiedEmail(
+        jdbcClient: JdbcClient,
+        transactions: TransactionOperations,
+        mfaAccountMethodsRepository: MfaAccountMethodsRepository
+    ) = AssociateVerifiedEmail(
+        JdbcEmailAssociationRepository(jdbcClient, transactions),
+        mfaAccountMethodsRepository
+    )
 
     @Bean
     fun sensitiveEmailMasker() = SensitiveEmailMasker()
@@ -59,16 +71,31 @@ class MfaConfig {
     fun mfaMethodsEnrolmentAssociation(
         ticketRepository: TicketRepository,
         mfaAccountMethodsRepository: MfaAccountMethodsRepository,
-        mfaVerifier: MfaVerifier
-    ) =
-        MfaMethodsEnrollmentAssociation(ticketRepository, mfaAccountMethodsRepository, mfaVerifier)
+        mfaVerifier: MfaVerifier,
+        accountHolders: AccountHolders,
+        associateVerifiedEmail: AssociateVerifiedEmail
+    ) = MfaMethodsEnrollmentAssociation(
+        ticketRepository,
+        mfaAccountMethodsRepository,
+        mfaVerifier,
+        accountHolders,
+        associateVerifiedEmail
+    )
 
     @Bean
     fun mfaDevices(
         mfaAccountMethodsRepository: MfaAccountMethodsRepository,
         keyRepository: KeyRepository,
-        eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>
-    ) = MfaDevices(mfaAccountMethodsRepository, keyRepository, eventsDispatcher)
+        eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
+        accountHolders: AccountHolders,
+        associateVerifiedEmail: AssociateVerifiedEmail
+    ) = MfaDevices(
+        mfaAccountMethodsRepository,
+        keyRepository,
+        eventsDispatcher,
+        accountHolders,
+        associateVerifiedEmail
+    )
 
     @Bean
     fun mfaMethodsEnrollment(
@@ -77,14 +104,16 @@ class MfaConfig {
         ticketRepository: TicketRepository,
         accountHolders: AccountHolders,
         mfaAccountMethodsRepository: MfaAccountMethodsRepository,
-        sensitiveDataMaskerResolver: SensitiveDataMaskerResolver
+        sensitiveDataMaskerResolver: SensitiveDataMaskerResolver,
+        associateVerifiedEmail: AssociateVerifiedEmail
     ) = MfaMethodsEnrollment(
         accountHolders,
         ticketCreator,
         ticketRepository,
         issueMfaChallenge,
         mfaAccountMethodsRepository,
-        sensitiveDataMaskerResolver
+        sensitiveDataMaskerResolver,
+        associateVerifiedEmail
     )
 
     @Bean
@@ -107,11 +136,13 @@ class MfaConfig {
         eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
         mfaAccountMethodsRepository: MfaAccountMethodsRepository,
         clock: Clock,
-        otpConfigurationProperties: OtpConfigurationProperties
+        otpConfigurationProperties: OtpConfigurationProperties,
+        associateVerifiedEmail: AssociateVerifiedEmail
     ) = IssueMfaChallenge(
         accountHolders, otpMfa, eventsDispatcher, mfaAccountMethodsRepository, clock,
         // a code is valid only for its time to live
-        Duration.ofSeconds(otpConfigurationProperties.timeToLiveInSeconds.toLong())
+        Duration.ofSeconds(otpConfigurationProperties.timeToLiveInSeconds.toLong()),
+        associateVerifiedEmail
     )
 
     @Bean
@@ -119,7 +150,8 @@ class MfaConfig {
         otpMfa: OtpMfa,
         accountHolders: AccountHolders,
         mfaAccountMethodsRepository: MfaAccountMethodsRepository,
-    ) = OtpMfaVerifier(accountHolders, otpMfa, mfaAccountMethodsRepository)
+        associateVerifiedEmail: AssociateVerifiedEmail
+    ) = OtpMfaVerifier(accountHolders, otpMfa, mfaAccountMethodsRepository, associateVerifiedEmail)
 }
 
 @ConfigurationProperties("mfa.otp")

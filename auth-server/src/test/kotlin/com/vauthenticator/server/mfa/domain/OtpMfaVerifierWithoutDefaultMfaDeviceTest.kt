@@ -21,6 +21,9 @@ import org.junit.jupiter.api.extension.ExtendWith
 class OtpMfaVerifierWithoutDefaultMfaDeviceTest {
 
     @MockK
+    lateinit var associateVerifiedEmail: AssociateVerifiedEmail
+
+    @MockK
     lateinit var accountHolders: AccountHolders
 
     @MockK
@@ -33,7 +36,8 @@ class OtpMfaVerifierWithoutDefaultMfaDeviceTest {
 
     @BeforeEach
     fun setUp() {
-        underTest = OtpMfaVerifier(accountHolders, otpMfa, mfaAccountMethodsRepository)
+        underTest = OtpMfaVerifier(accountHolders, otpMfa, mfaAccountMethodsRepository, associateVerifiedEmail)
+        every { associateVerifiedEmail.execute(any()) } just runs
     }
 
     @Test

@@ -1,6 +1,5 @@
 package com.vauthenticator.server.mfa.domain
 
-import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.mask.SensitiveDataMaskerResolver
 import com.vauthenticator.server.mask.SensitiveEmailMasker
@@ -9,10 +8,7 @@ import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import com.vauthenticator.server.support.ClientAppFixture.aClientAppId
 import com.vauthenticator.server.support.MfaFixture.email
 import com.vauthenticator.server.support.MfaFixture.mfaDeviceId
-import com.vauthenticator.server.support.MfaFixture.associatedMfaAccountMethod
 import com.vauthenticator.server.support.MfaFixture.notAssociatedMfaAccountMethod
-import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
-import com.vauthenticator.server.ticket.domain.Ticket
 import com.vauthenticator.server.support.TicketFixture.ticketContext
 import com.vauthenticator.server.ticket.domain.TicketCreator
 import com.vauthenticator.server.ticket.domain.TicketRepository
@@ -52,6 +48,9 @@ class MfaMethodsEnrollmentTest {
     @MockK
     private lateinit var mfaAccountMethodsRepository: MfaAccountMethodsRepository
 
+    @MockK
+    private lateinit var associateVerifiedEmail: AssociateVerifiedEmail
+
     private lateinit var uut: MfaMethodsEnrollment
 
     private val account = anAccountHolder()
@@ -76,6 +75,8 @@ class MfaMethodsEnrollmentTest {
     @BeforeEach
     fun setUp() {
         every { ticketRepository.deleteMfaEnrollmentTicketsFor(any(), any()) } just runs
+        every { associateVerifiedEmail.execute(any()) } just runs
+        every { accountHolders.find(userName) } returns account
         uut = MfaMethodsEnrollment(
             accountHolders,
             ticketCreator,
@@ -84,7 +85,8 @@ class MfaMethodsEnrollmentTest {
             mfaAccountMethodsRepository,
             SensitiveDataMaskerResolver(
                 mapOf(EMAIL_MFA_METHOD to sensitiveEmailMasker)
-            )
+            ),
+            associateVerifiedEmail
         )
     }
 
@@ -328,43 +330,6 @@ class MfaMethodsEnrollmentTest {
     }
 
     @Test
-    fun `an already verified email is associated as the default device`() {
-        val emailDevice = associatedMfaAccountMethod(userName, userName, EMAIL_MFA_METHOD)
-        every { accountHolders.find(userName) } returns account
-        every { mfaAccountMethodsRepository.save(userName, EMAIL_MFA_METHOD, userName, true) } returns emailDevice
-        every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns null
-        every { mfaAccountMethodsRepository.setAsDefault(userName, emailDevice.mfaDeviceId) } just runs
-
-        uut.associateVerifiedEmail(userName)
-
-        verify { mfaAccountMethodsRepository.save(userName, EMAIL_MFA_METHOD, userName, true) }
-        verify { mfaAccountMethodsRepository.setAsDefault(userName, emailDevice.mfaDeviceId) }
-    }
-
-    @Test
-    fun `an already verified email does not replace the default device of the account`() {
-        val emailDevice = associatedMfaAccountMethod(userName, userName, EMAIL_MFA_METHOD)
-        every { accountHolders.find(userName) } returns account
-        every { mfaAccountMethodsRepository.save(userName, EMAIL_MFA_METHOD, userName, true) } returns emailDevice
-        every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns anotherMfaDeviceId
-
-        uut.associateVerifiedEmail(userName)
-
-        verify(exactly = 0) { mfaAccountMethodsRepository.setAsDefault(any(), any()) }
-    }
-
-    @Test
-    fun `an already verified email of a missing account is not associated`() {
-        every { accountHolders.find(userName) } returns null
-
-        assertThrows(AccountNotFoundException::class.java) {
-            uut.associateVerifiedEmail(userName)
-        }
-
-        verify(exactly = 0) { mfaAccountMethodsRepository.save(any(), any(), any(), any()) }
-    }
-
-    @Test
     fun `when the channel to enroll has an associated device the enrolment is refused`() {
         every { accountHolders.find(userName) } returns account
         every { mfaAccountMethodsRepository.findBy(userName, EMAIL_MFA_METHOD, email) } returns
@@ -377,38 +342,6 @@ class MfaMethodsEnrollmentTest {
         assertEquals(MfaAssociationFailureReason.ALREADY_ASSOCIATED, failure.reason)
         verify(exactly = 0) { issueMfaChallenge.issueFor(any(), any()) }
         verify(exactly = 0) { ticketCreator.createTicketFor(any(), any(), any()) }
-    }
-
-    @Test
-    fun `when the email is enrolled for verification the ticket is a self association email verification ticket`() {
-        every { accountHolders.find(userName) } returns account
-        every { mfaAccountMethodsRepository.findBy(userName, EMAIL_MFA_METHOD, userName) } returns null
-        every { mfaAccountMethodsRepository.save(userName, EMAIL_MFA_METHOD, userName, false) } returns
-                notAssociatedMfaAccountMethod(userName, userName, EMAIL_MFA_METHOD)
-        every {
-            ticketCreator.createTicketFor(account.email, ClientAppId.empty(), emailVerificationTicketContext())
-        } returns ticketId
-
-        val actual = uut.enrollForEmailVerification(userName)
-
-        assertEquals(ticketId, actual)
-        verify(exactly = 0) { issueMfaChallenge.issueFor(any(), any()) }
-        verify(exactly = 0) { ticketRepository.deleteMfaEnrollmentTicketsFor(any(), any()) }
-    }
-
-    @Test
-    fun `when the email enrolled for verification has an associated device the device is reused`() {
-        every { accountHolders.find(userName) } returns account
-        every { mfaAccountMethodsRepository.findBy(userName, EMAIL_MFA_METHOD, userName) } returns
-                associatedMfaAccountMethod(userName, userName, EMAIL_MFA_METHOD)
-        every {
-            ticketCreator.createTicketFor(account.email, ClientAppId.empty(), emailVerificationTicketContext())
-        } returns ticketId
-
-        val actual = uut.enrollForEmailVerification(userName)
-
-        assertEquals(ticketId, actual)
-        verify(exactly = 0) { mfaAccountMethodsRepository.save(any(), any(), any(), any()) }
     }
 
     @Test
@@ -426,10 +359,41 @@ class MfaMethodsEnrollmentTest {
         }
     }
 
-    private fun emailVerificationTicketContext() = ticketContext(
-        userName,
-        Ticket.MFA_SELF_ASSOCIATION_CONTEXT_VALUE,
-        mfaDeviceId.content,
-        Ticket.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE
-    )
+    @Test
+    fun `the verified email is associated before the devices are listed`() {
+        every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns mfaDeviceId
+        every { mfaAccountMethodsRepository.findAll(userName) } returns listOf(associatedDefaultDevice)
+
+        uut.getEnrollmentsFor(userName)
+
+        verifyOrder {
+            associateVerifiedEmail.execute(account)
+            mfaAccountMethodsRepository.getDefaultDevice(userName)
+            mfaAccountMethodsRepository.findAll(userName)
+        }
+    }
+
+    @Test
+    fun `a caller with no account has no devices to list`() {
+        every { accountHolders.find(userName) } returns null
+        every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns null
+        every { mfaAccountMethodsRepository.findAll(userName) } returns emptyList()
+
+        assertEquals(emptyList<MfaDevice>(), uut.getEnrollmentsFor(userName))
+
+        verify(exactly = 0) { associateVerifiedEmail.execute(any()) }
+    }
+
+    @Test
+    fun `the verified email is associated before a channel is enrolled`() {
+        every { mfaAccountMethodsRepository.findBy(userName, EMAIL_MFA_METHOD, email) } returns emailMfaAccountMethod
+        every { ticketCreator.createTicketFor(any(), any(), any()) } returns ticketId
+
+        uut.enroll(userName, EMAIL_MFA_METHOD, email, clientAppId, false)
+
+        verifyOrder {
+            associateVerifiedEmail.execute(account)
+            mfaAccountMethodsRepository.findBy(userName, EMAIL_MFA_METHOD, email)
+        }
+    }
 }

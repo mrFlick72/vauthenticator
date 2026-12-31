@@ -18,6 +18,9 @@ import com.vauthenticator.server.support.MfaFixture.userName
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
+import io.mockk.just
+import io.mockk.runs
+import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -51,6 +54,9 @@ class IssueMfaChallengeTest {
     @MockK
     lateinit var mfaAccountMethodsRepository: MfaAccountMethodsRepository
 
+    @MockK
+    lateinit var associateVerifiedEmail: AssociateVerifiedEmail
+
     lateinit var uut: IssueMfaChallenge
 
     @BeforeEach
@@ -61,8 +67,10 @@ class IssueMfaChallengeTest {
             eventsDispatcher,
             mfaAccountMethodsRepository,
             Clock.fixed(now, ZoneOffset.UTC),
-            Duration.ofSeconds(600)
+            Duration.ofSeconds(600),
+            associateVerifiedEmail
         )
+        every { associateVerifiedEmail.execute(any()) } just runs
     }
 
     @ParameterizedTest
@@ -104,6 +112,33 @@ class IssueMfaChallengeTest {
         val notFound = assertThrows(AccountNotFoundException::class.java) { uut.issueFor(userName, mfaDeviceId) }
 
         assertFalse(notFound.message!!.contains(userName))
+        assertTrue(dispatched.isEmpty())
+    }
+
+    @Test
+    fun `the verified email is associated before the device of the challenge is looked for`() {
+        every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns mfaDeviceId
+        testSetup(email, MfaMethod.EMAIL_MFA_METHOD, account)
+
+        uut.issueFor(userName)
+        uut.issueFor(userName, mfaDeviceId)
+
+        verifyOrder {
+            associateVerifiedEmail.execute(account)
+            mfaAccountMethodsRepository.getDefaultDevice(userName)
+            associateVerifiedEmail.execute(account)
+            mfaAccountMethodsRepository.findBy(mfaDeviceId)
+        }
+    }
+
+    @Test
+    fun `without a default device, or an account, no otp is sent`() {
+        every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns null
+        every { accountHolders.find(userName) } returnsMany listOf(account, null)
+
+        uut.issueFor(userName)
+        uut.issueFor(userName)
+
         assertTrue(dispatched.isEmpty())
     }
 

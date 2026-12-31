@@ -38,6 +38,7 @@ object JdbcUtils {
             jdbcClient.sql("DROP TABLE IF EXISTS TICKET;").update()
             jdbcClient.sql("DROP TABLE IF EXISTS PASSWORD_HISTORY;").update()
             jdbcClient.sql("DROP TABLE IF EXISTS MFA_ACCOUNT_METHODS;").update()
+            jdbcClient.sql("DROP TABLE IF EXISTS MFA_EMAIL_ASSOCIATION;").update()
             jdbcClient.sql("DROP TABLE IF EXISTS oauth2_authorization;").update()
             jdbcClient.sql(Files.readString(Paths.get("src/main/resources/data/schema.sql"))).update()
         } catch (e: java.lang.Exception) {
