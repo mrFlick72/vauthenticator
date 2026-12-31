@@ -5,6 +5,7 @@ type ApplicationConfig = {
     idpBaseUrl: string
     apiBaseUrl: string
     communicationBaseUrl: string
+    identityBaseUrl?: string
 }
 
 type ApplicationConfigResponse = {
@@ -13,6 +14,7 @@ type ApplicationConfigResponse = {
     idpBaseUrl: string
     apiBaseUrl: string
     communicationBaseUrl: string
+    identityBaseUrl?: string
 }
 
 const appConfigStorageKey = "appConfig"
@@ -31,6 +33,7 @@ const toApplicationConfig = (configData: ApplicationConfigResponse): Application
     idpBaseUrl: configData.idpBaseUrl,
     apiBaseUrl: configData.apiBaseUrl,
     communicationBaseUrl: configData.communicationBaseUrl,
+    identityBaseUrl: configData.identityBaseUrl,
 })
 
 const loadApplicationConfigFromCache = (): ApplicationConfig | null => {
@@ -116,4 +119,11 @@ export async function getApiBaseUrl() {
 export async function getCommunicationBaseUrl() {
     const appConfig = await applicationConfigLoader()
     return appConfig.communicationBaseUrl;
+}
+
+// accounts, roles and password lifecycle rules are moving to the identity server (docs/adr/0006): without its address
+// they are still the authorization server's
+export async function getIdentityBaseUrl() {
+    const appConfig = await applicationConfigLoader()
+    return appConfig.identityBaseUrl || appConfig.idpBaseUrl;
 }

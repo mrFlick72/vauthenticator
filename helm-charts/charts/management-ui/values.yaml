@@ -89,6 +89,9 @@ application:
   apiBaseUrl: http://application-example-host.com/api
   # the communication server, which serves the email and SMS template API
   communicationBaseUrl: http://communication-example-host.com
+  # optional: the identity server, asked for accounts, roles and password lifecycle rules. Empty: the authorization
+  # server. Keep it empty until the authorization server uses the identity server for its accounts
+  identityBaseUrl: ""
 
   # telemetry from the browser: page loads, clicks, API calls and uncaught errors. Same keys as the vauthenticator chart
   browserTelemetry:

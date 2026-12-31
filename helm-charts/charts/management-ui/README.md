@@ -133,6 +133,7 @@ application:
   redirectUri: http://management-ui-example-host.com/callback
   apiBaseUrl: http://application-example-host.com/api
   communicationBaseUrl: http://communication-example-host.com
+  identityBaseUrl: ""
   browserTelemetry:
     collectorUrl: ""
     samplingRate: 1.0
@@ -147,6 +148,7 @@ application:
 | `application.redirectUri` | `REDIRECT_URI` | OAuth2 authorization code redirect URI, must match the client app's registered callback. | placeholder |
 | `application.apiBaseUrl` | `API_BASE_URL` | Base URL the admin SPA calls for management API requests. | placeholder |
 | `application.communicationBaseUrl` | `COMMUNICATION_BASE_URL` | Base URL of the communication server, which serves the email and SMS template API; it must allow the SPA's origin (`communication.cors.allowed-origins`). | placeholder |
+| `application.identityBaseUrl` | `IDENTITY_BASE_URL` | Optional base URL of the identity server, asked for accounts, roles and password lifecycle rules; it must allow the SPA's origin (`application.cors.allowedOrigins` in the `identity-server` chart). Empty: the authorization server. Keep it empty until the authorization server uses the identity server for its accounts. | `""` |
 | `application.browserTelemetry.collectorUrl` | `TELEMETRY_COLLECTOR_URL` | Public base address of an OpenTelemetry collector the pages report to from the browser (`platform/docs/telemetry.md`); it must allow the SPA's origin (CORS). Empty: off. | `""` |
 | `application.browserTelemetry.samplingRate` | `TELEMETRY_SAMPLING_RATE` | Share of traces sent, from `0` to `1`. Uncaught errors are always sent. | `1.0` |
 | `application.browserTelemetry.visitDomain` | `TELEMETRY_VISIT_DOMAIN` | Turns on the visit id, which links the steps of a login or a password reset: the domain management-ui and the authorization server share, e.g. `example.com`, the same in both charts. Traces have the id as `session.id`. It sets the cookie `vauthenticator_visit` for 30 minutes; any consent is yours to ask. Needs `collectorUrl`. Empty: off. | `""` |

@@ -1,4 +1,4 @@
-import { getIdpBaseUrl } from "../../config/ConfigLoader";
+import { getIdentityBaseUrl } from "../../config/ConfigLoader";
 import { ApiSubject, ensureOk } from "../../utils/ApiError";
 
 export const ACCOUNTS: ApiSubject = { managed: "accounts", missing: "account" }
@@ -21,7 +21,7 @@ type Account = {
 }
 
 export async function findAccountFor(email: string): Promise<Account | undefined> {
-    const baseUrl = await getIdpBaseUrl()
+    const baseUrl = await getIdentityBaseUrl()
 
     let response = await fetch(`${baseUrl}/api/admin/accounts/${email}/email`,
         {
@@ -39,7 +39,7 @@ export async function findAccountFor(email: string): Promise<Account | undefined
 }
 
 export async function saveAccountFor(account: Account): Promise<void> {
-    const baseUrl = await getIdpBaseUrl()
+    const baseUrl = await getIdentityBaseUrl()
 
     const response = await fetch(`${baseUrl}/api/admin/accounts`,
         {

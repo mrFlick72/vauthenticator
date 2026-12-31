@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-envsubst '${IDP_BASE_URL} ${CLIENT_APPLICATION_ID} ${REDIRECT_URI} ${API_BASE_URL} ${COMMUNICATION_BASE_URL}' \
+envsubst '${IDP_BASE_URL} ${CLIENT_APPLICATION_ID} ${REDIRECT_URI} ${API_BASE_URL} ${COMMUNICATION_BASE_URL} ${IDENTITY_BASE_URL}' \
     < /etc/nginx/app-config/config.json.template \
     > /usr/share/nginx/html/config.json
 
@@ -17,8 +17,10 @@ if [ -n "${TELEMETRY_COLLECTOR_URL:-}" ]; then
     case "$TELEMETRY_INGEST_KEY" in
         *[!A-Za-z0-9_-]*) echo "TELEMETRY_INGEST_KEY can have only letters, digits, - and _" >&2; exit 1 ;;
     esac
-    export VERSION TELEMETRY_SAMPLING_RATE TELEMETRY_VISIT_DOMAIN TELEMETRY_INGEST_KEY
-    TELEMETRY_TAG="$(envsubst '${TELEMETRY_VISIT_DOMAIN} ${TELEMETRY_INGEST_KEY} ${TELEMETRY_COLLECTOR_URL} ${TELEMETRY_SAMPLING_RATE} ${VERSION} ${IDP_BASE_URL} ${COMMUNICATION_BASE_URL}' \
+    # an empty entry in the telemetry's list of servers would stand for the page's own address
+    IDENTITY_BASE_URL="${IDENTITY_BASE_URL:-$IDP_BASE_URL}"
+    export VERSION TELEMETRY_SAMPLING_RATE TELEMETRY_VISIT_DOMAIN TELEMETRY_INGEST_KEY IDENTITY_BASE_URL
+    TELEMETRY_TAG="$(envsubst '${TELEMETRY_VISIT_DOMAIN} ${TELEMETRY_INGEST_KEY} ${TELEMETRY_COLLECTOR_URL} ${TELEMETRY_SAMPLING_RATE} ${VERSION} ${IDP_BASE_URL} ${COMMUNICATION_BASE_URL} ${IDENTITY_BASE_URL}' \
         < /etc/nginx/app-config/telemetry.html.template)"
     export TELEMETRY_TAG
 
