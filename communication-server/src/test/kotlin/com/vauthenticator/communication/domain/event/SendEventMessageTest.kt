@@ -34,7 +34,7 @@ class SendEventMessageTest {
 
     private fun mfaChallenge(
         mfaMethod: String, mfaChannel: String, validUntil: Instant = now.plusSeconds(60), id: String = "event-1"
-    ) = AuthorizationServerEvent(
+    ) = PublishedEvent(
         id = id,
         type = "MfaChallengeIssued",
         account = mapOf("email" to DESTINATION),
@@ -66,7 +66,7 @@ class SendEventMessageTest {
     @Test
     fun `an event this server does not react to is let go, neither sent nor a failure`() {
         assertThatCode {
-            uut.execute(AuthorizationServerEvent("event-2", "PasswordChanged", emptyMap(), emptyMap(), emptyMap()))
+            uut.execute(PublishedEvent("event-2", "PasswordChanged", emptyMap(), emptyMap(), emptyMap()))
         }.doesNotThrowAnyException()
 
         verify(exactly = 0) { sendEMail.execute(any()) }

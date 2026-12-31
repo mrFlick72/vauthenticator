@@ -9,11 +9,12 @@ import com.vauthenticator.communication.domain.template.SmsType
 import java.time.Instant
 
 /**
- * A fact the authorization server published on its events Channel (`auth-server/docs/authorization-server-events.md`).
+ * A fact the authorization server or the identity server published on its events Channel
+ * (`auth-server/docs/authorization-server-events.md`, `identity-server/docs/identity-server-events.md`).
  * [account] is the account holder's values, [data] the rest of the public fact and [secret] what must be proven (a
  * code, a link carrying a Ticket): it may only be delivered, never stored or logged.
  */
-data class AuthorizationServerEvent(
+data class PublishedEvent(
     val id: String,
     val type: String,
     val account: Map<String, Any>,
@@ -29,7 +30,7 @@ data class AuthorizationServerEvent(
 object EventMessages {
 
     /** @return the message the event calls for, or null when this server does not react to it */
-    fun messageFor(event: AuthorizationServerEvent): Message? = when (event.type) {
+    fun messageFor(event: PublishedEvent): Message? = when (event.type) {
         "AccountSignedUp" -> email(event, EMailType.WELCOME)
         "EmailVerificationChallengeIssued" -> email(event, EMailType.EMAIL_VERIFICATION)
         "ResetPasswordChallengeIssued" -> email(event, EMailType.RESET_PASSWORD)
@@ -37,13 +38,13 @@ object EventMessages {
         else -> null
     }
 
-    private fun email(event: AuthorizationServerEvent, emailType: EMailType): EMailMessage {
+    private fun email(event: PublishedEvent, emailType: EMailType): EMailMessage {
         val placeholders = event.account + event.secret
         requirePlaceholders(emailType.requiredPlaceholders, placeholders)
         return EMailMessage(event.id, emailType, event.requiredAccount("email"), placeholders, event.validUntil())
     }
 
-    private fun mfa(event: AuthorizationServerEvent): Message {
+    private fun mfa(event: PublishedEvent): Message {
         val mfaChannel = event.requiredData("mfaChannel")
         return when (event.requiredData("mfaMethod")) {
             "EMAIL_MFA_METHOD" -> {
@@ -62,14 +63,14 @@ object EventMessages {
         }
     }
 
-    private fun AuthorizationServerEvent.requiredAccount(field: String) =
+    private fun PublishedEvent.requiredAccount(field: String) =
         (account[field] as? String)?.takeIf { it.isNotBlank() }
             ?: throw InvalidEventException("data.account.$field is missing")
 
-    private fun AuthorizationServerEvent.requiredData(field: String) =
+    private fun PublishedEvent.requiredData(field: String) =
         (data[field] as? String)?.takeIf { it.isNotBlank() } ?: throw InvalidEventException("data.$field is missing")
 
-    private fun AuthorizationServerEvent.validUntil(): Instant? =
+    private fun PublishedEvent.validUntil(): Instant? =
         (data["validUntil"] as? String)?.let {
             try {
                 Instant.parse(it)

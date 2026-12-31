@@ -2,13 +2,14 @@
 
 ## Purpose
 
-The communication server sends the emails and SMS the authorization server's events call for. It subscribes to the
-authorization server's events Channel (Kafka, through the platform's messaging), maps each event it knows to one Email
+The communication server sends the emails and SMS the authorization server's and the identity server's events call
+for. It subscribes to the events Channel of each (Kafka, through the platform's messaging), maps each event it knows to one Email
 or SMS Type, renders it from the tenant's Email and SMS Templates (platform Documents) with Jinjava, and delivers it
 over SMTP or AWS SNS. It also serves the template admin API, the Welcome Resend and its part of the Tenant Setup. It
 holds no account data and no database. The decisions and their trade-offs are in the root `docs/adr/0002` and
-`docs/adr/0003`; the vocabulary is in `CONTEXT.md`; the events contract is the authorization server's,
-`auth-server/docs/authorization-server-events.md`.
+`docs/adr/0003` (and `docs/adr/0006` for the identity server's Channel); the vocabulary is in `CONTEXT.md`; each
+publisher keeps its events contract: `auth-server/docs/authorization-server-events.md`,
+`identity-server/docs/identity-server-events.md`.
 
 Main entry point: `src/main/kotlin/com/vauthenticator/communication/CommunicationServerApplication.kt`.
 
@@ -25,7 +26,7 @@ Main entry point: `src/main/kotlin/com/vauthenticator/communication/Communicatio
 
 One domain, split by layer, with a package per feature inside `domain` and `adapter`:
 
-- `domain/event`: `AuthorizationServerEvent`, `EventMessages` (the fixed mapping from event type to Email or SMS Type,
+- `domain/event`: `PublishedEvent`, `EventMessages` (the fixed mapping from event type to Email or SMS Type,
   required values checked; unknown types are not for this server), `SendEventMessage` (deadline check, dispatch)
 - `domain/message`: `Message` (`EMailMessage`, `SmsMessage`), the one email or SMS sent; `UndeliverableException`,
   `InvalidDestinationException`
@@ -33,13 +34,14 @@ One domain, split by layer, with a package per feature inside `domain` and `adap
   `DefaultTemplateReader`, `TemplateRenderer`
 - `domain/email`, `domain/sms`: `SendEMail` with `NoReplyEMailConfiguration`, `SendSms`; ports `EMailDelivery`, `SmsDelivery`
 - `domain/welcome`: `ResendWelcome`; port `AccountReader`
-- `adapter/event/messaging`: `AuthorizationServerEventListener` (the Channel's `MessageHandler`: undeliverable →
-  `PermanentFailure`), `JsonAuthorizationServerEventReader` (the JSON contract; unknown fields ignored)
+- `adapter/event/messaging`: `PublishedEventListener` (the `MessageHandler` of both Channels: undeliverable →
+  `PermanentFailure`), `JsonPublishedEventReader` (the JSON contract; unknown fields ignored)
 - `adapter/template`: `document` (the storage layout), `classpath` (the Default Templates in the jar), `jinjava`
 - `adapter/email/javamail`, `adapter/sms/sns`: the deliveries
-- `adapter/welcome/restclient`: `RestClientAccountReader`, which reads the account from the authorization server as the
-  client app `vauthenticator-communication-server` (client credentials,
-  `spring.security.oauth2.client.registration.vauthenticator`, `communication.authorization-server.base-url`)
+- `adapter/welcome/restclient`: `RestClientAccountReader`, which reads the account from
+  `communication.identity-server.base-url` (by default `communication.authorization-server.base-url`) as the client app
+  `vauthenticator-communication-server` of the authorization server (client credentials,
+  `spring.security.oauth2.client.registration.vauthenticator`)
 - `api`: `/api/email-template`, `/api/sms-template`, `/api/sign-up/welcome` (scope `admin:welcome`), their
   representations, `ApiPermissions`
 - `management`: the `tenant-setup` actuator endpoint, for operators only
@@ -56,17 +58,21 @@ One domain, split by layer, with a package per feature inside `domain` and `adap
   models. An endpoint for operators goes in `management`, not in `api`.
 - A message is never delivered past its event's `validUntil`: `SendEventMessage` drops it and logs it as expired, it is not
   a dead letter. Use the injected `Clock`. An event type this server does not know is let go, never a dead letter:
-  the authorization server publishes events for any server.
+  events are published for any server.
 - Classify every failure: what can never succeed (an invalid event, a template not set up, a destination the
   provider refuses) is an `UndeliverableException`, which the listener turns into a `PermanentFailure`: it goes to the
   dead letter at once. Anything else is thrown as is and retried. A new delivery
   adapter maps its provider's "invalid destination" error to `InvalidDestinationException`, with a test.
 - Never log a destination, an account value or anything of an event's `secret` part: codes and links carrying
   tickets. Name an event by id and its message by type only, and pass the id through `escapedForLog`.
-- The events contract is the authorization server's (`auth-server/docs/authorization-server-events.md`): the reader
-  tests read its examples from `auth-server/src/test/resources/authorization-server-events/`, so a change to it is a
-  cross-project change. A new message for an event is a change to `EventMessages` only.
-- Calls to the authorization server use the injected `RestClient.Builder` (root AGENTS.md, "HTTP clients") with the
+- The events contracts are the publishers' (`auth-server/docs/authorization-server-events.md`,
+  `identity-server/docs/identity-server-events.md`): the reader tests read their examples from
+  `auth-server/src/test/resources/authorization-server-events/` and
+  `identity-server/src/test/resources/identity-server-events/`, so a change to one is a cross-project change. A new
+  message for an event is a change to `EventMessages` only.
+- Events arrive at least once and in no order between Channels. Nothing is remembered about them: an event that arrives
+  twice sends its message twice.
+- Calls to the authorization server and the identity server use the injected `RestClient.Builder` (root AGENTS.md, "HTTP clients") with the
   OAuth2 client interceptor; the token belongs to this server, not to the caller of the resend.
 - Keep the storage layout and configuration keys of the authorization server it took them from: Document Types
   `email` and `sms`, paths `templates/<file>`, `no-reply.email.*`, the AWS credential switches and `aws.<client>.endpointOverride`.

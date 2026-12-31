@@ -9,7 +9,7 @@ spring:
   security:
     oauth2:
       client:
-        # the Welcome Resend reads accounts from the authorization server as this client app (root docs/adr/0003);
+        # the Welcome Resend reads accounts as this client app of the authorization server (root docs/adr/0003);
         # the secret and the token URI come from the environment
         registration:
           vauthenticator:
@@ -20,3 +20,8 @@ spring:
 communication:
   # the authorization server's events Channel (auth-server/docs/authorization-server-events.md)
   event-channel: authorization-server-events
+  # the identity server's events Channel (identity-server/docs/identity-server-events.md)
+  identity-event-channel: identity-server-events
+  identity-server:
+    # where the Welcome Resend reads accounts: the authorization server until accounts move (root docs/adr/0006)
+    base-url: ${communication.authorization-server.base-url}

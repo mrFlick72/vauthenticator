@@ -8,12 +8,12 @@ import com.vauthenticator.platform.messaging.domain.PermanentFailure
 import com.vauthenticator.platform.messaging.domain.ReceivedMessage
 
 /**
- * Receives the authorization server's events and has their message sent ([SendEventMessage]). An event whose message
- * can never be delivered is a Permanent Failure; any other failure is left as it is, to be retried. A failure names
- * the event by its id, the message key, and its type only: the payload may carry secrets.
+ * Receives the events of the Channels this server subscribes to and has their message sent ([SendEventMessage]). An
+ * event whose message can never be delivered is a Permanent Failure; any other failure is left as it is, to be
+ * retried. A failure names the event by its id, the message key, and its type only: the payload may carry secrets.
  */
-class AuthorizationServerEventListener(
-    private val reader: JsonAuthorizationServerEventReader,
+class PublishedEventListener(
+    private val reader: JsonPublishedEventReader,
     private val sendEventMessage: SendEventMessage
 ) : MessageHandler {
 

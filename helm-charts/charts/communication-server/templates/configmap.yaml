@@ -31,7 +31,7 @@ data:
           resourceserver:
             jwt:
               jwk-set-uri: {{ required "application.authServer.jwkSetUri must be set" .Values.application.authServer.jwkSetUri }}
-          # the Welcome Resend reads accounts as the client app vauthenticator-communication-server (docs/adr/0003)
+          # the Welcome Resend calls as the client app vauthenticator-communication-server (docs/adr/0003)
           client:
             registration:
               vauthenticator:
@@ -42,8 +42,11 @@ data:
 
     communication:
       event-channel: {{ .Values.kafka.eventChannel }}
+      identity-event-channel: {{ .Values.kafka.identityEventChannel }}
       authorization-server:
         base-url: {{ .Values.application.authServer.baseUrl }}
+      identity-server:
+        base-url: {{ .Values.application.identityServer.baseUrl | default .Values.application.authServer.baseUrl }}
       cors:
         allowed-origins:
         {{- toYaml .Values.application.cors.allowedOrigins | nindent 10 }}

@@ -28,8 +28,8 @@ management:
 
 Creates the roles `ROLE_USER`, which every signup needs, and `VAUTHENTICATOR_ADMIN`, and the first Administrator. The
 account has both roles, is enabled, unlocked and has a verified email, so no verification link is issued. It is
-published as `AccountSignedUp` with the client app id `admin`, the event a welcome email is sent for; nothing
-subscribes to this server's events yet.
+published as `AccountSignedUp` with the client app id `admin`, the event the communication server sends a welcome
+email for.
 
 Each server has its own Tenant Setup. Run them in this order: communication server, identity server, authorization
 server.

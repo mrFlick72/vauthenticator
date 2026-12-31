@@ -23,7 +23,7 @@ class ResendWelcome(
     }
 }
 
-/** Reads an account's values, the ones the authorization server's events carry, from the authorization server. */
+/** Reads an account's values, the ones the events carry, from the server that keeps the accounts. */
 fun interface AccountReader {
     /** @return the account holder's values, or null when there is no account with this email */
     fun accountFor(email: String): Map<String, Any>?

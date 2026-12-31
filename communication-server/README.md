@@ -1,11 +1,12 @@
 # VAuthenticator Communication Server
 
-Sends the emails and SMS the authorization server's events call for. The authorization server publishes facts on
+Sends the emails and SMS the authorization server's and the identity server's events call for. They publish facts on
 Kafka, such as an account signing up or an MFA code being issued; this server reacts to the ones it knows, renders the
 message from the tenant's template and delivers it over SMTP or AWS SNS. It also serves the email and SMS template
 admin API used by the management UI, and the Welcome Resend.
 
-See `auth-server/docs/authorization-server-events.md` for the events contract, `CONTEXT.md` for the vocabulary, the
+See `auth-server/docs/authorization-server-events.md` and `identity-server/docs/identity-server-events.md` for the
+events contracts, `CONTEXT.md` for the vocabulary, the
 root `docs/adr/0002` for why it is a separate server and `docs/adr/0003` for why it reacts to events.
 
 ## What it sends
@@ -20,16 +21,23 @@ root `docs/adr/0002` for why it is a separate server and `docs/adr/0003` for why
 Every template gets the account holder's values the event carries (`username`, `email`, `firstName`, `lastName`,
 `birthDate`, `phone`, `locale`, `enabled`, `authorities`); for an MFA code `email` or `phone` is the MFA Channel. Any
 other event is ignored. A message past the deadline of its code or link is dropped; one that can never be delivered
-(the template not set up, the destination refused) is set aside on `authorization-server-events-dead-letter` at once,
-any other failure after its retries.
+(the template not set up, the destination refused) is set aside at once on the dead letter of its topic
+(`authorization-server-events-dead-letter`, `identity-server-events-dead-letter`), any other failure after its retries.
+An event delivered twice sends its message twice.
+
+The server subscribes to `identity-server-events` also where no identity server is installed. On a broker with ACLs,
+its user needs Read and Describe on both events topics, Write and Describe on both dead-letter topics, and Read on
+its consumer group (`vauthenticator-communication`). A topic it
+is refused is logged and not read until the server is restarted; the other topic is still read. A topic that does not
+exist is waited for, and read once it is created.
 
 ## Welcome Resend
 
 `PUT /api/sign-up/welcome` with `{"email": "..."}` and a token with the `admin:welcome` scope (or an Administrator's)
 sends an account's welcome email again: `204`, or `404` for an unknown account. The request names the account only, so
-this server reads its values from the authorization server's `GET /api/admin/accounts/{email}/email`, as the client app
-`vauthenticator-communication-server` (client credentials, `admin:account-reader` only), which the authorization
-server's tenant setup creates. That API gives the email, the names, `enabled` and `authorities` only: a custom welcome
+this server reads its values from `GET /api/admin/accounts/{email}/email` at `communication.identity-server.base-url`
+(the authorization server's address unless set), as the client app `vauthenticator-communication-server` (client
+credentials, `admin:account-reader` only), which the authorization server's tenant setup creates. That API gives the email, the names, `enabled` and `authorities` only: a custom welcome
 template that uses `birthDate`, `phone` or `locale` renders them blank in a resent welcome.
 
 ## Configuration
@@ -59,8 +67,11 @@ spring:
 
 communication:
   event-channel: authorization-server-events  # default
+  identity-event-channel: identity-server-events  # default
   authorization-server:
-    base-url: https://auth.example.com    # where the Welcome Resend reads accounts
+    base-url: https://auth.example.com
+  identity-server:
+    base-url: https://auth.example.com    # where the Welcome Resend reads accounts; default: the authorization server's
   cors:
     allowed-origins: https://management.example.com  # the management UI, which calls the template API from the browser
 
@@ -80,7 +91,7 @@ management:
   server:
     port: 8081                            # the actuator, never exposed outside the cluster
 
-messaging:                                # retries before an event goes to authorization-server-events-dead-letter
+messaging:                                # retries before an event goes to its topic's dead letter
   retry:
     max-retries: 5
 ```

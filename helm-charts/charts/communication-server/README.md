@@ -1,7 +1,7 @@
 # VAuthenticator Communication Server Chart
 
 Deploys the communication server (`communication-server/` in this repository): it reacts to the authorization
-server's events on Kafka with the emails and SMS they call for, rendered from the tenant's templates and delivered
+server's and the identity server's events on Kafka with the emails and SMS they call for, rendered from the tenant's templates and delivered
 over SMTP or AWS SNS, and serves the template admin API the management UI calls and the Welcome Resend (root
 `docs/adr/0002`, `docs/adr/0003`).
 
@@ -31,6 +31,7 @@ By default it connects to the `vauthenticator` release's Kafka, as the user `com
 kafka:
   bootstrapServers: vauthenticator-kafka:9092
   eventChannel: authorization-server-events
+  identityEventChannel: identity-server-events
   consumerGroup: vauthenticator-communication
   username: communicationserver
   passwordSecret:
@@ -44,6 +45,10 @@ kafka:
 The connection is always SASL PLAIN over TLS, trusting `ca.crt`. The names match the `vauthenticator` chart's
 defaults; change them together with its `kafka.*` values, or point them at an external Kafka.
 
+It subscribes to both topics, also where no identity server is installed: on an external Kafka its user needs Read and
+Describe on both, Write and Describe on their `-dead-letter` topics, and Read on the `consumerGroup`. A topic it is refused is not read until the
+pods are restarted; the other one is still read.
+
 ## Values
 
 | Key | Description | Default |
@@ -52,7 +57,8 @@ defaults; change them together with its `kafka.*` values, or point them at an ex
 | `service.port` | the API port the Service and Ingress expose; the management port (8081, with the Tenant Setup) is never exposed | `8080` |
 | `ingress.*`, `gateway.*`, `httpRoute.*` | public routing for the template API, as in the other charts; `ingress.enabled` and `httpRoute.enabled` are exclusive | Ingress on |
 | `application.authServer.jwkSetUri` | the authorization server's JWKS, inside the cluster: the API accepts only its JWTs | `http://vauthenticator:8080/oauth2/jwks` |
-| `application.authServer.baseUrl` | the authorization server inside the cluster: the Welcome Resend gets a token at `/oauth2/token` and reads accounts there | `http://vauthenticator:8080` |
+| `application.authServer.baseUrl` | the authorization server inside the cluster: the Welcome Resend gets a token at `/oauth2/token` and, unless `application.identityServer.baseUrl` is set, reads accounts there | `http://vauthenticator:8080` |
+| `application.identityServer.baseUrl` | where the Welcome Resend reads accounts, inside the cluster. Empty: `application.authServer.baseUrl`, where the accounts are until they move to the identity server | `""` |
 | `application.authServer.clientSecret.name` / `.key` | the Secret holding the secret of the client app `vauthenticator-communication-server`: the `vauthenticator` release's by default | `vauthenticator-communication-server-client` / `client-secret` |
 | `application.cors.allowedOrigins` | browser origins allowed to call the template API: the management UI's | `[]` |
 | `application.documentRepository.engine` | `s3` or `file-system` | `s3` |
@@ -60,7 +66,7 @@ defaults; change them together with its `kafka.*` values, or point them at an ex
 | `application.documentRepository.fsBasePath` / `fileSystem.existingClaim` | with `file-system`: an absolute mount path, and a PVC to keep the templates (empty: an `emptyDir`) | `/var/lib/vauthenticator-communication/documents` / `""` |
 | `application.emailProvider.*` | the SMTP server (Spring Mail) | `localhost:587` |
 | `application.email.*` | the sender address and the subject of each Email Type (`no-reply.email.*`) | empty |
-| `application.messaging.retry.*` | retries before an event is set aside on `<eventChannel>-dead-letter` | 5, 1s to 10s |
+| `application.messaging.retry.*` | retries before an event is set aside on its topic's `-dead-letter` | 5, 1s to 10s |
 | `application.telemetry.otlp.endpoint` | base address of an OpenTelemetry collector, over HTTP (port 4318, not gRPC); `/v1/traces`, `/v1/metrics` and `/v1/logs` are added. Empty: nothing is sent | `""` |
 | `application.telemetry.otlp.authorizationSecret.name` / `.key` | the Secret holding the whole value of the header the collector authenticates with, e.g. `Bearer <token>`. Empty name: no header | `""` / `authorization` |
 | `application.telemetry.otlp.authorizationHeader` | the name of that header | `Authorization` |

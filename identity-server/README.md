@@ -36,8 +36,8 @@ server's, see `auth-server/docs/password-lifecycle.md`:
 - `POST` and `DELETE /api/admin/accounts/password/lifecycle/{action}/bulk`
 
 A signup never says which roles or groups the account gets: they are ignored, the account has `ROLE_USER` only and
-stays locked until its email is verified. A verification or reset link is only handed on as an event, which nothing
-subscribes to yet.
+stays locked until its email is verified. A verification or reset link is only handed on as an event, which the
+communication server sends by email.
 
 ## Events
 

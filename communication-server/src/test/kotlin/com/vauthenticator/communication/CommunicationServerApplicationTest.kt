@@ -2,7 +2,10 @@ package com.vauthenticator.communication
 
 import com.icegreen.greenmail.junit5.GreenMailExtension
 import com.icegreen.greenmail.util.ServerSetupTest
+import com.sun.net.httpserver.HttpServer
+import com.vauthenticator.communication.domain.welcome.AccountReader
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
@@ -14,16 +17,19 @@ import org.springframework.kafka.core.KafkaTemplate
 import org.springframework.kafka.test.context.EmbeddedKafka
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import java.net.InetSocketAddress
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * The whole server: an MFA challenge the authorization server publishes on its events Channel comes out as an email
- * rendered from the Default Template the Tenant Setup saved.
+ * The whole server: an event published on the authorization server's or the identity server's events Channel comes out
+ * as an email rendered from the Default Template the Tenant Setup saved.
  */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -38,9 +44,8 @@ import java.time.Instant
         "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://127.0.0.1:1/jwks",
         "document.engine=file-system",
         "communication.cors.allowed-origins=http://management.example.com",
-        "communication.authorization-server.base-url=http://127.0.0.1:1",
-        "spring.security.oauth2.client.registration.vauthenticator.client-secret=secret",
-        "spring.security.oauth2.client.provider.vauthenticator.token-uri=http://127.0.0.1:1/oauth2/token"
+        "no-reply.email.welcomeEMailSubject=welcome",
+        "spring.security.oauth2.client.registration.vauthenticator.client-secret=secret"
     ]
 )
 @EmbeddedKafka(partitions = 1)
@@ -56,10 +61,44 @@ class CommunicationServerApplicationTest {
             System.setProperty("aws.region", "eu-central-1")
         }
 
+        /** The requests each server received, as `METHOD path`. */
+        private val authorizationServerCalls = CopyOnWriteArrayList<String>()
+        private val identityServerCalls = CopyOnWriteArrayList<String>()
+
+        private val authorizationServer = stubServer(
+            authorizationServerCalls, """{"access_token":"a-token","token_type":"Bearer","expires_in":300}"""
+        )
+        private val identityServer = stubServer(identityServerCalls, """{"email":"jane.doe@example.com"}""")
+
+        private fun stubServer(calls: MutableList<String>, json: String): HttpServer =
+            HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+                createContext("/") { exchange ->
+                    calls.add("${exchange.requestMethod} ${exchange.requestURI.path}")
+                    exchange.responseHeaders.add("Content-Type", "application/json")
+                    exchange.sendResponseHeaders(200, json.toByteArray().size.toLong())
+                    exchange.responseBody.use { it.write(json.toByteArray()) }
+                }
+                start()
+            }
+
+        private fun HttpServer.url() = "http://127.0.0.1:${address.port}"
+
+        @JvmStatic
+        @AfterAll
+        fun stopServers() {
+            authorizationServer.stop(0)
+            identityServer.stop(0)
+        }
+
         @JvmStatic
         @DynamicPropertySource
         fun documents(registry: DynamicPropertyRegistry) {
             registry.add("document.fs-base-path") { storage.toString() }
+            registry.add("communication.authorization-server.base-url") { authorizationServer.url() }
+            registry.add("communication.identity-server.base-url") { identityServer.url() }
+            registry.add("spring.security.oauth2.client.provider.vauthenticator.token-uri") {
+                "${authorizationServer.url()}/oauth2/token"
+            }
         }
     }
 
@@ -74,6 +113,9 @@ class CommunicationServerApplicationTest {
 
     @Autowired
     lateinit var kafkaTemplate: KafkaTemplate<String, String>
+
+    @Autowired
+    lateinit var accountReader: AccountReader
 
     private val http = HttpClient.newHttpClient()
 
@@ -105,6 +147,27 @@ class CommunicationServerApplicationTest {
         assertThat(mail.allRecipients.single().toString()).isEqualTo("jane@example.com")
         assertThat(mail.subject).isEqualTo("your code")
         assertThat(mail.content.toString()).contains("Hi Jane Doe your mfa code is 123456")
+    }
+
+    @Test
+    fun `an account signing up on the identity server's Channel is sent a welcome email`() {
+        assertThat(post(managementPort, "/actuator/tenant-setup").statusCode()).isEqualTo(204)
+        val example = Files.readString(Path.of("../identity-server/src/test/resources/identity-server-events/account-signed-up.json"))
+
+        kafkaTemplate.send("identity-server-events", "1f3e6c2a-8d4b-4f0e-9c7a-2b5d8e1f4a60", example).get()
+
+        assertThat(greenMail.waitForIncomingEmail(20_000, 1)).isTrue()
+        val mail = greenMail.receivedMessages.single()
+        assertThat(mail.allRecipients.single().toString()).isEqualTo("jane.doe@example.com")
+        assertThat(mail.subject).isEqualTo("welcome")
+    }
+
+    @Test
+    fun `the Welcome Resend reads the account from the identity server's address`() {
+        assertThat(accountReader.accountFor("jane.doe@example.com")).containsEntry("email", "jane.doe@example.com")
+
+        assertThat(identityServerCalls).containsExactly("GET /api/admin/accounts/jane.doe@example.com/email")
+        assertThat(authorizationServerCalls).containsExactly("POST /oauth2/token")
     }
 
     @Test

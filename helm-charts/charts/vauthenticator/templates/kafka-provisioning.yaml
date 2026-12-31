@@ -10,7 +10,7 @@
 {{- $communicationServer := .Values.kafka.users.communicationServer.username }}
 # Creates the topics of the events Channels and grants each server only what it needs (docs/adr/0003): the
 # authorization server and the identity server each write their own events topic; the communication server may read both,
-# in its consumer group (it does not subscribe to the identity server's yet), and writes only their dead-letter topics.
+# in its consumer group, and writes only their dead-letter topics.
 # Idempotent: it runs on every install and upgrade.
 apiVersion: batch/v1
 kind: Job
