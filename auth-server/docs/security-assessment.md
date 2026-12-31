@@ -314,8 +314,8 @@ it at `PUT /api/reset-password/{ticket}` and set that account's password.
 have no purpose and are rejected.
 
 ### VA-SEC-06 — Signup trusts caller-supplied authorities
-- [ ] Fixed
-- [ ] Tests added
+- [x] Fixed
+- [x] Tests added
 
 **Where:** `account/api/AccountEndPoint.kt:98` (`SignUpAccountConverter` maps
 `representation.authorities`/`groups` onto the new account). Requires `admin:signup` scope.
@@ -331,6 +331,9 @@ Signup should do likewise — strip or whitelist authorities on creation.
 so a signup that carries `VAUTHENTICATOR_ADMIN` from a caller that is not an Administrator now
 gets `403`. Signup still takes other caller-supplied roles and groups, so this
 finding stays open.
+
+**Fixed (#485, root ADR 0006):** a signup no longer sets roles or groups: both are ignored, and the
+new account gets the default role.
 
 ---
 

@@ -42,11 +42,7 @@ Authorization: Bearer {{auth_token}}
   "lastName": "",
   "birthDate": "1990-01-01",
   "phone": "+39 233 2323233",
-  "locale": "it",
-  "authorities": [
-    "ROLE_USER",
-    "VAUTHENTICATOR_ADMIN"
-  ]
+  "locale": "it"
 }
 
 

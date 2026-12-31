@@ -1,11 +1,9 @@
 package com.vauthenticator.server.password.api
 
+import com.vauthenticator.server.account.domain.AccountFlows
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
-import com.vauthenticator.server.password.domain.resetpassword.ResetAccountPassword
-import com.vauthenticator.server.password.domain.resetpassword.IssueResetPasswordChallenge
 import com.vauthenticator.server.role.domain.PermissionValidator
-import com.vauthenticator.server.ticket.domain.TicketId
 import jakarta.servlet.http.HttpSession
 import org.springframework.http.ResponseEntity
 import org.springframework.http.ResponseEntity.noContent
@@ -16,8 +14,7 @@ import org.springframework.web.bind.annotation.*
 @SessionAttributes("clientId")
 class ResetPasswordEndPoint(
     private val permissionValidator: PermissionValidator,
-    private val issueResetPasswordChallenge: IssueResetPasswordChallenge,
-    private val resetAccountPassword: ResetAccountPassword
+    private val accountFlows: AccountFlows
 ) {
 
     @PutMapping("/api/reset-password-challenge")
@@ -27,13 +24,13 @@ class ResetPasswordEndPoint(
         authentication: Authentication?
     ): ResponseEntity<Unit> {
         permissionValidator.validate(authentication, session, Scopes.from(Scope.RESET_PASSWORD))
-        issueResetPasswordChallenge.issueFor(request.email)
+        accountFlows.issueResetPasswordChallenge(request.email)
         return noContent().build()
     }
 
     @PutMapping("/api/reset-password/{ticket}")
     fun resetPassword(@PathVariable ticket: String, @RequestBody request: ResetPasswordRequest): ResponseEntity<Unit> {
-        resetAccountPassword.resetPasswordFromMailChallenge(TicketId(ticket), request)
+        accountFlows.resetPassword(ticket, request.newPassword)
         return noContent().build()
     }
 

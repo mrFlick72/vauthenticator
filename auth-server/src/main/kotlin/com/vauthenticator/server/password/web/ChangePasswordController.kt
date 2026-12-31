@@ -1,8 +1,6 @@
 package com.vauthenticator.server.password.web
 
-import com.vauthenticator.server.account.domain.AccountAdministration
-import com.vauthenticator.server.account.domain.AccountMandatoryAction
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountFlows
 import com.vauthenticator.server.i18n.I18nMessageInjector
 import com.vauthenticator.server.i18n.I18nScope
 import com.vauthenticator.server.login.workflow.LoginWorkflowEngine
@@ -23,10 +21,8 @@ import org.springframework.web.bind.annotation.RequestParam
 @Controller
 class ChangePasswordController(
     private val i18nMessageInjector: I18nMessageInjector,
-    private val accountRepository: AccountRepository,
-    private val accountAdministration: AccountAdministration,
+    private val accountFlows: AccountFlows,
     private val publisher: ApplicationEventPublisher,
-    private val changePassword: ChangePassword,
     private val loginWorkflowEngine: LoginWorkflowEngine,
     private val changePasswordLoginWorkflowHandler: ChangePasswordLoginWorkflowHandler,
     private val changePasswordFailureHandler: AuthenticationFailureHandler
@@ -61,16 +57,7 @@ class ChangePasswordController(
     }
 
     private fun changePasswordFor(authentication: Authentication, newPassword: String) {
-        changePassword.resetPasswordFor(authentication, ChangePasswordRequest(newPassword))
+        accountFlows.completeMandatoryPasswordChange(authentication.name, newPassword)
         publisher.publishEvent(ChangePasswordSuccessEvent(authentication))
-        resetMandatoryActionToNoAction(authentication)
-    }
-
-    private fun resetMandatoryActionToNoAction(authentication: Authentication) {
-        accountRepository.accountFor(authentication.name)?.let {
-            val updated = it.copy(mandatoryAction = AccountMandatoryAction.NO_ACTION)
-            accountAdministration.checkSave(it, updated)
-            accountRepository.save(updated)
-        }
     }
 }

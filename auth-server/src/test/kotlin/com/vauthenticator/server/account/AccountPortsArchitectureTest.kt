@@ -26,15 +26,12 @@ class AccountPortsArchitectureTest {
         "$SERVER.login.failedloginlock."
     )
 
-    // Task 7.2 switches it to AccountFlows and removes this exclusion
-    private val notSwitchedYet = setOf("$SERVER.password.web.ChangePasswordController")
-
     @Test
     fun `only the local adapter uses the account repository`() {
         val users = usersOf("$SERVER.account.domain.AccountRepository")
 
         assertThat(users).contains("$SERVER.account.adapter.local.LocalAccountHolders")
-        assertThat(users.filterNot { mayUseTheRepository(it) } - notSwitchedYet).isEmpty()
+        assertThat(users.filterNot { mayUseTheRepository(it) }).isEmpty()
     }
 
     @Test

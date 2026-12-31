@@ -4,7 +4,6 @@ import com.vauthenticator.server.account.domain.AccountMandatoryAction.NO_ACTION
 import com.vauthenticator.server.account.api.SignUpAccountConverter.fromRepresentationToSignedUpAccount
 import com.vauthenticator.server.account.domain.*
 import com.vauthenticator.server.account.domain.Date
-import com.vauthenticator.server.account.domain.signup.SignUpUse
 import com.vauthenticator.server.extentions.clientAppId
 import com.vauthenticator.server.extentions.oauth2ClientId
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
@@ -25,7 +24,7 @@ import org.springframework.web.bind.annotation.*
 @SessionAttributes("clientId")
 class AccountEndPoint(
     private val permissionValidator: PermissionValidator,
-    private val signUpUse: SignUpUse,
+    private val accountFlows: AccountFlows,
     private val saveAccount: SaveAccount
 ) {
     val logger: Logger = LoggerFactory.getLogger(AccountEndPoint::class.java)
@@ -37,13 +36,23 @@ class AccountEndPoint(
         @RequestBody representation: AccountRepresentation
     ): ResponseEntity<Unit> {
         permissionValidator.validate(authentication, session, Scopes.from(Scope.SIGN_UP))
-        val account = fromRepresentationToSignedUpAccount(representation)
-        signUpUse.execute(
-            clientAppIdFrom(authentication, session) ?: throw IllegalStateException("client app id not found"),
-            account
+        accountFlows.signUp(
+            newAccountFrom(representation),
+            clientAppIdFrom(authentication, session) ?: throw IllegalStateException("client app id not found")
         )
         return status(HttpStatus.CREATED).build()
     }
+
+    // the request's roles and groups are left out: a sign-up gives none
+    private fun newAccountFrom(representation: AccountRepresentation) = NewAccount(
+        email = representation.email,
+        password = representation.password,
+        firstName = representation.firstName,
+        lastName = representation.lastName,
+        birthDate = representation.birthDate,
+        phone = representation.phone,
+        locale = representation.locale
+    )
 
     private fun clientAppIdFrom(
         authentication: Authentication?,
