@@ -52,14 +52,19 @@ data:
           trust-store-location: file:/usr/local/vauthenticator-identity/kafka-ca/ca.crt
 
     identity:
-      front-channel-base-url: {{ required "application.frontChannelBaseUrl must be set: the public address of the verification and reset pages" .Values.application.frontChannelBaseUrl | quote }}
+      front-channel-base-url: {{ required "application.frontChannelBaseUrl must be set: the public address of the verification and reset pages" .Values.application.frontChannelBaseUrl | trimSuffix "/" | quote }}
       authorization-server:
-        jwk-set-uri: {{ printf "%s/oauth2/jwks" (required "application.authorizationServer.baseUrl must be set" .Values.application.authorizationServer.baseUrl) | quote }}
+        jwk-set-uri: {{ printf "%s/oauth2/jwks" (required "application.authorizationServer.baseUrl must be set" .Values.application.authorizationServer.baseUrl | trimSuffix "/") | quote }}
       cors:
         allowed-origins:
         {{- toYaml .Values.application.cors.allowedOrigins | nindent 10 }}
       role:
-        protected-from-delete: {{ .Values.application.role.protectedFromDelete }}
+        {{- /* the server reads one comma-separated value: it would ignore a YAML list and keep its defaults */}}
+        {{- $protected := .Values.application.role.protectedFromDelete }}
+        {{- if kindIs "slice" $protected }}
+        {{- $protected = join "," $protected }}
+        {{- end }}
+        protected-from-delete: {{ $protected | quote }}
       cache:
         account:
           enabled: {{ .Values.application.cache.account.enabled }}

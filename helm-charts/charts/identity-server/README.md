@@ -41,7 +41,7 @@ helm install identity charts/identity-server --namespace <namespace> \
   --set application.datasource.credentialsSecret.name=identity-database \
   --set application.authorizationServer.baseUrl=http://vauthenticator:8080 \
   --set application.frontChannelBaseUrl=https://auth.example.com \
-  --set application.cors.allowedOrigins[0]=https://management.example.com \
+  --set 'application.cors.allowedOrigins[0]=https://management.example.com' \
   --set ingress.host=identity.example.com
 ```
 
@@ -49,6 +49,9 @@ helm install identity charts/identity-server --namespace <namespace> \
 
 The Ingress and the HTTPRoute route `/api` only, and this is not configurable: `/internal` is the API the authorization
 server calls, so it is reached through the Service only.
+
+Give this Ingress, or HTTPRoute, a host of its own: on the authorization server's host it would take that host's whole
+`/api`.
 
 The management port, 8081, has no authentication and is in no Service, Ingress or HTTPRoute. **Never expose it outside
 the cluster.**
@@ -105,8 +108,8 @@ The expired Tickets are removed by `POST /actuator/database-clean-up` on the sam
 
 ## Redis
 
-The defaults are the `vauthenticator` release's: `vauthenticator-redis-master`, with the password of its Secret
-`vauthenticator-redis`. For another Redis set `application.redis.host` and name the Secret with its password in
+The defaults are the `vauthenticator` chart's Redis, for a release named `vauthenticator`: the host
+`vauthenticator-redis-master`, with the password of its Secret `vauthenticator-redis`. For another Redis set `application.redis.host` and name the Secret with its password in
 `application.redis.passwordSecret`; an empty name means Redis asks for none. The connection is not encrypted (no TLS):
 keep it inside a network you trust.
 
@@ -132,8 +135,8 @@ change them together with its `kafka.*` values, or point them at an external Kaf
 ## Copying your settings
 
 The keys under `application.password`, `application.login`, `application.ticket` and `application.role` are the
-`vauthenticator` chart's: copy your values. `application.password.encoder` must name the algorithm the authorization
-server uses. Do not copy the cache names: on a shared Redis each server would read what the other cached.
+`vauthenticator` chart's: copy your values. `application.password.encoder` is the exception: that chart has no such
+value, and this one must name the algorithm the authorization server uses. Do not copy the cache names: on a shared Redis each server would read what the other cached.
 
 ## Values
 
@@ -158,7 +161,7 @@ server uses. Do not copy the cache names: on a shared Redis each server would re
 | `application.authorizationServer.baseUrl` | **required**: the authorization server inside the cluster; `/oauth2/jwks` is read there | `""` |
 | `application.frontChannelBaseUrl` | **required**: the public address of the authorization server's pages, for the verification and reset links | `""` |
 | `application.cors.allowedOrigins` | **required**: browser origins allowed to call the API: the management UI's | `[]` |
-| `application.role.protectedFromDelete` | roles that cannot be deleted | `ROLE_USER,VAUTHENTICATOR_ADMIN` |
+| `application.role.protectedFromDelete` | roles that cannot be deleted, comma-separated or a list | `ROLE_USER,VAUTHENTICATOR_ADMIN` |
 | `application.cache.account.enabled` / `.ttl` / `.name` | Redis cache of the accounts, without passwords | `false` / `1h` / `identity_account_cache` |
 | `application.cache.role.enabled` / `.ttl` / `.name` | Redis cache of the roles | `false` / `1h` / `identity_role_cache` |
 | `application.password.encoder` | `bcrypt` or `argon2` | `bcrypt` |

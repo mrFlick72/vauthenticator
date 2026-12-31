@@ -1,20 +1,20 @@
 # Telemetry
 
-The images of the authorization server and the communication server carry the
+The images of the authorization server, the communication server and the identity server carry the
 [OpenTelemetry Java agent](https://opentelemetry.io/docs/zero-code/java/agent/), which sends their traces, metrics and
 logs to an OpenTelemetry collector. It is off until you configure one. Root `docs/adr/0004` has the reasons.
 
 ## Configuration
 
-With the Helm charts, set `application.telemetry` in both (`helm-charts/charts/README.md`, "Telemetry"). Without them,
-set the agent's own [environment variables](https://opentelemetry.io/docs/zero-code/java/agent/configuration/) on both containers:
+With the Helm charts, set `application.telemetry` in the chart of each (`helm-charts/charts/README.md`, "Telemetry"). Without them,
+set the agent's own [environment variables](https://opentelemetry.io/docs/zero-code/java/agent/configuration/) on each container:
 
 | Variable | Value |
 | --- | --- |
 | `OTEL_JAVAAGENT_ENABLED` | `true`: the images set `false` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | the collector's base address over HTTP, e.g. `http://otel-collector:4318` |
 | `OTEL_EXPORTER_OTLP_HEADERS` | only if the collector asks for credentials, e.g. `Authorization=Bearer <token>`. The agent decodes the value like a URL: write `+` as `%2B`, `%` as `%25` and `,` as `%2C` |
-| `SPRING_AUTOCONFIGURE_EXCLUDE` | authorization server only, for its Redis spans: `org.springframework.boot.data.redis.autoconfigure.observation.LettuceObservationAutoConfiguration` |
+| `SPRING_AUTOCONFIGURE_EXCLUDE` | authorization server and identity server only, for their Redis spans: `org.springframework.boot.data.redis.autoconfigure.observation.LettuceObservationAutoConfiguration` |
 
 The images already set the service names and the extension described below. When the collector is down the servers keep
 working and log a warning. A server takes about twice as long to start with the agent on.
