@@ -88,7 +88,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: {{ include "vauthenticator.kafka.usersSecretName" . }}
-                  key: {{ .Values.kafka.users.identityServer.username }}-password
+                  key: {{ include "vauthenticator.kafka.identityServerUsername" . }}-password
           readinessProbe:
             tcpSocket:
               port: 9092

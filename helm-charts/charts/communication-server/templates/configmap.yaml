@@ -42,11 +42,12 @@ data:
 
     communication:
       event-channel: {{ .Values.kafka.eventChannel }}
-      identity-event-channel: {{ .Values.kafka.identityEventChannel }}
+      {{- /* defaults here too: `helm upgrade --reuse-values` keeps the values of a release from before the identity server */}}
+      identity-event-channel: {{ .Values.kafka.identityEventChannel | default "identity-server-events" }}
       authorization-server:
         base-url: {{ .Values.application.authServer.baseUrl }}
       identity-server:
-        base-url: {{ .Values.application.identityServer.baseUrl | default .Values.application.authServer.baseUrl }}
+        base-url: {{ (.Values.application.identityServer).baseUrl | default .Values.application.authServer.baseUrl }}
       cors:
         allowed-origins:
         {{- toYaml .Values.application.cors.allowedOrigins | nindent 10 }}

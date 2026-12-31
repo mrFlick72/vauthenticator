@@ -1,9 +1,9 @@
 # VAuthenticator Communication Server Chart
 
 Deploys the communication server (`communication-server/` in this repository): it reacts to the authorization
-server's and the identity server's events on Kafka with the emails and SMS they call for, rendered from the tenant's templates and delivered
-over SMTP or AWS SNS, and serves the template admin API the management UI calls and the Welcome Resend (root
-`docs/adr/0002`, `docs/adr/0003`).
+server's and the identity server's events on Kafka with the emails and SMS they call for, rendered from the tenant's
+templates and delivered over SMTP or AWS SNS, and serves the template admin API the management UI calls and the Welcome
+Resend (root `docs/adr/0002`, `docs/adr/0003`).
 
 ## Install order
 
@@ -46,8 +46,8 @@ The connection is always SASL PLAIN over TLS, trusting `ca.crt`. The names match
 defaults; change them together with its `kafka.*` values, or point them at an external Kafka.
 
 It subscribes to both topics, also where no identity server is installed: on an external Kafka its user needs Read and
-Describe on both, Write and Describe on their `-dead-letter` topics, and Read on the `consumerGroup`. A topic it is refused is not read until the
-pods are restarted; the other one is still read.
+Describe on both, Write and Describe on their `-dead-letter` topics, and Read on the `consumerGroup`. A topic it is
+refused is not read until the pods are restarted; the other one is still read.
 
 ## Values
 
@@ -58,7 +58,7 @@ pods are restarted; the other one is still read.
 | `ingress.*`, `gateway.*`, `httpRoute.*` | public routing for the template API, as in the other charts; `ingress.enabled` and `httpRoute.enabled` are exclusive | Ingress on |
 | `application.authServer.jwkSetUri` | the authorization server's JWKS, inside the cluster: the API accepts only its JWTs | `http://vauthenticator:8080/oauth2/jwks` |
 | `application.authServer.baseUrl` | the authorization server inside the cluster: the Welcome Resend gets a token at `/oauth2/token` and, unless `application.identityServer.baseUrl` is set, reads accounts there | `http://vauthenticator:8080` |
-| `application.identityServer.baseUrl` | where the Welcome Resend reads accounts, inside the cluster. Empty: `application.authServer.baseUrl`, where the accounts are until they move to the identity server | `""` |
+| `application.identityServer.baseUrl` | where the Welcome Resend reads accounts, inside the cluster. Empty: `application.authServer.baseUrl`, where the accounts are. Keep it empty until the authorization server uses the identity server for its accounts | `""` |
 | `application.authServer.clientSecret.name` / `.key` | the Secret holding the secret of the client app `vauthenticator-communication-server`: the `vauthenticator` release's by default | `vauthenticator-communication-server-client` / `client-secret` |
 | `application.cors.allowedOrigins` | browser origins allowed to call the template API: the management UI's | `[]` |
 | `application.documentRepository.engine` | `s3` or `file-system` | `s3` |

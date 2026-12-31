@@ -104,8 +104,7 @@ single-node Kafka in the namespace, on the official `apache/kafka` image, secure
   in the Secret `vauthenticator-kafka-users`, one `<username>-password` key each
 - ACLs: `authserver` writes `authorization-server-events` and `identityserver` writes `identity-server-events`;
   `communicationserver` may read both in the `vauthenticator-communication` group and write their `-dead-letter`
-  topics;
-  nothing else is allowed, and topics are never created on first use
+  topics; nothing else is allowed, and topics are never created on first use
 - a post-install/post-upgrade Job creates the four topics (short retention: events carry codes and links) and the ACLs
 
 ```yaml

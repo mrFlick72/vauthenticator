@@ -116,7 +116,8 @@ application:
       key: client-secret
 
   identityServer:
-    # where the Welcome Resend reads accounts, inside the cluster; empty: application.authServer.baseUrl
+    # where the Welcome Resend reads accounts, inside the cluster; empty: application.authServer.baseUrl.
+    # Keep it empty until the authorization server uses the identity server for its accounts
     baseUrl: ""
 
   # the browser origins allowed to call the template API: the management UI's
