@@ -77,6 +77,10 @@ carries two references:
 A consumer that groups a sign-in links the password check to the MFA check through
 `InteractiveAuthenticationSuccessEvent`. Failed attempts before it can only be related by user, client app and time.
 
+A wrong password that reaches the Failed-Login Lock threshold gives two events, `FailedLoginLockAppliedEvent` first and
+then `AuthenticationFailureBadCredentialsEvent`: the lock is part of the password check, and Spring publishes the failed
+login once the check has answered.
+
 ## Authentication events forwarded
 
 `SpringEventEventsDispatcher` forwards every Spring authentication event, not only **Login Events**: each successful
@@ -89,6 +93,10 @@ change-password events that carry the same token, and a logout (`LogoutSuccessEv
 history pairs it with; a logout with a client app was already forwarded). Any other authentication without a client app, such as a bearer
 token on an API call, is not forwarded, so API traffic is not recorded as logins.
 
+With a client app, an OAuth2 request refused by an authentication provider (a wrong client secret, an invalid grant, a
+refused consent or logout) is forwarded once, as an `AuthenticationFailureProviderNotFoundEvent` holding the OAuth2
+exception. An authorization request refused for its parameters, such as an unknown redirect URI, publishes nothing.
+
 ## Logger consumer
 
 The platform's `LoggingEventConsumer` writes one log entry per event, including the request context. It is enabled with
@@ -98,7 +106,7 @@ The platform's `LoggingEventConsumer` writes one log entry per event, including 
   client-controlled. The logger writes them through `escapedForLog()` (the platform `com.vauthenticator.platform.extensions`, `LogExt.kt`): a backslash is doubled
   and control characters (CR, LF, NEL, ESC, ...), Unicode line and paragraph separators and format characters (bidi
   overrides, zero-width characters) are written as escapes. The user agent and the IP address are first truncated to
-  512 characters, never in the middle of a character. `AccountUserDetailsService` logs the typed username the same way.
+  512 characters, never in the middle of a character. `LocalPasswordChecker` logs the typed username the same way.
 - An authentication payload is written as its event type, plus the exception type for a failure (for example
   `AuthenticationFailureBadCredentialsEvent(BadCredentialsException)`), never as its text, which holds the typed
   username and the raw session id.

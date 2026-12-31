@@ -1,6 +1,6 @@
 package com.vauthenticator.server.mfa.domain
 
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.support.MfaFixture.account
 import com.vauthenticator.server.support.MfaFixture.challenge
 import com.vauthenticator.server.support.MfaFixture.email
@@ -21,7 +21,10 @@ import org.junit.jupiter.api.extension.ExtendWith
 class OtpMfaVerifierWithoutDefaultMfaDeviceTest {
 
     @MockK
-    lateinit var accountRepository: AccountRepository
+    lateinit var associateVerifiedEmail: AssociateVerifiedEmail
+
+    @MockK
+    lateinit var accountHolders: AccountHolders
 
     @MockK
     lateinit var mfaAccountMethodsRepository: MfaAccountMethodsRepository
@@ -33,7 +36,8 @@ class OtpMfaVerifierWithoutDefaultMfaDeviceTest {
 
     @BeforeEach
     fun setUp() {
-        underTest = OtpMfaVerifier(accountRepository, otpMfa, mfaAccountMethodsRepository)
+        underTest = OtpMfaVerifier(accountHolders, otpMfa, mfaAccountMethodsRepository, associateVerifiedEmail)
+        every { associateVerifiedEmail.execute(any()) } just runs
     }
 
     @Test
@@ -54,13 +58,13 @@ class OtpMfaVerifierWithoutDefaultMfaDeviceTest {
                 email,
                 true
             )
-        every { accountRepository.accountFor(userName) } returns account
+        every { accountHolders.find(userName) } returns account
         every { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) } just runs
 
         underTest.verifyAssociatedMfaChallengeFor(userName, mfaDeviceId, challenge)
 
         verify { mfaAccountMethodsRepository.findBy(mfaDeviceId) }
-        verify { accountRepository.accountFor(userName) }
+        verify { accountHolders.find(userName) }
         verify { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) }
 
     }
@@ -81,7 +85,7 @@ class OtpMfaVerifierWithoutDefaultMfaDeviceTest {
                 email,
                 false
             )
-        every { accountRepository.accountFor(userName) } returns account
+        every { accountHolders.find(userName) } returns account
         every { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) } just runs
 
         assertThrows(UnAssociatedMfaVerificationException::class.java) {
@@ -102,7 +106,7 @@ class OtpMfaVerifierWithoutDefaultMfaDeviceTest {
                 userName,
                 mfaDeviceId, keyId, MfaMethod.EMAIL_MFA_METHOD, email, true
             )
-        every { accountRepository.accountFor(account.email) } returns account
+        every { accountHolders.find(account.email) } returns account
         every { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) } throws MfaException("")
         every { mfaAccountMethodsRepository.findBy(userName, MfaMethod.EMAIL_MFA_METHOD, email) } returns
             MfaAccountMethod(
@@ -118,7 +122,7 @@ class OtpMfaVerifierWithoutDefaultMfaDeviceTest {
         }
 
         verify { mfaAccountMethodsRepository.findBy(mfaDeviceId) }
-        verify { accountRepository.accountFor(account.email) }
+        verify { accountHolders.find(account.email) }
         verify { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) }
     }
 }

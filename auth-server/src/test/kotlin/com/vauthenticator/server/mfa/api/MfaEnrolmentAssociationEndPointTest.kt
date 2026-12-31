@@ -354,7 +354,7 @@ class MfaEnrolmentAssociationEndPointTest {
                 .principal(sessionUser)
         ).andExpect(status().isUnauthorized)
 
-        verify(exactly = 0) { mfaMethodsEnrolmentAssociation.associate(any<String>(), any<String>(), any<String>(), any()) }
+        verify(exactly = 0) { mfaMethodsEnrolmentAssociation.associate(any<String>(), any<String>(), any<String>()) }
     }
 
     @Test

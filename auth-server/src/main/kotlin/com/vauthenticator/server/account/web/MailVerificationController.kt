@@ -1,6 +1,6 @@
 package com.vauthenticator.server.account.web
 
-import com.vauthenticator.server.account.domain.emailverification.VerifyEMailChallenge
+import com.vauthenticator.server.account.domain.AccountFlows
 import com.vauthenticator.server.i18n.I18nMessageInjector
 import com.vauthenticator.server.i18n.I18nScope
 import com.vauthenticator.server.page.domain.Page
@@ -12,12 +12,12 @@ import org.springframework.web.bind.annotation.PathVariable
 @Controller
 class MailVerificationController(
     private val i18nMessageInjector: I18nMessageInjector,
-    private val verifyEMailChallenge: VerifyEMailChallenge
+    private val accountFlows: AccountFlows
 ) {
 
     @GetMapping("/email-verify/{ticket}")
     fun verifyMail(@PathVariable ticket: String, model: Model): String {
-        verifyEMailChallenge.verifyMail(ticket)
+        accountFlows.verifyEmail(ticket)
 
         i18nMessageInjector.setMessagedFor(I18nScope.SUCCESSFUL_MAIL_VERIFY_PAGE, model)
         model.addAttribute("assetBundle", Page.SUCCESSFUL_MAIL_VERIFY.bundle)

@@ -1,7 +1,7 @@
 package com.vauthenticator.server.oidc.userinfo
 
-import com.vauthenticator.server.account.domain.Account
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolder
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.token.ClaimsNotFoundException
 import org.springframework.security.oauth2.core.oidc.OidcUserInfo
 import org.springframework.security.oauth2.server.authorization.oidc.authentication.OidcUserInfoAuthenticationContext
@@ -9,10 +9,10 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 
 
-open class UserInfoEnhancer(private val accountRepository: AccountRepository) {
+open class UserInfoEnhancer(private val accountHolders: AccountHolders) {
 
     open fun oidcUserInfoFrom(principal: OidcUserInfoAuthenticationContext): OidcUserInfo =
-        accountRepository.accountFor(userName(principal))
+        accountHolders.find(userName(principal))
             ?.let { account ->
                 val claims = mutableMapOf<String, Any>()
 
@@ -26,11 +26,11 @@ open class UserInfoEnhancer(private val accountRepository: AccountRepository) {
 }
 
 
-typealias ClaimsProvider = (Account, MutableMap<String, Any>) -> MutableMap<String, Any>
+typealias ClaimsProvider = (AccountHolder, MutableMap<String, Any>) -> MutableMap<String, Any>
 
 
 object RoleClaimsProvider : ClaimsProvider {
-    override fun invoke(account: Account, claims: MutableMap<String, Any>): MutableMap<String, Any> {
+    override fun invoke(account: AccountHolder, claims: MutableMap<String, Any>): MutableMap<String, Any> {
         claims["authorities"] = account.authorities
         return claims
     }
@@ -38,7 +38,7 @@ object RoleClaimsProvider : ClaimsProvider {
 }
 
 object EmailClaimsProvider : ClaimsProvider {
-    override fun invoke(account: Account, claims: MutableMap<String, Any>): MutableMap<String, Any> {
+    override fun invoke(account: AccountHolder, claims: MutableMap<String, Any>): MutableMap<String, Any> {
         claims["email"] = account.email
         claims["email_verified"] = true
         return claims
@@ -48,7 +48,7 @@ object EmailClaimsProvider : ClaimsProvider {
 
 
 object ProfileClaimsProvider : ClaimsProvider {
-    override fun invoke(account: Account, claims: MutableMap<String, Any>): MutableMap<String, Any> {
+    override fun invoke(account: AccountHolder, claims: MutableMap<String, Any>): MutableMap<String, Any> {
         claims["name"] = "${account.firstName} ${account.lastName}"
         claims["given_name"] = account.firstName
         claims["family_name"] = account.lastName
@@ -56,14 +56,14 @@ object ProfileClaimsProvider : ClaimsProvider {
         claims["updated_at"] = LocalDateTime.now().toEpochSecond(ZoneOffset.UTC)
 
         account.phone?.let {
-            claims["phone_number"] = it.formattedPhone()
+            claims["phone_number"] = it
             claims["phone_number_verified"] = true
         }
         account.birthDate?.let {
-            claims["birthdate"] = it.iso8601FormattedDate()
+            claims["birthdate"] = it
         }
         account.locale?.let {
-            claims["locale"] = it.formattedLocale()
+            claims["locale"] = it
         }
         return claims
     }
@@ -71,7 +71,7 @@ object ProfileClaimsProvider : ClaimsProvider {
 }
 
 object OpenIdClaimsProvider : ClaimsProvider {
-    override fun invoke(account: Account, claims: MutableMap<String, Any>): MutableMap<String, Any> {
+    override fun invoke(account: AccountHolder, claims: MutableMap<String, Any>): MutableMap<String, Any> {
         claims["sub"] = account.email
         return claims
     }

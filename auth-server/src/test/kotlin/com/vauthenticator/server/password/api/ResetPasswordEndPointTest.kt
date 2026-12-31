@@ -1,19 +1,17 @@
 package com.vauthenticator.server.password.api
 
+import com.vauthenticator.server.account.domain.AccountFlows
 import com.vauthenticator.server.web.ExceptionAdviceController
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
-import com.vauthenticator.server.password.domain.resetpassword.ResetAccountPassword
-import com.vauthenticator.server.password.domain.resetpassword.IssueResetPasswordChallenge
 import com.vauthenticator.server.role.domain.PermissionValidator
 import com.vauthenticator.server.support.A_CLIENT_APP_ID
 import com.vauthenticator.server.support.ClientAppFixture.aClientApp
 import com.vauthenticator.server.support.EMAIL
 import com.vauthenticator.server.support.SecurityFixture.principalFor
 import com.vauthenticator.server.support.VAUTHENTICATOR_ADMIN
-import com.vauthenticator.server.ticket.domain.TicketId
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
@@ -39,13 +37,10 @@ class ResetPasswordEndPointTest {
 
 
     @MockK
-    lateinit var issueResetPasswordChallenge: IssueResetPasswordChallenge
+    lateinit var accountFlows: AccountFlows
 
     @MockK
     lateinit var clientApplicationRepository: ClientApplicationRepository
-
-    @MockK
-    lateinit var resetAccountPassword: ResetAccountPassword
 
     @BeforeEach
     fun setUp() {
@@ -53,8 +48,7 @@ class ResetPasswordEndPointTest {
             MockMvcBuilders.standaloneSetup(
                 ResetPasswordEndPoint(
                     PermissionValidator(clientApplicationRepository),
-                    issueResetPasswordChallenge,
-                    resetAccountPassword
+                    accountFlows
                 )
             )
                 .setControllerAdvice(ExceptionAdviceController())
@@ -69,7 +63,7 @@ class ResetPasswordEndPointTest {
             listOf(VAUTHENTICATOR_ADMIN),
             listOf(Scope.RESET_PASSWORD.content)
         )
-        every { issueResetPasswordChallenge.issueFor(EMAIL) } just runs
+        every { accountFlows.issueResetPasswordChallenge(EMAIL) } just runs
 
         mokMvc.perform(
             put("/api/reset-password-challenge")
@@ -82,7 +76,7 @@ class ResetPasswordEndPointTest {
 
     @Test
     fun `when a password is reset as anonymous but starting from ui`() {
-        every { issueResetPasswordChallenge.issueFor(EMAIL) } just runs
+        every { accountFlows.issueResetPasswordChallenge(EMAIL) } just runs
         every { clientApplicationRepository.findOne(clientAppId) } returns
                 aClientApp(
                     ClientAppId(
@@ -104,7 +98,7 @@ class ResetPasswordEndPointTest {
         val request = ResetPasswordRequest("A_NEW_PSWD")
         val ticket = "A_TICKET"
 
-        every { resetAccountPassword.resetPasswordFromMailChallenge(TicketId(ticket), request) } just runs
+        every { accountFlows.resetPassword(ticket, request.newPassword) } just runs
         mokMvc.perform(
             put("/api/reset-password/{ticket}", ticket)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -115,7 +109,7 @@ class ResetPasswordEndPointTest {
 
     @Test
     fun `when a password reset challenge is sent from ui by an already logged in session user`() {
-        every { issueResetPasswordChallenge.issueFor(EMAIL) } just runs
+        every { accountFlows.issueResetPasswordChallenge(EMAIL) } just runs
         every { clientApplicationRepository.findOne(clientAppId) } returns aClientApp(ClientAppId(A_CLIENT_APP_ID))
 
         mokMvc.perform(
@@ -126,7 +120,7 @@ class ResetPasswordEndPointTest {
                 .principal(principalFor(EMAIL))
         ).andExpect(status().isNoContent)
 
-        verify { issueResetPasswordChallenge.issueFor(EMAIL) }
+        verify { accountFlows.issueResetPasswordChallenge(EMAIL) }
     }
 
     @Test
@@ -137,7 +131,7 @@ class ResetPasswordEndPointTest {
                 .content(objectMapper.writeValueAsBytes(mapOf("email" to EMAIL)))
         ).andExpect(status().isForbidden)
 
-        verify(exactly = 0) { issueResetPasswordChallenge.issueFor(any()) }
+        verify(exactly = 0) { accountFlows.issueResetPasswordChallenge(any()) }
     }
 
     @Test
@@ -151,6 +145,6 @@ class ResetPasswordEndPointTest {
                 .sessionAttr("clientId", A_CLIENT_APP_ID)
         ).andExpect(status().isForbidden)
 
-        verify(exactly = 0) { issueResetPasswordChallenge.issueFor(any()) }
+        verify(exactly = 0) { accountFlows.issueResetPasswordChallenge(any()) }
     }
 }

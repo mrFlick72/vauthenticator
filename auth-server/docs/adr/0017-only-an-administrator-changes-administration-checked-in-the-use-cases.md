@@ -75,6 +75,8 @@ fails if any `Administration` other than `SecurityContextAdministration` and
 - Signup (`POST /api/accounts`, JWT or browser session with `admin:signup`) is checked too, so a
   non-Administrator signup carrying `VAUTHENTICATOR_ADMIN` now gets `403`. This closes only the
   Administrator part of VA-SEC-06: signup still takes other caller-supplied roles and groups.
+  Since [#485](https://github.com/mrFlick72/vauthenticator/issues/485) a signup no longer sets roles or groups (root
+  ADR 0006): both are ignored, so the request answers `201` and the account gets the default role.
 - The `VAUTHENTICATOR_ADMIN` role must stay in `vauthenticator.role.protected-from-delete`, as it
   does by default (local, e2e, Helm `values.yaml`): deleting a role is not an account write.
 - Only administration itself is gated here. ADR 0018 (#428) extends it: an Administrator account can

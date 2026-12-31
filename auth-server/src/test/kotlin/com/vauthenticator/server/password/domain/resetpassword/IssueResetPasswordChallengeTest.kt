@@ -56,7 +56,7 @@ class IssueResetPasswordChallengeTest {
 
         every { accountRepository.accountFor(anAccount.email) } returns anAccount
         every {
-            ticketCreator.createTicketFor(anAccount, ClientAppId.empty(), TicketContext.resetPasswordContext())
+            ticketCreator.createTicketFor(anAccount.email, ClientAppId.empty(), TicketContext.resetPasswordContext())
         } returns TicketId("A_TICKET")
 
         underTest.issueFor(anAccount.email)

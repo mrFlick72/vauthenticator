@@ -10,6 +10,7 @@ import com.vauthenticator.server.password.adapter.jdbc.JdbcPasswordLifeCycleRepo
 import com.vauthenticator.server.password.domain.*
 import com.vauthenticator.server.password.domain.changepassword.ChangePassword
 import com.vauthenticator.server.password.domain.changepassword.ChangePasswordEventConsumer
+import com.vauthenticator.server.password.domain.changepassword.CompleteMandatoryPasswordChange
 import com.vauthenticator.server.password.domain.lifecycle.AccountLockPasswordLifeCycleStrategyImplementation
 import com.vauthenticator.server.password.domain.lifecycle.BasePasswordLifeCycleStrategy
 import com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleExecutor
@@ -93,6 +94,13 @@ class PasswordConfig {
         accountAdministration: AccountAdministration
     ) =
         ChangePassword(eventsDispatcher, passwordPolicy, passwordEncoder, accountRepository, accountAdministration)
+
+    @Bean
+    fun completeMandatoryPasswordChange(
+        changePassword: ChangePassword,
+        accountRepository: AccountRepository,
+        accountAdministration: AccountAdministration
+    ) = CompleteMandatoryPasswordChange(changePassword, accountRepository, accountAdministration)
 
     @Bean
     fun passwordGenerator(passwordGeneratorCriteria: PasswordGeneratorCriteria) =

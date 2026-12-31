@@ -48,7 +48,7 @@ async function verifyEmail(page: Page, email: string) {
     expect(answer!.ok()).toBe(true);
 }
 
-/** Verified through the emailed link, which also makes the email the account's MFA device. */
+/** Verified through the emailed link: the email is then the MFA device of the first login that needs one. */
 async function signUpVerifiedAccount(page: Page, request: APIRequestContext) {
     const account = anAccount();
     await (await AdminApi.create(request)).signUp(account.email, account.password);

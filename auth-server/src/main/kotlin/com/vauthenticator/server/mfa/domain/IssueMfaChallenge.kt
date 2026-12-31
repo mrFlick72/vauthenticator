@@ -2,7 +2,9 @@ package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolder
+import com.vauthenticator.server.account.domain.AccountHolders
+import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.account.domain.Email
 import com.vauthenticator.server.account.domain.profile
 import com.vauthenticator.server.events.MfaChallengeIssuedEvent
@@ -16,38 +18,37 @@ import java.time.Duration
  * [codeTtl].
  */
 class IssueMfaChallenge(
-    private val accountRepository: AccountRepository,
+    private val accountHolders: AccountHolders,
     private val otpMfa: OtpMfa,
     private val eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
     private val mfaAccountMethodsRepository: MfaAccountMethodsRepository,
     private val clock: Clock,
-    private val codeTtl: Duration
+    private val codeTtl: Duration,
+    private val associateVerifiedEmail: AssociateVerifiedEmail
 ) {
 
-    fun issueFor(userName: String, mfaDeviceId: MfaDeviceId) {
-        mfaAccountMethodsRepository.findBy(mfaDeviceId)?.let {
-            issueFor(
-                userName,
-                it.mfaMethod,
-                it.mfaChannel
-            )
-        }
-    }
-
+    fun issueFor(userName: String, mfaDeviceId: MfaDeviceId) =
+        issueFor(accountWithEmailAssociated(userName), mfaDeviceId)
 
     fun issueFor(userName: String) {
+        val account = accountWithEmailAssociated(userName)
         val defaultDevice = mfaAccountMethodsRepository.getDefaultDevice(userName) ?: return
-        mfaAccountMethodsRepository.findBy(defaultDevice)?.let {
-            issueFor(
-                userName,
-                it.mfaMethod,
-                it.mfaChannel
-            )
-        }
+        issueFor(account, defaultDevice)
     }
 
-    private fun issueFor(userName: String, mfaMethod: MfaMethod, mfaChannel: String) {
-        val account = requireNotNull(accountRepository.accountFor(userName)) { "Account $userName not found" }
+    private fun accountWithEmailAssociated(userName: String): AccountHolder? =
+        accountHolders.find(userName)?.also(associateVerifiedEmail::execute)
+
+    private fun issueFor(account: AccountHolder?, mfaDeviceId: MfaDeviceId) {
+        val device = mfaAccountMethodsRepository.findBy(mfaDeviceId) ?: return
+        issueFor(
+            account ?: throw AccountNotFoundException("account not found"),
+            device.mfaMethod,
+            device.mfaChannel
+        )
+    }
+
+    private fun issueFor(account: AccountHolder, mfaMethod: MfaMethod, mfaChannel: String) {
         val mfaSecret = otpMfa.generateSecretKeyFor(account, mfaMethod, mfaChannel)
         val mfaCode = otpMfa.getTOTPCode(mfaSecret).content()
 

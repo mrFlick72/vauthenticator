@@ -2,6 +2,7 @@ package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.account.domain.Email
 import com.vauthenticator.server.events.MfaDeviceRevokedEvent
 import com.vauthenticator.server.keys.domain.KeyPurpose
@@ -17,12 +18,15 @@ import java.time.Instant
 class MfaDevices(
     private val mfaAccountMethodsRepository: MfaAccountMethodsRepository,
     private val keyRepository: KeyRepository,
-    private val eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>
+    private val eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
+    private val accountHolders: AccountHolders,
+    private val associateVerifiedEmail: AssociateVerifiedEmail
 ) {
 
     private val logger = LoggerFactory.getLogger(MfaDevices::class.java)
 
     fun setAsDefault(userName: String, mfaDeviceId: MfaDeviceId) {
+        accountHolders.find(userName)?.let(associateVerifiedEmail::execute)
         mfaAccountMethodsRepository.findBy(mfaDeviceId)
             ?.takeIf { it.userName == userName && it.associated }
             ?: throw MfaDeviceNotFoundException("no associated mfa device to set as default")
@@ -30,6 +34,8 @@ class MfaDevices(
     }
 
     fun revoke(userName: String, mfaDeviceId: MfaDeviceId, clientAppId: ClientAppId) {
+        // or the last associated device would be counted without the email
+        accountHolders.find(userName)?.let(associateVerifiedEmail::execute)
         val revoked = mfaAccountMethodsRepository.revoke(userName, mfaDeviceId) { candidate ->
             // last device first: with no other device, "set another default" is advice the holder cannot follow
             if (candidate.device.associated && candidate.accountDevices.count { it.associated } <= 1) {

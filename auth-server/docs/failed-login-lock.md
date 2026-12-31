@@ -56,19 +56,19 @@ the System Client, which stands for actions the server starts itself
 
 | Component | Role |
 |---|---|
-| `FailedLoginLockAuthenticationListener` | Listens to the Spring authentication events of the login form. Only the exact `AuthenticationFailureBadCredentialsEvent` is a failed login, and only the exact `AuthenticationSuccessEvent` proves the password: MFA and change-password publish subclasses of their own, which are ignored. |
+| `IdentityAuthenticationProvider` | Asks the `PasswordChecker` port once per login on the login form, and turns its refusal into the matching Spring exception. MFA and the password change do not go through it, so they count for nothing. |
+| `LocalPasswordChecker` | The Password Check behind the port: loads the account, releases an expired lock, checks the account's state and the password, and tells `FailedLoginLock` of a wrong or a proven password. |
 | `FailedLoginLock` | The domain rules: count a failed login, apply the lock at the threshold, reset the count when the password is proven, release an expired lock. |
 | `ConsecutiveFailedLogins` | Port for the failure count. `RedisConsecutiveFailedLogins` increments it and renews its expiry in one Lua script. |
 | `FailedLoginLockRepository` | Port for applying and lifting the lock as conditional updates. `JdbcFailedLoginLockRepository` runs them as `UPDATE ... WHERE` statements on the `ACCOUNT` row. |
-| `AccountUserDetailsService` | Loads the account for the login form and releases an expired lock before Spring checks the lock. |
 | `AccountUpdateAdminAction` | The admin save: applies the lock rules for `accountLocked` and publishes `ADMIN_UNLOCK`. |
 
 ## Sequence diagrams
 
 Every adapter appears only as the port it implements (`«interface»`). Stores are marked `(database)` and `(Redis)`. The
 diagrams are Mermaid, so GitHub renders them in place. "Spring Security" stands for the form login filter, the
-`ProviderManager` that publishes the authentication events, and the `DaoAuthenticationProvider` that loads the account,
-checks the lock and then the password.
+`IdentityAuthenticationProvider` that asks for the check, and the `ProviderManager` that publishes the authentication
+events once it is answered.
 
 ### 1. A wrong password below the threshold
 
@@ -78,8 +78,7 @@ The failure is counted; nothing else changes.
 sequenceDiagram
     actor Browser
     participant Spring as Form login<br/>(Spring Security)
-    participant UDS as AccountUserDetailsService
-    participant Listener as FailedLoginLockAuthenticationListener
+    participant Check as LocalPasswordChecker
     participant Lock as FailedLoginLock
     participant AccountRepo as «interface»<br/>AccountRepository
     participant Counter as «interface»<br/>ConsecutiveFailedLogins
@@ -87,18 +86,18 @@ sequenceDiagram
     participant Redis as Failure counts<br/>(Redis)
 
     Browser->>Spring: POST /login (username, wrong password)
-    Spring->>UDS: loadUserByUsername(username)
-    UDS->>AccountRepo: accountFor(username)
+    Spring->>Check: check(username, password, client app)
+    Check->>AccountRepo: accountFor(username)
     AccountRepo->>AccountDB: read account
-    UDS-->>Spring: user, not locked
-    Spring->>Spring: lock check passes, password check fails
-    Spring->>Listener: AuthenticationFailureBadCredentialsEvent
-    Listener->>Lock: failedLogin(username, client app)
+    Check->>Check: not locked, the password does not match
+    Check->>Lock: failedLogin(username, client app)
     Lock->>AccountRepo: accountFor(username)
     Note right of Lock: no account, or already locked:<br/>stop here, nothing is counted
     Lock->>Counter: increment(username, duration)
     Counter->>Redis: INCR + PEXPIRE (one Lua script)
     Counter-->>Lock: 3 (below the threshold)
+    Check-->>Spring: refused, BAD_CREDENTIALS
+    Note over Spring: AuthenticationFailureBadCredentialsEvent
     Spring-->>Browser: redirect to /login?error
 ```
 
@@ -110,7 +109,7 @@ The count is reset and the lock is applied only if the account is still unlocked
 sequenceDiagram
     actor Browser
     participant Spring as Form login<br/>(Spring Security)
-    participant Listener as FailedLoginLockAuthenticationListener
+    participant Check as LocalPasswordChecker
     participant Lock as FailedLoginLock
     participant Counter as «interface»<br/>ConsecutiveFailedLogins
     participant LockRepo as «interface»<br/>FailedLoginLockRepository
@@ -119,9 +118,9 @@ sequenceDiagram
     participant Redis as Failure counts<br/>(Redis)
 
     Browser->>Spring: POST /login (username, wrong password)
-    Note over Spring: as in 1: the account is unlocked,<br/>the password check fails
-    Spring->>Listener: AuthenticationFailureBadCredentialsEvent
-    Listener->>Lock: failedLogin(username, client app)
+    Spring->>Check: check(username, password, client app)
+    Note over Check: as in 1: the account is unlocked,<br/>the password does not match
+    Check->>Lock: failedLogin(username, client app)
     Lock->>Counter: increment(username, duration)
     Counter->>Redis: INCR + PEXPIRE
     Counter-->>Lock: 5 (reaches or passes the threshold)
@@ -136,34 +135,33 @@ sequenceDiagram
         LockRepo-->>Lock: false
         Note right of Lock: no event, the existing lock is kept
     end
+    Check-->>Spring: refused, BAD_CREDENTIALS
+    Note over Spring: AuthenticationFailureBadCredentialsEvent
     Spring-->>Browser: redirect to /login?error
 ```
 
 ### 3. A login while the lock lasts
 
-Spring refuses a locked account before it checks the password, so the attempt is neither counted nor extends the lock.
+A locked account is refused whatever the password, so the attempt is neither counted nor extends the lock.
 
 ```mermaid
 sequenceDiagram
     actor Browser
     participant Spring as Form login<br/>(Spring Security)
-    participant UDS as AccountUserDetailsService
+    participant Check as LocalPasswordChecker
     participant Lock as FailedLoginLock
-    participant Listener as FailedLoginLockAuthenticationListener
     participant AccountRepo as «interface»<br/>AccountRepository
     participant AccountDB as Account store<br/>(database)
 
     Browser->>Spring: POST /login (username, any password)
-    Spring->>UDS: loadUserByUsername(username)
-    UDS->>AccountRepo: accountFor(username)
+    Spring->>Check: check(username, password, client app)
+    Check->>AccountRepo: accountFor(username)
     AccountRepo->>AccountDB: read account
-    Note right of UDS: locked, lockedUntil in the future
-    UDS->>Lock: releaseIfExpired(account, client app)
-    Lock-->>UDS: account unchanged (not expired yet)
-    UDS-->>Spring: user, locked
-    Spring->>Spring: lock check fails (LockedException),<br/>the password is not checked
-    Spring->>Listener: AuthenticationFailureLockedEvent
-    Note right of Listener: not a bad-credentials event: ignored
+    Note right of Check: locked, lockedUntil in the future
+    Check->>Lock: releaseIfExpired(account, client app)
+    Lock-->>Check: account unchanged (not expired yet)
+    Check-->>Spring: refused, LOCKED: nothing is counted
+    Note over Spring: AuthenticationFailureLockedEvent
     Spring-->>Browser: redirect to /login?error (the same generic error)
 ```
 
@@ -175,7 +173,7 @@ The lock is lifted before the password is checked; the login then goes on as usu
 sequenceDiagram
     actor Browser
     participant Spring as Form login<br/>(Spring Security)
-    participant UDS as AccountUserDetailsService
+    participant Check as LocalPasswordChecker
     participant Lock as FailedLoginLock
     participant AccountRepo as «interface»<br/>AccountRepository
     participant LockRepo as «interface»<br/>FailedLoginLockRepository
@@ -185,11 +183,11 @@ sequenceDiagram
     participant Redis as Failure counts<br/>(Redis)
 
     Browser->>Spring: POST /login (username, password)
-    Spring->>UDS: loadUserByUsername(username)
-    UDS->>AccountRepo: accountFor(username)
+    Spring->>Check: check(username, password, client app)
+    Check->>AccountRepo: accountFor(username)
     AccountRepo->>AccountDB: read account
-    Note right of UDS: locked, lockedUntil in the past
-    UDS->>Lock: releaseIfExpired(account, client app)
+    Note right of Check: locked, lockedUntil in the past
+    Check->>Lock: releaseIfExpired(account, client app)
     Lock->>LockRepo: releaseIfLockedUntil(username, lockedUntil)
     LockRepo->>AccountDB: UPDATE ACCOUNT SET account_non_locked = true, locked_until = NULL<br/>WHERE username = ? AND account_non_locked = false AND locked_until = ?
     alt one row updated
@@ -197,15 +195,15 @@ sequenceDiagram
         Lock->>Counter: reset(username)
         Counter->>Redis: DEL
         Lock->>Events: FailedLoginLockReleasedEvent(EXPIRED, lockedUntil)
-        Lock-->>UDS: account, unlocked
+        Lock-->>Check: account, unlocked
     else another login released it first, or the lock changed meanwhile
         LockRepo-->>Lock: false
         Lock->>AccountRepo: accountFor(username)
         AccountRepo->>AccountDB: read account
-        Lock-->>UDS: the stored account decides (no event)
+        Lock-->>Check: the stored account decides (no event)
     end
-    UDS-->>Spring: user
-    Spring->>Spring: lock check, then password check
+    Check->>Check: the account's state, then the password
+    Check-->>Spring: proven or refused
 ```
 
 ### 5. A correct password resets the count
@@ -214,19 +212,20 @@ sequenceDiagram
 sequenceDiagram
     actor Browser
     participant Spring as Form login<br/>(Spring Security)
-    participant Listener as FailedLoginLockAuthenticationListener
+    participant Check as LocalPasswordChecker
     participant Lock as FailedLoginLock
     participant Counter as «interface»<br/>ConsecutiveFailedLogins
     participant Engine as LoginWorkflowEngine
     participant Redis as Failure counts<br/>(Redis)
 
     Browser->>Spring: POST /login (username, correct password)
-    Note over Spring: the account is unlocked (or was just released, as in 4)
-    Spring->>Spring: lock check and password check pass
-    Spring->>Listener: AuthenticationSuccessEvent
-    Listener->>Lock: passwordProven(username)
+    Spring->>Check: check(username, password, client app)
+    Note over Check: the account is unlocked (or was just released, as in 4)<br/>and the password matches
+    Check->>Lock: passwordProven(username)
     Lock->>Counter: reset(username)
     Counter->>Redis: DEL
+    Check-->>Spring: proven, with the account
+    Note over Spring: AuthenticationSuccessEvent
     Spring->>Engine: onAuthenticationSuccess
     Note right of Engine: the login workflow goes on (MFA, password change),<br/>see login-workflow.md
 ```

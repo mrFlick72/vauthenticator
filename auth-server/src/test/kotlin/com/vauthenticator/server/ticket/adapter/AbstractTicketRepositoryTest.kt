@@ -127,7 +127,7 @@ abstract class AbstractTicketRepositoryTest {
         val anotherAccount = ticket.copy(ticketId = TicketId("ANOTHER_ACCOUNT"), userName = "another_$EMAIL")
         val emailVerification = ticket.copy(
             ticketId = TicketId("EMAIL_VERIFICATION"),
-            context = ticketContext(EMAIL, "true", purpose = Ticket.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE)
+            context = ticketContext(EMAIL, purpose = Ticket.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE)
         )
         listOf(first, second, anotherDevice, anotherAccount, emailVerification).forEach { uut.store(it) }
 

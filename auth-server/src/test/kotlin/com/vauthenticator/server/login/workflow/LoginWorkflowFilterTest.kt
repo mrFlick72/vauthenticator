@@ -1,13 +1,13 @@
 package com.vauthenticator.server.login.workflow
 
 import com.vauthenticator.server.account.domain.AccountMandatoryAction.RESET_PASSWORD
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.mfa.domain.MfaLoginWorkflowHandler
 import com.vauthenticator.server.password.domain.changepassword.ChangePasswordLoginWorkflowHandler
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import com.vauthenticator.server.support.ClientAppFixture.aClientApp
 import com.vauthenticator.server.support.ClientAppFixture.aClientAppId
 import com.vauthenticator.server.support.SecurityFixture.principalFor
@@ -38,9 +38,9 @@ class LoginWorkflowFilterTest {
     lateinit var clientApplicationRepository: ClientApplicationRepository
 
     @MockK
-    lateinit var accountRepository: AccountRepository
+    lateinit var accountHolders: AccountHolders
 
-    private val account = anAccount()
+    private val account = anAccountHolder()
     private val clientAppId = aClientAppId()
     private val mfaClientApp = aClientApp(clientAppId).copy(scopes = Scopes.from(Scope.MFA_ALWAYS))
 
@@ -56,7 +56,7 @@ class LoginWorkflowFilterTest {
     @BeforeEach
     fun setUp() {
         mfaStep = MfaLoginWorkflowHandler(clientApplicationRepository, "/mfa-challenge/send")
-        changePasswordStep = ChangePasswordLoginWorkflowHandler(accountRepository)
+        changePasswordStep = ChangePasswordLoginWorkflowHandler(accountHolders)
         uut = LoginWorkflowFilter(
             LoginWorkflowEngine(
                 listOf(mfaStep, changePasswordStep),
@@ -70,7 +70,7 @@ class LoginWorkflowFilterTest {
             DefaultRedirectStrategy()
         )
 
-        every { accountRepository.accountFor(account.email) } returns account
+        every { accountHolders.find(account.email) } returns account
     }
 
     @AfterEach
@@ -118,7 +118,7 @@ class LoginWorkflowFilterTest {
     fun `when both mfa and change password are pending the mfa comes first`() {
         SecurityContextHolder.getContext().authentication = principalFor(account.email)
         every { clientApplicationRepository.findOne(clientAppId) } returns mfaClientApp
-        every { accountRepository.accountFor(account.email) } returns account.copy(mandatoryAction = RESET_PASSWORD)
+        every { accountHolders.find(account.email) } returns account.copy(mandatoryAction = RESET_PASSWORD)
 
         uut.doFilter(request, response, chain)
 
@@ -129,7 +129,7 @@ class LoginWorkflowFilterTest {
     fun `when the mfa is passed and change password is pending the authorization request goes to change password`() {
         SecurityContextHolder.getContext().authentication = principalFor(account.email)
         every { clientApplicationRepository.findOne(clientAppId) } returns mfaClientApp
-        every { accountRepository.accountFor(account.email) } returns account.copy(mandatoryAction = RESET_PASSWORD)
+        every { accountHolders.find(account.email) } returns account.copy(mandatoryAction = RESET_PASSWORD)
         request.session!!.loginWorkflowStepPassed(mfaStep)
 
         uut.doFilter(request, response, chain)

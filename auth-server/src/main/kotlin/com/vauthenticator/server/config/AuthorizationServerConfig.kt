@@ -2,7 +2,7 @@ package com.vauthenticator.server.config
 
 import com.nimbusds.jose.jwk.source.JWKSource
 import com.nimbusds.jose.proc.SecurityContext
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.keys.adapter.spring.KeysJWKSource
 import com.vauthenticator.server.keys.domain.KeyDecrypter
 import com.vauthenticator.server.keys.domain.KeyRepository
@@ -70,7 +70,7 @@ class AuthorizationServerConfig {
     lateinit var oidcIss: String
 
     @Autowired
-    lateinit var accountRepository: AccountRepository
+    lateinit var accountHolders: AccountHolders
 
     @Autowired
     lateinit var corsConfigurationSource: CorsConfigurationSource
@@ -94,7 +94,7 @@ class AuthorizationServerConfig {
         keyRepository: KeyRepository,
         lambdaFunction: LambdaFunction,
         clientApplicationRepository: ClientApplicationRepository,
-        accountRepository: AccountRepository,
+        accountHolders: AccountHolders,
         @Value("\${vauthenticator.token.role-claim-name:authorities}") roleClaimName: String,
         @Value("\${vauthenticator.token.group-claim-name:groups}") groupClaimName: String,
         @Value("\${vauthenticator.lambda.aws.enabled:false}") enabled: Boolean,
@@ -106,12 +106,12 @@ class AuthorizationServerConfig {
             RoleTokenEnhancer("id_token", roleClaimName).customize(context)
             RoleTokenEnhancer(OAuth2TokenType.ACCESS_TOKEN.value, roleClaimName).customize(context)
 
-            GroupTokenEnhancer("id_token", groupClaimName, accountRepository).customize(context)
-            GroupTokenEnhancer(OAuth2TokenType.ACCESS_TOKEN.value, groupClaimName, accountRepository).customize(context)
+            GroupTokenEnhancer("id_token", groupClaimName, accountHolders).customize(context)
+            GroupTokenEnhancer(OAuth2TokenType.ACCESS_TOKEN.value, groupClaimName, accountHolders).customize(context)
 
             OAuth2TokenEnhancer(assignedKeys, keyRepository, clientApplicationRepository).customize(context)
             IdTokenEnhancer(assignedKeys, keyRepository).customize(context)
-            LambdaTokenEnhancer(enabled, lambdaName, lambdaFunction, AwsLambdaFunctionContextFactory(accountRepository))
+            LambdaTokenEnhancer(enabled, lambdaName, lambdaFunction, AwsLambdaFunctionContextFactory(accountHolders))
                 .customize(context)
         }
     }
@@ -170,7 +170,7 @@ class AuthorizationServerConfig {
         http.csrf { it.disable() }.headers { it.frameOptions { it.disable() } }
         http.cors { it.configurationSource(corsConfigurationSource) }
 
-        val userInfoEnhancer = UserInfoEnhancer(accountRepository)
+        val userInfoEnhancer = UserInfoEnhancer(accountHolders)
         val clearSessionStateLogoutHandler = ClearSessionStateLogoutHandler(redisTemplate)
         val oidcLogoutAuthenticationSuccessHandler = OidcLogoutAuthenticationSuccessHandler()
 

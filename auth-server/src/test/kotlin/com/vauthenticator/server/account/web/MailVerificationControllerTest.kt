@@ -1,6 +1,6 @@
 package com.vauthenticator.server.account.web
 
-import com.vauthenticator.server.account.domain.emailverification.VerifyEMailChallenge
+import com.vauthenticator.server.account.domain.AccountFlows
 import com.vauthenticator.server.i18n.I18nMessageInjector
 import com.vauthenticator.server.i18n.I18nScope
 import io.mockk.every
@@ -22,19 +22,19 @@ internal class MailVerificationControllerTest {
     lateinit var mokMvc: MockMvc
 
     @MockK
-    lateinit var mailVerifyEMailChallenge: VerifyEMailChallenge
+    lateinit var accountFlows: AccountFlows
 
     @MockK
     lateinit var i18nMessageInjector: I18nMessageInjector
 
     @BeforeEach
     internal fun setUp() {
-        mokMvc = standaloneSetup(MailVerificationController(i18nMessageInjector, mailVerifyEMailChallenge)).build()
+        mokMvc = standaloneSetup(MailVerificationController(i18nMessageInjector, accountFlows)).build()
     }
 
     @Test
     internal fun `when the challenge is verified`() {
-        every { mailVerifyEMailChallenge.verifyMail("A_TICKET") } just runs
+        every { accountFlows.verifyEmail("A_TICKET") } just runs
         every { i18nMessageInjector.setMessagedFor(I18nScope.SUCCESSFUL_MAIL_VERIFY_PAGE, any()) } just runs
 
         mokMvc.perform(MockMvcRequestBuilders.get("/email-verify/A_TICKET"))

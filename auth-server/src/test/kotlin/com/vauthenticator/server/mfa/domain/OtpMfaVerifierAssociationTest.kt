@@ -1,6 +1,6 @@
 package com.vauthenticator.server.mfa.domain
 
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.support.MfaFixture.account
 import com.vauthenticator.server.support.MfaFixture.associatedMfaAccountMethod
 import com.vauthenticator.server.support.MfaFixture.challenge
@@ -24,7 +24,10 @@ import java.util.*
 class OtpMfaVerifierAssociationTest {
 
     @MockK
-    lateinit var accountRepository: AccountRepository
+    lateinit var associateVerifiedEmail: AssociateVerifiedEmail
+
+    @MockK
+    lateinit var accountHolders: AccountHolders
 
     @MockK
     lateinit var mfaAccountMethodsRepository: MfaAccountMethodsRepository
@@ -35,7 +38,8 @@ class OtpMfaVerifierAssociationTest {
 
     @BeforeEach
     fun setUp() {
-        underTest = OtpMfaVerifier(accountRepository, otpMfa, mfaAccountMethodsRepository)
+        underTest = OtpMfaVerifier(accountHolders, otpMfa, mfaAccountMethodsRepository, associateVerifiedEmail)
+        every { associateVerifiedEmail.execute(any()) } just runs
     }
 
     @Test
@@ -45,7 +49,7 @@ class OtpMfaVerifierAssociationTest {
             email,
             MfaMethod.EMAIL_MFA_METHOD
         )
-        every { accountRepository.accountFor(account.email) } returns account
+        every { accountHolders.find(account.email) } returns account
         every { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) } just runs
 
         underTest.verifyMfaChallengeToBeAssociatedFor(
@@ -54,7 +58,7 @@ class OtpMfaVerifierAssociationTest {
             challenge
         )
         verify { mfaAccountMethodsRepository.findBy(mfaDeviceId) }
-        verify { accountRepository.accountFor(account.email) }
+        verify { accountHolders.find(account.email) }
         verify { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) }
     }
     @Test
@@ -64,7 +68,7 @@ class OtpMfaVerifierAssociationTest {
             email,
             MfaMethod.EMAIL_MFA_METHOD
         )
-        every { accountRepository.accountFor(account.email) } returns account
+        every { accountHolders.find(account.email) } returns account
         every { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) } throws MfaException("invalid code")
 
         assertThrows(MfaException::class.java) {
@@ -75,7 +79,7 @@ class OtpMfaVerifierAssociationTest {
             )
         }
         verify { mfaAccountMethodsRepository.findBy(mfaDeviceId) }
-        verify { accountRepository.accountFor(account.email) }
+        verify { accountHolders.find(account.email) }
         verify { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) }
     }
 
@@ -86,7 +90,7 @@ class OtpMfaVerifierAssociationTest {
             email,
             MfaMethod.EMAIL_MFA_METHOD
         )
-        every { accountRepository.accountFor(account.email) } returns account
+        every { accountHolders.find(account.email) } returns account
         every { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) } throws AssociatedMfaVerificationException("Mfa Challenge verification failed: this mfa method is already associated")
 
         assertThrows(AssociatedMfaVerificationException::class.java) {
@@ -98,7 +102,7 @@ class OtpMfaVerifierAssociationTest {
         }
 
         every { mfaAccountMethodsRepository.findBy(mfaDeviceId) }
-        every { accountRepository.accountFor(account.email) }
+        every { accountHolders.find(account.email) }
         every { otpMfa.verify(account, MfaMethod.EMAIL_MFA_METHOD, email, challenge) }
 
     }

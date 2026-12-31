@@ -1,11 +1,11 @@
 package com.vauthenticator.server.login.workflow
 
 import com.vauthenticator.server.account.domain.AccountMandatoryAction.RESET_PASSWORD
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.mfa.domain.MfaLoginWorkflowHandler
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.password.domain.changepassword.ChangePasswordLoginWorkflowHandler
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import com.vauthenticator.server.support.SecurityFixture.principalFor
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
@@ -27,9 +27,9 @@ class LoginWorkflowEngineTest {
     lateinit var clientApplicationRepository: ClientApplicationRepository
 
     @MockK
-    lateinit var accountRepository: AccountRepository
+    lateinit var accountHolders: AccountHolders
 
-    private val account = anAccount()
+    private val account = anAccountHolder()
     private val authentication = principalFor(account.email)
     private val request = MockHttpServletRequest("POST", "/login")
     private val response = MockHttpServletResponse()
@@ -41,13 +41,13 @@ class LoginWorkflowEngineTest {
     fun setUp() {
         mfaStep = MfaLoginWorkflowHandler(clientApplicationRepository, "/mfa-challenge/send")
         uut = LoginWorkflowEngine(
-            listOf(mfaStep, ChangePasswordLoginWorkflowHandler(accountRepository)),
+            listOf(mfaStep, ChangePasswordLoginWorkflowHandler(accountHolders)),
             HttpSessionRequestCache(),
             DefaultRedirectStrategy(),
             SavedRequestAwareAuthenticationSuccessHandler()
         )
 
-        every { accountRepository.accountFor(account.email) } returns account
+        every { accountHolders.find(account.email) } returns account
     }
 
     @Test
@@ -66,7 +66,7 @@ class LoginWorkflowEngineTest {
 
     @Test
     fun `when no client app is asking the steps that do not depend on an app run straight away`() {
-        every { accountRepository.accountFor(account.email) } returns account.copy(mandatoryAction = RESET_PASSWORD)
+        every { accountHolders.find(account.email) } returns account.copy(mandatoryAction = RESET_PASSWORD)
 
         uut.onAuthenticationSuccess(request, response, authentication)
 
@@ -75,7 +75,7 @@ class LoginWorkflowEngineTest {
 
     @Test
     fun `when a client app is asking the authorization request is resumed even with a pending step`() {
-        every { accountRepository.accountFor(account.email) } returns account.copy(mandatoryAction = RESET_PASSWORD)
+        every { accountHolders.find(account.email) } returns account.copy(mandatoryAction = RESET_PASSWORD)
         val authorizationRequest = MockHttpServletRequest("GET", "/oauth2/authorize")
             .apply { queryString = "client_id=A_CLIENT_APP_ID" }
         HttpSessionRequestCache().saveRequest(authorizationRequest, MockHttpServletResponse())
