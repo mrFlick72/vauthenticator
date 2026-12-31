@@ -93,6 +93,10 @@ change-password events that carry the same token, and a logout (`LogoutSuccessEv
 history pairs it with; a logout with a client app was already forwarded). Any other authentication without a client app, such as a bearer
 token on an API call, is not forwarded, so API traffic is not recorded as logins.
 
+With a client app, an OAuth2 request refused by an authentication provider (a wrong client secret, an invalid grant, a
+refused consent or logout) is forwarded once, as an `AuthenticationFailureProviderNotFoundEvent` holding the OAuth2
+exception. An authorization request refused for its parameters, such as an unknown redirect URI, publishes nothing.
+
 ## Logger consumer
 
 The platform's `LoggingEventConsumer` writes one log entry per event, including the request context. It is enabled with

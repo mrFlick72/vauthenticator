@@ -2,6 +2,7 @@ package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.server.account.domain.AccountHolder
 import com.vauthenticator.server.account.domain.AccountHolders
+import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.support.RecordingEventsDispatcher
 import com.vauthenticator.server.account.domain.profile
 import com.vauthenticator.server.events.MfaChallengeIssuedEvent
@@ -18,7 +19,11 @@ import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -87,6 +92,19 @@ class IssueMfaChallengeTest {
         uut.issueFor(userName)
 
         assertChallengeIssued(mfaChannel, mfaMethod, testAccount)
+    }
+
+    @Test
+    fun `when the account of the device is not there anymore no otp is sent`() {
+        every { mfaAccountMethodsRepository.findBy(mfaDeviceId) } returns associatedMfaAccountMethod(
+            userName, email, MfaMethod.EMAIL_MFA_METHOD
+        )
+        every { accountHolders.find(userName) } returns null
+
+        val notFound = assertThrows(AccountNotFoundException::class.java) { uut.issueFor(userName, mfaDeviceId) }
+
+        assertFalse(notFound.message!!.contains(userName))
+        assertTrue(dispatched.isEmpty())
     }
 
     private fun assertChallengeIssued(mfaChannel: String, mfaMethod: MfaMethod, testAccount: AccountHolder) {

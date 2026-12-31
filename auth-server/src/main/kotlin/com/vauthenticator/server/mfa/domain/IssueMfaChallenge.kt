@@ -3,6 +3,7 @@ package com.vauthenticator.server.mfa.domain
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.AccountHolders
+import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.account.domain.Email
 import com.vauthenticator.server.account.domain.profile
 import com.vauthenticator.server.events.MfaChallengeIssuedEvent
@@ -47,7 +48,7 @@ class IssueMfaChallenge(
     }
 
     private fun issueFor(userName: String, mfaMethod: MfaMethod, mfaChannel: String) {
-        val account = requireNotNull(accountHolders.find(userName)) { "Account $userName not found" }
+        val account = accountHolders.find(userName) ?: throw AccountNotFoundException("account not found")
         val mfaSecret = otpMfa.generateSecretKeyFor(account, mfaMethod, mfaChannel)
         val mfaCode = otpMfa.getTOTPCode(mfaSecret).content()
 

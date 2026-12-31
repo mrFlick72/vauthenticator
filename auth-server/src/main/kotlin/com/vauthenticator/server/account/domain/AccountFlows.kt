@@ -2,7 +2,11 @@ package com.vauthenticator.server.account.domain
 
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 
-/** What a person asks for their own account from the pages of this server. Each operation is whole: done, or refused. */
+/**
+ * What a person asks for their own account from the pages of this server. Each operation is whole: done, or refused.
+ *
+ * Every operation throws [IdentityServerUnavailableException] when there is no answer.
+ */
 interface AccountFlows {
 
     /**

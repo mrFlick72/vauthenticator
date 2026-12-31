@@ -12,7 +12,12 @@ import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
 import org.slf4j.LoggerFactory
 import java.util.UUID
 
-/** The Password Check on this server's own accounts. It answers as `CheckPassword` of the identity server does. */
+/**
+ * The Password Check on this server's own accounts. It answers as `CheckPassword` of the identity server does.
+ *
+ * An account that cannot be read is an `IdentityServerUnavailableException`. A failure while counting is not: it
+ * leaves as it is, so the login ends with an error and no Login Event.
+ */
 class LocalPasswordChecker(
     private val accountRepository: AccountRepository,
     private val passwordEncoder: VAuthenticatorPasswordEncoder,

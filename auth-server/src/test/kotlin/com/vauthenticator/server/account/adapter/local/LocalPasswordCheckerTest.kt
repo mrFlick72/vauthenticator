@@ -24,6 +24,7 @@ import io.mockk.just
 import io.mockk.runs
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -238,6 +239,17 @@ class LocalPasswordCheckerTest {
         val unavailable = assertThrows(IdentityServerUnavailableException::class.java) { check(A_PASSWORD) }
 
         assertEquals(failure, unavailable.cause)
+    }
+
+    @Test
+    fun `a failure while counting is not a refusal`() {
+        val failure = IllegalStateException("no counter")
+        stored(active)
+        every { consecutiveFailedLogins.increment(EMAIL, LOCK_DURATION) } throws failure
+        every { consecutiveFailedLogins.reset(EMAIL) } throws failure
+
+        assertSame(failure, assertThrows(IllegalStateException::class.java) { check(A_WRONG_PASSWORD) })
+        assertSame(failure, assertThrows(IllegalStateException::class.java) { check(A_PASSWORD) })
     }
 
     @Test

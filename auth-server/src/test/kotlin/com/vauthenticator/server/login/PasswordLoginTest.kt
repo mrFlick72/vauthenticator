@@ -35,8 +35,10 @@ import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.http.MediaType.TEXT_HTML
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.authentication.event.AuthenticationFailureProviderNotFoundEvent
 import org.springframework.security.core.authority.FactorGrantedAuthority
 import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.userdetails.UserDetailsService
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
@@ -62,7 +64,10 @@ private const val CLIENT_SECRET = "a-client-secret"
 private const val CALLBACK = "http://a-client-app/callback"
 private const val FAILURES_KEY = "consecutive_failed_logins_$EMAIL"
 
-/** The login form on the whole server: what a password login counts, publishes, stores and puts in the tokens. */
+/**
+ * The login form on the whole server: what a password login counts, publishes, stores and puts in the tokens, and what
+ * the refused OAuth2 requests around it publish.
+ */
 class PasswordLoginTest {
 
     companion object {
@@ -207,6 +212,11 @@ class PasswordLoginTest {
     }
 
     @Test
+    fun `Spring Boot adds no user of its own`() {
+        assertThat(server.getBeansOfType(UserDetailsService::class.java)).isEmpty()
+    }
+
+    @Test
     fun `the right password resets the count`() {
         logIn(WRONG_PASSWORD, expected = "/login?error")
 
@@ -296,6 +306,68 @@ class PasswordLoginTest {
                 """
             )
         )
+    }
+
+    @Test
+    fun `a refused token request is published once, with its client app`() {
+        assertThat(token(CLIENT_SECRET, "grant_type" to "authorization_code", "code" to "unknown", "redirect_uri" to CALLBACK))
+            .isEqualTo(400)
+        assertRefusedOnce(principal = CLIENT_ID)
+
+        events.clear()
+        assertThat(token("not-the-secret", "grant_type" to "refresh_token", "refresh_token" to "unknown")).isEqualTo(401)
+        assertRefusedOnce(principal = CLIENT_ID)
+
+        // the client app is proven here, then its request is refused
+        events.clear()
+        assertThat(token(CLIENT_SECRET, "grant_type" to "refresh_token", "refresh_token" to "unknown")).isEqualTo(400)
+        assertThat(loginEvents()).containsExactly(
+            "AuthenticationSuccessEvent", "AuthenticationFailureProviderNotFoundEvent"
+        )
+    }
+
+    @Test
+    fun `a refused consent and a refused logout are published once, with their client app`() {
+        logIn(PASSWORD, expected = "/")
+
+        events.clear()
+        val consent = mvc.perform(
+            post("/oauth2/authorize").session(session).with(csrf()).param("client_id", CLIENT_ID).param("state", "unknown")
+        ).andReturn().response
+        assertThat(consent.status).isEqualTo(400)
+        assertRefusedOnce(principal = EMAIL)
+
+        events.clear()
+        val logout = mvc.perform(
+            get("/connect/logout").session(session).queryParam("client_id", CLIENT_ID).queryParam("id_token_hint", "unknown")
+        ).andReturn().response
+        assertThat(logout.status).isEqualTo(400)
+        assertRefusedOnce(principal = EMAIL)
+    }
+
+    @Test
+    fun `an authorization request refused before any authentication is not published`() {
+        val refused = mvc.perform(
+            get("/oauth2/authorize").session(session).accept(TEXT_HTML)
+                .queryParam("response_type", "code").queryParam("scope", "openid")
+                .queryParam("client_id", CLIENT_ID).queryParam("redirect_uri", "http://another-app/callback")
+        ).andReturn().response
+
+        assertThat(refused.status).isEqualTo(400)
+        assertThat(events).isEmpty()
+    }
+
+    private fun assertRefusedOnce(principal: String) {
+        val refused = events.single() as VAuthenticatorAuthEvent
+        assertThat(refused.payload).isInstanceOf(AuthenticationFailureProviderNotFoundEvent::class.java)
+        assertThat(refused.clientId).isEqualTo(CLIENT_ID)
+        assertThat(refused.principal).isEqualTo(principal)
+    }
+
+    private fun token(secret: String, vararg form: Pair<String, String>): Int {
+        val request = post("/oauth2/token").with(httpBasic(CLIENT_ID, secret)).param("client_id", CLIENT_ID)
+        form.forEach { (name, value) -> request.param(name, value) }
+        return mvc.perform(request).andReturn().response.status
     }
 
     private fun assertCarriesRolesAndGroups(token: JsonNode) {

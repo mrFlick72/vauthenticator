@@ -18,7 +18,10 @@ import com.vauthenticator.server.password.domain.resetpassword.ResetAccountPassw
 import com.vauthenticator.server.ticket.domain.InvalidTicketException
 import com.vauthenticator.server.ticket.domain.TicketId
 
-/** The account flows on this server's own accounts. */
+/**
+ * The account flows on this server's own accounts. A failure of its own, such as a database that does not answer,
+ * leaves as it is, not as an `IdentityServerUnavailableException`.
+ */
 class LocalAccountFlows(
     private val signUpUse: SignUpUse,
     private val issueResetPasswordChallenge: IssueResetPasswordChallenge,

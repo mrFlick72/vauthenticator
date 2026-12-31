@@ -19,6 +19,11 @@ import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordEven
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.security.authentication.AuthenticationEventPublisher
+import org.springframework.security.authentication.DefaultAuthenticationEventPublisher
+import org.springframework.security.authentication.event.AuthenticationFailureProviderNotFoundEvent
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationException
 
 @Configuration(proxyBeanMethods = false)
 class EventsConfig(private val eventConsumerConfig: EventConsumerConfig) {
@@ -26,6 +31,22 @@ class EventsConfig(private val eventConsumerConfig: EventConsumerConfig) {
     @Bean
     fun eventsDispatcherAdapter(eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>) =
         SpringEventEventsDispatcher(eventsDispatcher)
+
+    /**
+     * Spring Security publishes nothing for the exceptions of a refused OAuth2 request. It looks an event up by the
+     * exact class of the exception, so each class is named here.
+     */
+    @Bean
+    fun authenticationEventPublisher(publisher: ApplicationEventPublisher): AuthenticationEventPublisher =
+        DefaultAuthenticationEventPublisher(publisher).apply {
+            setAdditionalExceptionMappings(
+                mapOf(
+                    OAuth2AuthenticationException::class.java to AuthenticationFailureProviderNotFoundEvent::class.java,
+                    OAuth2AuthorizationCodeRequestAuthenticationException::class.java to
+                            AuthenticationFailureProviderNotFoundEvent::class.java
+                )
+            )
+        }
 
     @Bean
     fun eventsDispatcher(publisher: ApplicationEventPublisher) =
