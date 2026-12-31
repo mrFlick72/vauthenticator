@@ -8,8 +8,8 @@ The actuator has **no authentication**: whoever reaches its port can call what i
 creates an Administrator. What protects it:
 
 - it listens on a port of its own, 8081 (`management.server.port`), and nothing is served under `/actuator` on the API
-  port. **Never expose this port outside the cluster**: publish only the API port in the Service and route only
-  `/api/**` from outside;
+  port. Do not set it to the API port, and **never expose this port outside the cluster**: publish only the API port in
+  the Service and route only `/api/**` from outside;
 - the endpoints below exist only when the management port differs from the API port. With one port for both they answer
   `404`, exposed or not;
 - only `health` is exposed by default. The endpoints below answer `404` until they are exposed:
