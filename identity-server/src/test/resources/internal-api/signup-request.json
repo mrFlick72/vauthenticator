@@ -1,0 +1,15 @@
+{
+  "email": "john@example.com",
+  "password": "John_Passw0rd!",
+  "firstName": "John",
+  "lastName": "Doe",
+  "birthDate": "1985-11-02",
+  "phone": "+39 333 7654321",
+  "locale": "en-GB",
+  "clientAppId": "a-client-app",
+  "context": {
+    "ipAddress": "203.0.113.7",
+    "userAgent": "Mozilla/5.0",
+    "sessionReference": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+  }
+}

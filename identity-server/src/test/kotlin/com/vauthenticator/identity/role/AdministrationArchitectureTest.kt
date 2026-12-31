@@ -137,13 +137,14 @@ class AdministrationArchitectureTest {
     }
 
     @Test
-    fun `only the security context decides who is an administrator`() {
+    fun `only the security context and tenant setup decide who is an administrator`() {
         val implementations = mainClasses
             .filter { it.isAssignableTo("com.vauthenticator.identity.role.domain.Administration") && !it.isInterface }
             .map { it.name }
 
-        assertThat(implementations).containsExactly(
-            "com.vauthenticator.identity.role.adapter.security.SecurityContextAdministration"
+        assertThat(implementations).containsExactlyInAnyOrder(
+            "com.vauthenticator.identity.role.adapter.security.SecurityContextAdministration",
+            "com.vauthenticator.identity.management.TenantSetUpAdministration"
         )
     }
 

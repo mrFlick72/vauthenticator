@@ -23,6 +23,12 @@
             <artifactId>vauthenticator-platform</artifactId>
         </dependency>
 
+        <!-- the events other servers react to, on Kafka through the platform's messaging (spring.kafka.*) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+
         <!-- the database of the accounts, and Redis for caches and counters -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

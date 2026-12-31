@@ -16,6 +16,7 @@ import com.vauthenticator.identity.password.domain.resetpassword.ResetPasswordCh
 import com.vauthenticator.identity.support.A_CLIENT_APP_ID
 import com.vauthenticator.identity.support.EMAIL
 import com.vauthenticator.identity.support.JdbcUtils
+import com.vauthenticator.identity.support.RecordingMessagePublisher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
+import org.springframework.context.annotation.Import
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.context.event.ApplicationEvents
@@ -47,6 +49,7 @@ private const val A_PASSWORD = "A_Passw0rd!"
         "password.policy.enable-password-reuse-prevention=false"
     ]
 )
+@Import(RecordingMessagePublisher::class)
 class AccountFlowsTest {
 
     companion object {

@@ -86,4 +86,15 @@ class JdbcTicketRepositoryTest {
         assertNull(uut.find(id, RESET_PASSWORD))
         assertNull(uut.redeem(id, RESET_PASSWORD))
     }
+
+    @Test
+    fun `the expired tickets are deleted, and one that expires this very second stays`() {
+        uut.store(ticket.copy(id = TicketId("AN_EXPIRED_TICKET"), expiresAt = NOW.minusSeconds(1)))
+        uut.store(ticket.copy(expiresAt = NOW))
+
+        uut.deleteExpired()
+
+        assertEquals(1, stored())
+        assertEquals(id, uut.find(id, RESET_PASSWORD)?.id)
+    }
 }

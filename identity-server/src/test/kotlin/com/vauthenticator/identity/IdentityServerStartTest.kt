@@ -15,14 +15,15 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 
-/** The whole server, started while nothing answers where the authorization server should be. */
+/** The whole server, started while nothing answers where the authorization server and the broker should be. */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = [
         "identity.authorization-server.jwk-set-uri=http://127.0.0.1:1/jwks",
         "identity.front-channel-base-url=https://auth.example.com",
         "password.password-life-cycle.cron=-",
-        "identity.cors.allowed-origins=http://management.example.com"
+        "identity.cors.allowed-origins=http://management.example.com",
+        "spring.kafka.bootstrap-servers=127.0.0.1:1"
     ]
 )
 class IdentityServerStartTest {
@@ -62,7 +63,7 @@ class IdentityServerStartTest {
     )
 
     @Test
-    fun `starts when the authorization server cannot be reached`() {
+    fun `starts when the authorization server and the broker cannot be reached`() {
         val health = get(managementPort, "/actuator/health")
 
         assertThat(health.statusCode()).isEqualTo(200)
@@ -74,6 +75,21 @@ class IdentityServerStartTest {
     fun `the actuator is not served on the API port`() {
         assertThat(managementPort).isNotEqualTo(apiPort)
         assertThat(get(apiPort, "/actuator/health").statusCode()).isEqualTo(404)
+    }
+
+    // the actuator has no authentication: the operator exposes these two, none is by default
+    @Test
+    fun `the Tenant Setup and the clean-up are not exposed unless configured`() {
+        listOf("tenant-setup", "database-clean-up").forEach {
+            val response = http.send(
+                HttpRequest.newBuilder(URI("http://127.0.0.1:$managementPort/actuator/$it"))
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build(),
+                HttpResponse.BodyHandlers.ofString()
+            )
+
+            assertThat(response.statusCode()).isEqualTo(404)
+        }
     }
 
     @Test

@@ -1,0 +1,9 @@
+# added to the main application.yml
+spring:
+  kafka:
+    # no test needs a broker: without this a publish would look for one on localhost:9092
+    bootstrap-servers: 127.0.0.1:1
+  datasource:
+    # each cached context of the tests holds a pool, and PostgreSQL takes 100 connections
+    hikari:
+      maximum-pool-size: 5

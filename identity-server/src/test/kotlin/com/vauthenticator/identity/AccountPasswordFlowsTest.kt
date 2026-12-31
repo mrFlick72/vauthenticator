@@ -23,6 +23,7 @@ import com.vauthenticator.identity.support.A_PASSWORD_HASH
 import com.vauthenticator.identity.support.AccountFixture.anAccount
 import com.vauthenticator.identity.support.EMAIL
 import com.vauthenticator.identity.support.JdbcUtils
+import com.vauthenticator.identity.support.RecordingMessagePublisher
 import com.vauthenticator.identity.support.VAUTHENTICATOR_ADMIN
 import com.vauthenticator.identity.support.passwordLifeCycleRule
 import com.vauthenticator.identity.ticket.domain.Ticket
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import java.time.Instant
@@ -56,6 +58,7 @@ private const val SECOND_PASSWORD = "An0ther_Password!"
         "identity.cache.account.name=identity_account_cache_flows_test"
     ]
 )
+@Import(RecordingMessagePublisher::class)
 class AccountPasswordFlowsTest {
 
     companion object {

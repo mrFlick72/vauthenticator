@@ -7,8 +7,8 @@ See `CONTEXT.md` for the vocabulary and the root `docs/adr/0006` for why it is a
 
 ## API
 
-Every endpoint takes an access token of the authorization server, except the password reset, which the ticket of the
-link authorizes. An Administrator token passes every scope check.
+Every endpoint of this REST API takes an access token of the authorization server, except the password reset, which
+the ticket of the link authorizes. An Administrator token passes every scope check.
 
 | Endpoint                                | Scope                                    |
 |-----------------------------------------|------------------------------------------|
@@ -36,16 +36,61 @@ server's, see `auth-server/docs/password-lifecycle.md`:
 - `POST` and `DELETE /api/admin/accounts/password/lifecycle/{action}/bulk`
 
 A signup never says which roles or groups the account gets: they are ignored, the account has `ROLE_USER` only and
-stays locked until its email is verified. A verification or reset link is only handed on as an event: nothing sends it
-yet.
+stays locked until its email is verified. A verification or reset link is only handed on as an event, which nothing
+subscribes to yet.
+
+## Events
+
+Signups and verification and reset challenges are published on the Kafka topic `identity-server-events`, see
+`docs/identity-server-events.md`. The topic carries account data and working links: protect it (TLS, SASL, per-server
+ACLs, short retention).
+
+## Internal API
+
+The authorization server calls it for logins, signup and password flows. **Never expose it outside the cluster**: route
+only `/api/**` from outside.
+
+It takes an access token whose `aud` contains `vauthenticator-identity-server` and whose `scope` contains
+`internal:identity`, and which has no `user_name`: it names no account holder and no client app. No Administrator token
+passes, and this one gives nothing on `/api/**`. `401` without a valid token, `403` with another one.
+
+All are `POST` with a JSON body. `context` is `{"ipAddress", "userAgent"?, "sessionReference"?}`: the request the
+authorization server is answering, which the events name. `sessionReference` is the SHA-256 of the session id, as 64
+lowercase hexadecimal digits, never the id itself, because a session id is a credential. A `?` marks what can be left
+out.
+
+- `/internal/password-check`: `username`, `password`, `clientAppId`?, `context`. `200` with `PROVEN` and the `account`,
+  or `REFUSED` and a `reason`: `BAD_CREDENTIALS`, `LOCKED`, `DISABLED`, `ACCOUNT_EXPIRED` or `CREDENTIALS_EXPIRED`.
+- `/internal/account-lookup`: `username`. `200` with the `account`, `null` when there is none. It releases no lock, so it
+  may show `accountNonLocked: false` for a Failed-Login Lock that has already expired: only the Password Check decides.
+- `/internal/signup`: `email`, `password`, `firstName`, `lastName`, `birthDate`?, `phone`?, `locale`?, `clientAppId`,
+  `context`. `201`. A `birthDate`, `phone` or `locale` it cannot read is dropped, as the REST signup does. `422`:
+  `ACCOUNT_EXISTS`, `PASSWORD_POLICY`.
+- `/internal/reset-password-challenge`: `email`, `context`. `204`, also for an unknown email.
+- `/internal/password-reset`: `ticket`, `newPassword`, `context`. `204`. `422`: `INVALID_TICKET`, `PASSWORD_POLICY`.
+- `/internal/email-verification`: `ticket`, `context`. `204`. `422`: `INVALID_TICKET`.
+- `/internal/mandatory-password-change`: `username`, `newPassword`, `context`. `204`. `422`: `PASSWORD_POLICY`,
+  `ACCOUNT_NOT_FOUND`.
+
+The `account` of the Password Check and of the lookup has a `mandatoryAction`:
+
+- `NO_ACTION`: the caller goes on with the login.
+- `RESET_PASSWORD`: the caller has the account holder set a new password, through `/internal/mandatory-password-change`,
+  before the login goes on.
+
+A `422` has a `message` and a `reason`. A body that cannot be read is `400`. Examples of requests and answers are in
+`src/test/resources/internal-api/`.
 
 ## Configuration
 
 The API listens on port 8080. The actuator listens on port 8081 (`management.server.port`), which is never exposed
 outside the cluster.
 
-Apply `src/main/resources/data/schema.sql` to the database first: the server does not create its tables. The role
-`ROLE_USER` must exist before the first signup (the Tenant Setup will create it).
+Apply `src/main/resources/data/schema.sql` to the database first: the server does not create its tables.
+
+Then run the Tenant Setup: it creates the role `ROLE_USER`, which must exist before the first signup, and the first
+Administrator. Each server has its own, run in this order: communication server, identity server, authorization server.
+See `docs/management.md`, also for the clean-up of expired Tickets.
 
 ```yaml
 spring:
@@ -56,6 +101,8 @@ spring:
   data:
     redis:
       host: redis
+  kafka:                                  # Spring Boot's keys, TLS and SASL included
+    bootstrap-servers: kafka:9092
 
 identity:
   front-channel-base-url: https://auth.example.com  # required: where the pages of the verification and reset links are
@@ -98,13 +145,30 @@ login:
     threshold: 5                          # consecutive wrong passwords that lock the account, 0 or less for no lock
     duration: 1m                          # how long the lock lasts
 
+messaging:
+  publish-timeout: 10s                    # how long a publish waits for the broker, the default
+
+management:
+  endpoints:
+    web:
+      exposure:                           # only health by default, see docs/management.md
+        include: "health,tenant-setup,database-clean-up"
+
+tenant-setup:
+  admin-account:                          # the first Administrator, set both: the defaults are for local use only
+    email: admin@example.com
+    password: ${ADMIN_PASSWORD}
+
 event:
+  channel: identity-server-events         # the default: the topic of the events
   consumer:
     enable:
       logger-event-consumer: false        # writes every event to the log, with the username it happened to
 ```
 
-The server starts when the authorization server cannot be reached.
+The server starts when the authorization server or the broker cannot be reached. While the broker is down, what
+publishes an event fails after `messaging.publish-timeout`, with what it had already stored: a signup keeps its account,
+which is then refused as existing, so its holder needs a new verification challenge.
 
 ### Password hashing
 

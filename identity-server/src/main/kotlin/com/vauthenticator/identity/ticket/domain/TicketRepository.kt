@@ -9,4 +9,7 @@ interface TicketRepository {
 
     /** Consumes the ticket: of several callers, only one gets it. */
     fun redeem(id: TicketId, purpose: TicketPurpose): Ticket?
+
+    /** Removes the tickets that can no longer be redeemed. */
+    fun deleteExpired()
 }
