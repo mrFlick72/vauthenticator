@@ -21,7 +21,7 @@ Project boundaries:
 - `identity-server`: accounts, the Password Check, locks, password lifecycle, roles and groups, moving out of the authorization server (`docs/adr/0006`); nothing calls it yet. Until the cutover a fix in `account`, `password`, `role`, `ticket` or `failedloginlock` goes to both `auth-server` and `identity-server`, in the same change
 - `management-ui`: standalone React admin UI, nginx local serving config, and UI docs
 - `helm-charts`: Kubernetes/Helm packaging and chart documentation
-- `e2e`: end-to-end test suite, its compose stack and e2e-only configuration; it builds `auth-server`, `communication-server` and `management-ui` from the working tree; a fix in their sources surfaced by e2e is a cross-project change and must be called out
+- `e2e`: end-to-end test suite, its compose stack and e2e-only configuration; it builds `auth-server`, `communication-server`, `identity-server` and `management-ui` from the working tree; a fix in their sources surfaced by e2e is a cross-project change and must be called out
 - `website`: static public website pages, layouts and website docs; its content describes the other projects but never changes their code
 
 Never mix changes across projects unless explicitly requested, except for the website and changelog updates below. If a contract must change across projects, state that coupling clearly and update the related docs in the same change.

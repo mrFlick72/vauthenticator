@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds auth-server and management-ui from the working tree, starts a fresh
-# e2e stack, provisions the default tenant and runs the Playwright suite.
+# Builds auth-server, communication-server, identity-server and management-ui
+# from the working tree, starts a fresh e2e stack, provisions the default tenant
+# and runs the Playwright suite.
 #
 # usage: ./run.sh [--keep] [playwright test args...]
 #   --keep  leave the stack running afterwards; re-run tests with `npx playwright test`
@@ -19,9 +20,9 @@ compose() {
   docker compose -f "$E2E_DIR/docker-compose.yml" "$@"
 }
 
-echo "==> building auth-server and communication-server"
+echo "==> building auth-server, communication-server and identity-server"
 # the auth-server jar carries the Default Pages, built by Maven; built from the root aggregator with the platform modules they need
-(cd "$ROOT_DIR" && ./mvnw -q clean package -DskipTests -pl auth-server,communication-server -am)
+(cd "$ROOT_DIR" && ./mvnw -q clean package -DskipTests -pl auth-server,communication-server,identity-server -am)
 
 # each server's document storage starts empty: the tenant setups below save the Default Templates
 # (communication-server) and the Default Pages (auth-server) into them, as on a real new tenant.
@@ -59,6 +60,8 @@ wait_for() {
 }
 wait_for communication-server http://localhost:9096/actuator/health
 wait_for auth-server http://localhost:9091/actuator/health
+# nothing calls the identity server yet: it only has to start, so it has no tenant setup below
+wait_for identity-server http://localhost:9098/actuator/health
 
 echo "==> provisioning the default tenant"
 # the communication server's setup first: the auth-server's creates the first accounts, which are sent welcome emails

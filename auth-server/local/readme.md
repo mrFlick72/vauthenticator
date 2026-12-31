@@ -17,12 +17,12 @@ That's way we provide one docker compose with all the needed infrastructure and 
     - the new user created by the tenant setup actuator endpoint need to be verified, it will make the user usable and will setup the required MFA to login to the management ui
 - the admin user and the management ui URLs above are defaults: the `tenant-setup` properties change them (see [management.md](../docs/management.md))
 
-The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka, Grafana (http://localhost:3000) and the communication server, configured by [communication-server.yml](communication-server.yml). The authorization server runs on the host.
+The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka, Grafana (http://localhost:3000), the communication server, configured by [communication-server.yml](communication-server.yml), and the identity server (`identity-server/`, ports 9097 and 9098, nothing calls it yet), configured by [identity-server.yml](identity-server.yml). The authorization server runs on the host.
 
-From the repo root, build both servers, then start the stack (run both commands again after changing the communication server):
+From the repo root, build the servers, then start the stack (run both commands again after changing the communication or the identity server):
 
 ```shell
-./mvnw package -DskipTests -pl auth-server,communication-server -am
+./mvnw package -DskipTests -pl auth-server,communication-server,identity-server -am
 docker compose -f auth-server/local/docker-compose.yml up -d --build
 ```
 
@@ -40,11 +40,17 @@ curl -X POST http://localhost:9096/actuator/tenant-setup
 curl -X POST http://local.api.vauthenticator.com:9091/actuator/tenant-setup
 ```
 
-The database schema is loaded on an empty database only. The email and SMS templates are kept in the `communication-documents` volume, which `docker compose down -v` deletes.
+The database schemas are loaded on an empty database only: the authorization server's, and the identity server's into a database of its own, `identity` ([identity-database.sql](identity-database.sql)). On an environment created before the identity server, create it once, after `up -d`:
+
+```shell
+docker compose -f auth-server/local/docker-compose.yml exec postgres psql -U postgres -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/identity-database.sql
+```
+
+The email and SMS templates are kept in the `communication-documents` volume, which `docker compose down -v` deletes.
 
 ## Telemetry
 
-The communication server sends its traces, metrics and logs to the Grafana of the stack, http://localhost:3000 (no login).
+The communication and identity servers send their traces, metrics and logs to the Grafana of the stack, http://localhost:3000 (no login).
 To have the authorization server's too, start it with the agent the build left in `target/otel`:
 
 ```shell
@@ -57,7 +63,7 @@ SPRING_AUTOCONFIGURE_EXCLUDE=org.springframework.boot.data.redis.autoconfigure.o
 
 In Grafana's *Explore*:
 
-- **Tempo** has the traces: search by service, `vauthenticator` or `vauthenticator-communication`
+- **Tempo** has the traces: search by service, `vauthenticator`, `vauthenticator-communication` or `vauthenticator-identity`
 - **Loki** has the logs: `{service_name="vauthenticator"}`. Each line has its trace id, so this is where to find one person's request
 - **Prometheus** has the metrics
 

@@ -13,7 +13,7 @@ Browser-driven [Playwright](https://playwright.dev) tests that run the managemen
   127.0.0.1   local.management.vauthenticator.com
   ```
 
-- ports `9090`, `9091`, `9095`, `9096` and `8085` free (a locally running auth-server or management UI must be stopped;
+- ports `9090`, `9091`, `9095` to `9098` and `8085` free (a locally running auth-server or management UI must be stopped;
   the infrastructure containers of `auth-server/local` can keep running, the e2e stack does not publish their ports)
 
 ## Run
@@ -22,11 +22,11 @@ Browser-driven [Playwright](https://playwright.dev) tests that run the managemen
 ./run.sh
 ```
 
-`run.sh` builds auth-server, communication-server and management-ui from the working tree, starts a fresh stack
-from `docker-compose.yml` (postgres, redis, localstack, mailhog, kafka, communication-server, auth-server,
-management-ui), provisions the default tenant via `POST :9096/actuator/tenant-setup` (communication-server, first:
+`run.sh` builds auth-server, communication-server, identity-server and management-ui from the working tree, starts a
+fresh stack from `docker-compose.yml` (postgres, redis, localstack, mailhog, kafka, communication-server, auth-server,
+identity-server, management-ui), provisions the default tenant via `POST :9096/actuator/tenant-setup` (communication-server, first:
 the auth-server's first accounts are sent welcome emails) then `POST :9091/actuator/tenant-setup`, runs the suite
-and tears the stack down.
+and tears the stack down. The identity server is only waited for: nothing calls it yet.
 Extra arguments are passed to `playwright test`.
 
 While writing tests keep the stack up and re-run only Playwright:
@@ -39,8 +39,8 @@ docker compose down -v       # when done
 
 ## Layout
 
-- `docker-compose.yml`: the e2e stack; postgres has no volume and loads `auth-server/src/main/resources/data/schema.sql` at start
-- `auth-server/application.yml` and `communication-server/application.yml`: each server's configuration for the stack, mounted as `config/application.yml`
+- `docker-compose.yml`: the e2e stack; postgres has no volume and at start loads `auth-server/src/main/resources/data/schema.sql`, and creates the database `identity` for the identity server (`auth-server/local/identity-database.sql`)
+- `auth-server/application.yml`, `communication-server/application.yml` and `identity-server/application.yml`: each server's configuration for the stack, mounted as `config/application.yml`
 - `management-ui.env`: runtime configuration for the management UI container
 - `tests/admin-login.setup.ts`: logs in as the seeded `admin@email.com` and saves the browser storage state
 - `tests/account-journeys.spec.ts`: what an account holder and a client app see of an account, from `/oauth2/authorize` to
@@ -73,8 +73,8 @@ Some management UI screens change state that every scenario shares:
 - signature keys: `tests/keys.spec.ts` runs in its own `keys` project, after the `chromium` project and serially,
   and only rotates or deletes keys it created
 - telemetry: every page reports to one address, so `tests/telemetry.spec.ts`, which listens there, runs last and alone in its
-  own `telemetry` project; both servers run with their OpenTelemetry agent on, which writes each span to the container's log,
-  where `support/telemetry.ts` reads it
+  own `telemetry` project; the servers run with their OpenTelemetry agent on, which writes each span to the container's log,
+  where `support/telemetry.ts` reads those of the authorization and communication servers
 - email and SMS templates: only the `MFA` templates are edited, and the original is put back through the communication
   server's template api (`AdminApi`, `COMMUNICATION_SERVER_URL`); the account journeys receive MFA emails meanwhile,
   so an edited template keeps `{{ mfaCode }}`
