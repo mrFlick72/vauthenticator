@@ -13,8 +13,9 @@ Browser-driven [Playwright](https://playwright.dev) tests that run the managemen
   127.0.0.1   local.management.vauthenticator.com
   ```
 
-- ports `9090`, `9091`, `9095` to `9098` and `8085` free (a locally running auth-server or management UI must be stopped;
-  the infrastructure containers of `auth-server/local` can keep running, the e2e stack does not publish their ports)
+- ports `9090`, `9091`, `9095` to `9098` and `8085` free (a locally running auth-server or management UI must be stopped,
+  and so must the `communication-server` and `identity-server` containers of `auth-server/local`; its infrastructure
+  containers can keep running, the e2e stack does not publish their ports)
 
 ## Run
 

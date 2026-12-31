@@ -19,7 +19,7 @@ That's way we provide one docker compose with all the needed infrastructure and 
 
 The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka, Grafana (http://localhost:3000), the communication server, configured by [communication-server.yml](communication-server.yml), and the identity server (`identity-server/`, ports 9097 and 9098, nothing calls it yet), configured by [identity-server.yml](identity-server.yml). The authorization server runs on the host.
 
-From the repo root, build the servers, then start the stack (run both commands again after changing the communication or the identity server):
+From the repo root, build the servers, then start the stack (run both commands again after pulling, or after changing the communication or the identity server; an environment created before the identity server also needs [its database](#the-databases)):
 
 ```shell
 ./mvnw package -DskipTests -pl auth-server,communication-server,identity-server -am
@@ -40,11 +40,15 @@ curl -X POST http://localhost:9096/actuator/tenant-setup
 curl -X POST http://local.api.vauthenticator.com:9091/actuator/tenant-setup
 ```
 
+### The databases
+
 The database schemas are loaded on an empty database only: the authorization server's, and the identity server's into a database of its own, `identity` ([identity-database.sql](identity-database.sql)). On an environment created before the identity server, create it once, after `up -d`:
 
 ```shell
 docker compose -f auth-server/local/docker-compose.yml exec postgres psql -U postgres -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/identity-database.sql
 ```
+
+If it answers that the database already exists, there is nothing to do, unless an earlier run failed half way: then drop the database `identity` and run it again.
 
 The email and SMS templates are kept in the `communication-documents` volume, which `docker compose down -v` deletes.
 

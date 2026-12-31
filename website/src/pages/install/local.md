@@ -7,11 +7,11 @@ section: Get started · Local environment
 
 ## What you will set up
 
-The local environment includes the authorization server, the communication server, the management UI, supporting infrastructure, and a provisioned local tenant. The existing setup also covers email verification and MFA before signing in as an administrator.
+The local environment includes the authorization server, the communication and identity servers, the management UI, supporting infrastructure, and a provisioned local tenant. The existing setup also covers email verification and MFA before signing in as an administrator.
 
 ## Setup path
 
-The local setup uses Docker Compose for the infrastructure, Kafka included, for the communication server and for the identity server, which nothing calls yet, a separately started authorization server, and a management UI container built from source. Kafka carries the authorization server's events to the communication server, which sends the emails they call for to a local test mailbox. A local Grafana receives the traces, metrics and logs of the servers.
+The local setup uses Docker Compose for the infrastructure, Kafka included, and for the communication and identity servers, a separately started authorization server, and a management UI container built from source. Nothing calls the identity server yet. Kafka carries the authorization server's events to the communication server, which sends the emails they call for to a local test mailbox. A local Grafana receives the traces, metrics and logs of the servers.
 
 Provision the tenant on the communication server first, then on the authorization server: the first accounts are sent emails, which need the templates in place.
 
