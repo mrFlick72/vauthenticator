@@ -1,7 +1,7 @@
 package com.vauthenticator.server.password.domain.changepassword
 
 import com.vauthenticator.server.account.domain.AccountMandatoryAction.RESET_PASSWORD
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.support.AccountTestFixture
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
@@ -16,34 +16,34 @@ import org.junit.jupiter.api.extension.ExtendWith
 class ChangePasswordLoginWorkflowHandlerTest {
 
     @MockK
-    lateinit var accountRepository: AccountRepository
+    lateinit var accountHolders: AccountHolders
 
-    private val account = AccountTestFixture.anAccount()
+    private val account = AccountTestFixture.anAccountHolder()
 
     lateinit var uut: ChangePasswordLoginWorkflowHandler
 
     @BeforeEach
     fun setUp() {
-        uut = ChangePasswordLoginWorkflowHandler(accountRepository)
+        uut = ChangePasswordLoginWorkflowHandler(accountHolders)
     }
 
     @Test
     fun `when the change password is required`() {
-        every { accountRepository.accountFor(account.email) } returns account.copy(mandatoryAction = RESET_PASSWORD)
+        every { accountHolders.find(account.email) } returns account.copy(mandatoryAction = RESET_PASSWORD)
 
         assertTrue(uut.isRequiredFor(account.email, null))
     }
 
     @Test
     fun `when the change password is not required`() {
-        every { accountRepository.accountFor(account.email) } returns account
+        every { accountHolders.find(account.email) } returns account
 
         assertFalse(uut.isRequiredFor(account.email, null))
     }
 
     @Test
     fun `when the account does not exist the change password is not required`() {
-        every { accountRepository.accountFor(account.email) } returns null
+        every { accountHolders.find(account.email) } returns null
 
         assertFalse(uut.isRequiredFor(account.email, null))
     }

@@ -1,6 +1,6 @@
 package com.vauthenticator.server.mfa.domain
 
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 
 interface MfaVerifier {
     fun verifyMfaChallengeToBeAssociatedFor(
@@ -22,7 +22,7 @@ interface MfaVerifier {
 }
 
 class OtpMfaVerifier(
-    private val accountRepository: AccountRepository,
+    private val accountHolders: AccountHolders,
     private val otpMfa: OtpMfa,
     private val mfaAccountMethodsRepository: MfaAccountMethodsRepository
 ) : MfaVerifier {
@@ -58,7 +58,7 @@ class OtpMfaVerifier(
             ?: throw MfaDeviceNotFoundException("Mfa Challenge verification failed: mfa device not found")
 
     private fun verify(userName: String, mfaAccountMethod: MfaAccountMethod, challenge: MfaChallenge) {
-        val account = accountRepository.accountFor(userName)
+        val account = accountHolders.find(userName)
             ?: throw MfaException("Mfa Challenge verification failed: account not found")
         otpMfa.verify(account, mfaAccountMethod.mfaMethod, mfaAccountMethod.mfaChannel, challenge)
     }

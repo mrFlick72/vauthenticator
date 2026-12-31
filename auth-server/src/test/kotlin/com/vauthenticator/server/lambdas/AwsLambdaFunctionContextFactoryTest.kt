@@ -1,8 +1,8 @@
 package com.vauthenticator.server.lambdas
 
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.platform.extensions.toSha256
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import com.vauthenticator.server.support.EMAIL
 import com.vauthenticator.server.support.JwtEncodingContextFixture.newContext
 import io.mockk.every
@@ -17,22 +17,22 @@ import java.util.*
 class AwsLambdaFunctionContextFactoryTest {
 
     @MockK
-    lateinit var accountRepository: AccountRepository
+    lateinit var accountHolders: AccountHolders
 
     @Test
     fun `happy path`() {
-        val anAccount = anAccount()
-        every { accountRepository.accountFor(EMAIL) } returns anAccount
-        val uut = AwsLambdaFunctionContextFactory(accountRepository)
+        val anAccountHolder = anAccountHolder()
+        every { accountHolders.find(EMAIL) } returns anAccountHolder
+        val uut = AwsLambdaFunctionContextFactory(accountHolders)
 
         val emptyMap = emptyMap<String, Any>()
         val expected = LambdaFunctionContext(
             mapOf(
                 "user" to mapOf(
-                    "sub" to anAccount.email.toSha256(),
-                    "email" to anAccount.email,
-                    "first_name" to anAccount.firstName,
-                    "last_name" to anAccount.lastName,
+                    "sub" to anAccountHolder.email.toSha256(),
+                    "email" to anAccountHolder.email,
+                    "first_name" to anAccountHolder.firstName,
+                    "last_name" to anAccountHolder.lastName,
                     "phone" to "",
                     "birth_date" to "",
                     "email_verified" to false,
@@ -53,4 +53,21 @@ class AwsLambdaFunctionContextFactoryTest {
         assertEquals(expected, actual)
     }
 
+    @Test
+    fun `the user of the context carries what the account holder gave`() {
+        every { accountHolders.find(EMAIL) } returns anAccountHolder().copy(
+            birthDate = "1990-12-11",
+            phone = "+39 333 1234567",
+            emailVerified = true,
+            authorities = setOf("A_ROLE")
+        )
+        val uut = AwsLambdaFunctionContextFactory(accountHolders)
+
+        val user = uut.newLambdaFunctionContext(newContext).content["user"] as Map<*, *>
+
+        assertEquals("1990-12-11", user["birth_date"])
+        assertEquals("+39 333 1234567", user["phone"])
+        assertEquals(true, user["email_verified"])
+        assertEquals(setOf("A_ROLE"), user["roles"])
+    }
 }

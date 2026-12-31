@@ -2,7 +2,7 @@ package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.account.domain.Email
 import com.vauthenticator.server.account.domain.profile
 import com.vauthenticator.server.events.MfaChallengeIssuedEvent
@@ -16,7 +16,7 @@ import java.time.Duration
  * [codeTtl].
  */
 class IssueMfaChallenge(
-    private val accountRepository: AccountRepository,
+    private val accountHolders: AccountHolders,
     private val otpMfa: OtpMfa,
     private val eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
     private val mfaAccountMethodsRepository: MfaAccountMethodsRepository,
@@ -47,7 +47,7 @@ class IssueMfaChallenge(
     }
 
     private fun issueFor(userName: String, mfaMethod: MfaMethod, mfaChannel: String) {
-        val account = requireNotNull(accountRepository.accountFor(userName)) { "Account $userName not found" }
+        val account = requireNotNull(accountHolders.find(userName)) { "Account $userName not found" }
         val mfaSecret = otpMfa.generateSecretKeyFor(account, mfaMethod, mfaChannel)
         val mfaCode = otpMfa.getTOTPCode(mfaSecret).content()
 

@@ -28,7 +28,7 @@ private const val CODE = "CODE"
 
 @ExtendWith(MockKExtension::class)
 class MfaMethodsEnrollmentAssociationTest {
-    private val account = AccountTestFixture.anAccount()
+    private val account = AccountTestFixture.anAccountHolder()
     private val email = account.email
     private val userName = email
 

@@ -1,7 +1,7 @@
 package com.vauthenticator.server.mfa.domain
 
-import com.vauthenticator.server.account.domain.Account
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolder
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.support.RecordingEventsDispatcher
 import com.vauthenticator.server.account.domain.profile
 import com.vauthenticator.server.events.MfaChallengeIssuedEvent
@@ -37,7 +37,7 @@ class IssueMfaChallengeTest {
     lateinit var otp: OtpMfa
 
     @MockK
-    lateinit var accountRepository: AccountRepository
+    lateinit var accountHolders: AccountHolders
 
     private val eventsDispatcher = RecordingEventsDispatcher()
     private val dispatched = eventsDispatcher.dispatched
@@ -51,7 +51,7 @@ class IssueMfaChallengeTest {
     @BeforeEach
     fun setUp() {
         uut = IssueMfaChallenge(
-            accountRepository,
+            accountHolders,
             otp,
             eventsDispatcher,
             mfaAccountMethodsRepository,
@@ -65,7 +65,7 @@ class IssueMfaChallengeTest {
     fun `when a otp is sent via a defined mfa device`(
         mfaChannel: String,
         mfaMethod: MfaMethod,
-        testAccount: Account
+        testAccount: AccountHolder
     ) {
         testSetup(mfaChannel, mfaMethod, testAccount)
 
@@ -79,7 +79,7 @@ class IssueMfaChallengeTest {
     fun `when a otp is sent via the default mfa enrolled device`(
         mfaChannel: String,
         mfaMethod: MfaMethod,
-        testAccount: Account
+        testAccount: AccountHolder
     ) {
         every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns mfaDeviceId
         testSetup(mfaChannel, mfaMethod, testAccount)
@@ -89,7 +89,7 @@ class IssueMfaChallengeTest {
         assertChallengeIssued(mfaChannel, mfaMethod, testAccount)
     }
 
-    private fun assertChallengeIssued(mfaChannel: String, mfaMethod: MfaMethod, testAccount: Account) {
+    private fun assertChallengeIssued(mfaChannel: String, mfaMethod: MfaMethod, testAccount: AccountHolder) {
         val event = dispatched.single() as MfaChallengeIssuedEvent
         assertEquals(testAccount.email, event.principal)
         assertEquals(
@@ -101,14 +101,14 @@ class IssueMfaChallengeTest {
     private fun testSetup(
         mfaChannel: String,
         mfaMethod: MfaMethod,
-        testAccount: Account
+        testAccount: AccountHolder
     ) {
         every { mfaAccountMethodsRepository.findBy(mfaDeviceId) } returns associatedMfaAccountMethod(
             userName,
             mfaChannel,
             mfaMethod
         )
-        every { accountRepository.accountFor(userName) } returns testAccount
+        every { accountHolders.find(userName) } returns testAccount
         every { otp.generateSecretKeyFor(testAccount, mfaMethod, mfaChannel) } returns mfaSecret
         every { otp.getTOTPCode(mfaSecret) } returns challenge
     }

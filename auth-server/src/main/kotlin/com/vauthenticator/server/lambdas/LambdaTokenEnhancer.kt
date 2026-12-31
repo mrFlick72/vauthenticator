@@ -1,6 +1,7 @@
 package com.vauthenticator.server.lambdas
 
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.platform.extensions.toSha256
+import com.vauthenticator.server.account.domain.AccountHolders
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer
 
@@ -33,7 +34,7 @@ class LambdaTokenEnhancer(
     }
 }
 
-class AwsLambdaFunctionContextFactory(private val accountRepository: AccountRepository) :
+class AwsLambdaFunctionContextFactory(private val accountHolders: AccountHolders) :
     LambdaFunctionContextFactory<JwtEncodingContext> {
     override fun newLambdaFunctionContext(input: JwtEncodingContext): LambdaFunctionContext {
         val clientId = input.registeredClient.clientId
@@ -47,13 +48,13 @@ class AwsLambdaFunctionContextFactory(private val accountRepository: AccountRepo
         generalContext["authorized_scope"] = authorizedScope
 
         input.authorization?.let {
-            accountRepository.accountFor(it.principalName)?.let { account ->
-                userContext["sub"] = account.sub
+            accountHolders.find(it.principalName)?.let { account ->
+                userContext["sub"] = account.email.toSha256()
                 userContext["email"] = account.email
                 userContext["first_name"] = account.firstName
                 userContext["last_name"] = account.lastName
-                userContext["birth_date"] = account.birthDate?.formattedDate().orEmpty()
-                userContext["phone"] = account.phone?.formattedPhone().orEmpty()
+                userContext["birth_date"] = account.birthDate.orEmpty()
+                userContext["phone"] = account.phone.orEmpty()
                 userContext["email_verified"] = account.emailVerified
                 userContext["roles"] = account.authorities
             }

@@ -3,7 +3,7 @@ package com.vauthenticator.server.mfa.domain
 import com.vauthenticator.platform.extensions.decoder
 import com.vauthenticator.server.keys.domain.*
 import com.vauthenticator.server.mfa.OtpConfigurationProperties
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
@@ -17,7 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 @ExtendWith(MockKExtension::class)
 class TaimosOtpMfaTest {
 
-    val account = anAccount()
+    val account = anAccountHolder()
     val email = account.email
 
     @MockK

@@ -4,7 +4,6 @@ import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.login.failedloginlock.adapter.redis.RedisConsecutiveFailedLogins
-import com.vauthenticator.server.web.CurrentHttpServletRequestService
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -35,10 +34,4 @@ class FailedLoginLockConfiguration {
         clock,
         failedLoginLockConfig
     )
-
-    @Bean
-    fun failedLoginLockAuthenticationListener(
-        failedLoginLock: FailedLoginLock,
-        currentHttpServletRequestService: CurrentHttpServletRequestService
-    ) = FailedLoginLockAuthenticationListener(failedLoginLock, currentHttpServletRequestService)
 }

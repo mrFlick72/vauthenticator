@@ -46,7 +46,7 @@ class TicketCreatorTest {
         val uut = TicketCreator(ticketGenerator, clock, ticketRepository, ticketFeatures)
         every { ticketRepository.store(ticketExpiringIn(Duration.ofMinutes(5), mfaEnrollmentContext)) } just runs
 
-        val createTicketFor = uut.createTicketFor(account, clientAppId, mfaEnrollmentContext)
+        val createTicketFor = uut.createTicketFor(account.email, clientAppId, mfaEnrollmentContext)
 
         Assertions.assertEquals(TICKET_ID, createTicketFor.content)
     }
@@ -57,7 +57,7 @@ class TicketCreatorTest {
         val context = TicketContext.resetPasswordContext()
         every { ticketRepository.store(any()) } just runs
 
-        uut.createTicketFor(account, clientAppId, context)
+        uut.createTicketFor(account.email, clientAppId, context)
 
         verify { ticketRepository.store(ticketExpiringIn(Duration.ofMinutes(15), context)) }
     }
@@ -67,7 +67,7 @@ class TicketCreatorTest {
         val uut = TicketCreator(ticketGenerator, clock, ticketRepository, ticketFeatures)
         every { ticketRepository.store(any()) } just runs
 
-        uut.createTicketFor(account, clientAppId, emailVerificationContext)
+        uut.createTicketFor(account.email, clientAppId, emailVerificationContext)
 
         verify { ticketRepository.store(ticketExpiringIn(Duration.ofHours(24), emailVerificationContext)) }
     }
@@ -77,7 +77,7 @@ class TicketCreatorTest {
         val uut = TicketCreator(ticketGenerator, clock, ticketRepository, ticketFeatures)
         every { ticketRepository.store(any()) } just runs
 
-        uut.createTicketFor(account, clientAppId, TicketContext.empty())
+        uut.createTicketFor(account.email, clientAppId, TicketContext.empty())
 
         verify { ticketRepository.store(ticketExpiringIn(Duration.ofMinutes(5), TicketContext.empty())) }
     }

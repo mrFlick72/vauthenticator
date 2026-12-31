@@ -3,7 +3,7 @@ package com.vauthenticator.server.mfa
 import com.vauthenticator.platform.document.domain.DocumentRepository
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.keys.domain.KeyDecrypter
 import com.vauthenticator.server.keys.domain.KeyRepository
 import com.vauthenticator.server.keys.domain.MasterKid
@@ -75,11 +75,11 @@ class MfaConfig {
         issueMfaChallenge: IssueMfaChallenge,
         ticketCreator: TicketCreator,
         ticketRepository: TicketRepository,
-        accountRepository: AccountRepository,
+        accountHolders: AccountHolders,
         mfaAccountMethodsRepository: MfaAccountMethodsRepository,
         sensitiveDataMaskerResolver: SensitiveDataMaskerResolver
     ) = MfaMethodsEnrollment(
-        accountRepository,
+        accountHolders,
         ticketCreator,
         ticketRepository,
         issueMfaChallenge,
@@ -102,14 +102,14 @@ class MfaConfig {
 
     @Bean
     fun issueMfaChallenge(
-        accountRepository: AccountRepository,
+        accountHolders: AccountHolders,
         otpMfa: OtpMfa,
         eventsDispatcher: EventsDispatcher<VAuthenticatorEvent>,
         mfaAccountMethodsRepository: MfaAccountMethodsRepository,
         clock: Clock,
         otpConfigurationProperties: OtpConfigurationProperties
     ) = IssueMfaChallenge(
-        accountRepository, otpMfa, eventsDispatcher, mfaAccountMethodsRepository, clock,
+        accountHolders, otpMfa, eventsDispatcher, mfaAccountMethodsRepository, clock,
         // a code is valid only for its time to live
         Duration.ofSeconds(otpConfigurationProperties.timeToLiveInSeconds.toLong())
     )
@@ -117,9 +117,9 @@ class MfaConfig {
     @Bean
     fun otpMfaVerifier(
         otpMfa: OtpMfa,
-        accountRepository: AccountRepository,
+        accountHolders: AccountHolders,
         mfaAccountMethodsRepository: MfaAccountMethodsRepository,
-    ) = OtpMfaVerifier(accountRepository, otpMfa, mfaAccountMethodsRepository)
+    ) = OtpMfaVerifier(accountHolders, otpMfa, mfaAccountMethodsRepository)
 }
 
 @ConfigurationProperties("mfa.otp")

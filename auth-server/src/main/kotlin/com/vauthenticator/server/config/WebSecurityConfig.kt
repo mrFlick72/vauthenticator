@@ -1,9 +1,9 @@
 package com.vauthenticator.server.config
 
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
+import com.vauthenticator.server.account.domain.PasswordChecker
+import com.vauthenticator.server.login.IdentityAuthenticationProvider
 import com.vauthenticator.server.login.SessionSafeFailureHandler
-import com.vauthenticator.server.login.failedloginlock.FailedLoginLock
-import com.vauthenticator.server.login.userdetails.AccountUserDetailsService
 import com.vauthenticator.server.login.workflow.LoginWorkflowEngine
 import com.vauthenticator.server.mfa.domain.MfaLoginWorkflowHandler
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
@@ -57,7 +57,8 @@ class WebSecurityConfig {
         http: HttpSecurity,
         loginWorkflowEngine: AuthenticationSuccessHandler,
         failureHandler: AuthenticationFailureHandler,
-        accountUserDetailsService: AccountUserDetailsService
+        passwordChecker: PasswordChecker,
+        currentHttpServletRequestService: CurrentHttpServletRequestService
     ): SecurityFilterChain {
         http.csrf {
             it.requireCsrfProtectionMatcher(
@@ -80,7 +81,9 @@ class WebSecurityConfig {
         }
 
 
-        http.userDetailsService(accountUserDetailsService)
+        // not a bean: Spring would also give it to the parent of this chain's authentication manager, which tries again
+        // after a wrong password, and the password would be checked and counted twice
+        http.authenticationProvider(IdentityAuthenticationProvider(passwordChecker, currentHttpServletRequestService))
         http.oauth2ResourceServer { it.jwt {} }
         http.securityMatcher(*WHITE_LIST, "/api/**", "/mfa-challenge/**", "/change-password")
             .authorizeHttpRequests { authz ->
@@ -108,8 +111,8 @@ class WebSecurityConfig {
         MfaLoginWorkflowHandler(clientApplicationRepository, "/mfa-challenge/send")
 
     @Bean
-    fun changePasswordLoginWorkflowHandler(accountRepository: AccountRepository) =
-        ChangePasswordLoginWorkflowHandler(accountRepository)
+    fun changePasswordLoginWorkflowHandler(accountHolders: AccountHolders) =
+        ChangePasswordLoginWorkflowHandler(accountHolders)
 
     @Bean
     fun authenticationTrustResolver(): AuthenticationTrustResolver = AuthenticationTrustResolverImpl()
@@ -175,13 +178,6 @@ class WebSecurityConfig {
     fun argon2PasswordEncoder(): PasswordEncoder {
         return Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8()
     }
-
-    @Bean
-    fun accountUserDetailsService(
-        userRepository: AccountRepository,
-        failedLoginLock: FailedLoginLock,
-        currentHttpServletRequestService: CurrentHttpServletRequestService
-    ) = AccountUserDetailsService(userRepository, failedLoginLock, currentHttpServletRequestService)
 
     @Bean
     fun successHandler(): AuthenticationSuccessHandler {

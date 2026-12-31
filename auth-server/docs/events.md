@@ -77,6 +77,10 @@ carries two references:
 A consumer that groups a sign-in links the password check to the MFA check through
 `InteractiveAuthenticationSuccessEvent`. Failed attempts before it can only be related by user, client app and time.
 
+A wrong password that reaches the Failed-Login Lock threshold gives two events, `FailedLoginLockAppliedEvent` first and
+then `AuthenticationFailureBadCredentialsEvent`: the lock is part of the password check, and Spring publishes the failed
+login once the check has answered.
+
 ## Authentication events forwarded
 
 `SpringEventEventsDispatcher` forwards every Spring authentication event, not only **Login Events**: each successful
@@ -98,7 +102,7 @@ The platform's `LoggingEventConsumer` writes one log entry per event, including 
   client-controlled. The logger writes them through `escapedForLog()` (the platform `com.vauthenticator.platform.extensions`, `LogExt.kt`): a backslash is doubled
   and control characters (CR, LF, NEL, ESC, ...), Unicode line and paragraph separators and format characters (bidi
   overrides, zero-width characters) are written as escapes. The user agent and the IP address are first truncated to
-  512 characters, never in the middle of a character. `AccountUserDetailsService` logs the typed username the same way.
+  512 characters, never in the middle of a character. `LocalPasswordChecker` logs the typed username the same way.
 - An authentication payload is written as its event type, plus the exception type for a failure (for example
   `AuthenticationFailureBadCredentialsEvent(BadCredentialsException)`), never as its text, which holds the typed
   username and the raw session id.

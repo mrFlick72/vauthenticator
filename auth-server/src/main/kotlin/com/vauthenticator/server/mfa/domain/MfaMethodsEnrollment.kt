@@ -1,7 +1,7 @@
 package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.server.account.domain.AccountNotFoundException
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.mask.SensitiveDataMaskerResolver
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.ticket.domain.Ticket.Companion.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE
@@ -12,7 +12,7 @@ import com.vauthenticator.server.ticket.domain.TicketRepository
 import org.slf4j.LoggerFactory
 
 class MfaMethodsEnrollment(
-    private val accountRepository: AccountRepository,
+    private val accountHolders: AccountHolders,
     private val ticketCreator: TicketCreator,
     private val ticketRepository: TicketRepository,
     private val issueMfaChallenge: IssueMfaChallenge,
@@ -68,7 +68,7 @@ class MfaMethodsEnrollment(
         }
 
         return ticketCreator.createTicketFor(
-            account,
+            account.email,
             clientAppId,
             TicketContext.mfaContextFor(
                 mfaDeviceId = mfaAccountMethod.mfaDeviceId.content,
@@ -84,7 +84,7 @@ class MfaMethodsEnrollment(
         val mfaAccountMethod = enrolledDeviceFor(userName, MfaMethod.EMAIL_MFA_METHOD, account.email)
 
         return ticketCreator.createTicketFor(
-            account,
+            account.email,
             ClientAppId.empty(),
             TicketContext.mfaContextFor(
                 mfaDeviceId = mfaAccountMethod.mfaDeviceId.content,
@@ -107,7 +107,7 @@ class MfaMethodsEnrollment(
     }
 
     private fun accountFor(userName: String) =
-        accountRepository.accountFor(userName) ?: run {
+        accountHolders.find(userName) ?: run {
             logger.warn("account not found")
             throw AccountNotFoundException("account not found")
         }

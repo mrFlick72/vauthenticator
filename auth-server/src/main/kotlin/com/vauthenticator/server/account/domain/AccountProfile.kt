@@ -27,3 +27,15 @@ fun Account.profile() = AccountProfile(
     enabled = enabled,
     authorities = authorities
 )
+
+fun AccountHolder.profile() = AccountProfile(
+    username = username,
+    email = email,
+    firstName = firstName,
+    lastName = lastName,
+    birthDate = birthDate,
+    phone = phone,
+    locale = locale,
+    enabled = enabled,
+    authorities = authorities
+)

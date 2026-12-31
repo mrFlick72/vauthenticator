@@ -1,11 +1,11 @@
 package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.server.account.domain.AccountNotFoundException
-import com.vauthenticator.server.account.domain.AccountRepository
+import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.mask.SensitiveDataMaskerResolver
 import com.vauthenticator.server.mask.SensitiveEmailMasker
 import com.vauthenticator.server.mfa.domain.MfaMethod.EMAIL_MFA_METHOD
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import com.vauthenticator.server.support.ClientAppFixture.aClientAppId
 import com.vauthenticator.server.support.MfaFixture.email
 import com.vauthenticator.server.support.MfaFixture.mfaDeviceId
@@ -44,7 +44,7 @@ class MfaMethodsEnrollmentTest {
     private lateinit var ticketRepository: TicketRepository
 
     @MockK
-    private lateinit var accountRepository: AccountRepository
+    private lateinit var accountHolders: AccountHolders
 
     @MockK
     private lateinit var issueMfaChallenge: IssueMfaChallenge
@@ -54,7 +54,7 @@ class MfaMethodsEnrollmentTest {
 
     private lateinit var uut: MfaMethodsEnrollment
 
-    private val account = anAccount()
+    private val account = anAccountHolder()
     private val userName = account.email
 
     private val clientAppId = aClientAppId()
@@ -77,7 +77,7 @@ class MfaMethodsEnrollmentTest {
     fun setUp() {
         every { ticketRepository.deleteMfaEnrollmentTicketsFor(any(), any()) } just runs
         uut = MfaMethodsEnrollment(
-            accountRepository,
+            accountHolders,
             ticketCreator,
             ticketRepository,
             issueMfaChallenge,
@@ -97,10 +97,10 @@ class MfaMethodsEnrollmentTest {
                 email
             )
         } returns emailMfaAccountMethod
-        every { accountRepository.accountFor(userName) } returns account
+        every { accountHolders.find(userName) } returns account
         every {
             ticketCreator.createTicketFor(
-                account, clientAppId, ticketContext(
+                account.email, clientAppId, ticketContext(
                     email,
                     mfaDeviceId = mfaDeviceId.content
                 )
@@ -116,10 +116,10 @@ class MfaMethodsEnrollmentTest {
                 email
             )
         }
-        verify { accountRepository.accountFor(userName) }
+        verify { accountHolders.find(userName) }
         verify {
             ticketCreator.createTicketFor(
-                account, clientAppId, ticketContext(
+                account.email, clientAppId, ticketContext(
                     email,
                     mfaDeviceId = mfaDeviceId.content
                 )
@@ -147,10 +147,10 @@ class MfaMethodsEnrollmentTest {
             )
         } returns emailMfaAccountMethod
 
-        every { accountRepository.accountFor(userName) } returns account
+        every { accountHolders.find(userName) } returns account
         every {
             ticketCreator.createTicketFor(
-                account, clientAppId, ticketContext(
+                account.email, clientAppId, ticketContext(
                     email,
                     mfaDeviceId = mfaDeviceId.content
                 )
@@ -174,10 +174,10 @@ class MfaMethodsEnrollmentTest {
                 false
             )
         }
-        verify { accountRepository.accountFor(userName) }
+        verify { accountHolders.find(userName) }
         verify {
             ticketCreator.createTicketFor(
-                account, clientAppId, ticketContext(
+                account.email, clientAppId, ticketContext(
                     email,
                     mfaDeviceId = mfaDeviceId.content
                 )
@@ -196,10 +196,10 @@ class MfaMethodsEnrollmentTest {
                 email
             )
         } returns emailMfaAccountMethod
-        every { accountRepository.accountFor(userName) } returns account
+        every { accountHolders.find(userName) } returns account
         every {
             ticketCreator.createTicketFor(
-                account, clientAppId, ticketContext(
+                account.email, clientAppId, ticketContext(
                     email,
                     mfaDeviceId = mfaDeviceId.content
                 )
@@ -221,10 +221,10 @@ class MfaMethodsEnrollmentTest {
                 email
             )
         }
-        verify { accountRepository.accountFor(userName) }
+        verify { accountHolders.find(userName) }
         verify {
             ticketCreator.createTicketFor(
-                account, clientAppId, ticketContext(
+                account.email, clientAppId, ticketContext(
                     email,
                     mfaDeviceId = mfaDeviceId.content
                 )
@@ -330,7 +330,7 @@ class MfaMethodsEnrollmentTest {
     @Test
     fun `an already verified email is associated as the default device`() {
         val emailDevice = associatedMfaAccountMethod(userName, userName, EMAIL_MFA_METHOD)
-        every { accountRepository.accountFor(userName) } returns account
+        every { accountHolders.find(userName) } returns account
         every { mfaAccountMethodsRepository.save(userName, EMAIL_MFA_METHOD, userName, true) } returns emailDevice
         every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns null
         every { mfaAccountMethodsRepository.setAsDefault(userName, emailDevice.mfaDeviceId) } just runs
@@ -344,7 +344,7 @@ class MfaMethodsEnrollmentTest {
     @Test
     fun `an already verified email does not replace the default device of the account`() {
         val emailDevice = associatedMfaAccountMethod(userName, userName, EMAIL_MFA_METHOD)
-        every { accountRepository.accountFor(userName) } returns account
+        every { accountHolders.find(userName) } returns account
         every { mfaAccountMethodsRepository.save(userName, EMAIL_MFA_METHOD, userName, true) } returns emailDevice
         every { mfaAccountMethodsRepository.getDefaultDevice(userName) } returns anotherMfaDeviceId
 
@@ -355,7 +355,7 @@ class MfaMethodsEnrollmentTest {
 
     @Test
     fun `an already verified email of a missing account is not associated`() {
-        every { accountRepository.accountFor(userName) } returns null
+        every { accountHolders.find(userName) } returns null
 
         assertThrows(AccountNotFoundException::class.java) {
             uut.associateVerifiedEmail(userName)
@@ -366,7 +366,7 @@ class MfaMethodsEnrollmentTest {
 
     @Test
     fun `when the channel to enroll has an associated device the enrolment is refused`() {
-        every { accountRepository.accountFor(userName) } returns account
+        every { accountHolders.find(userName) } returns account
         every { mfaAccountMethodsRepository.findBy(userName, EMAIL_MFA_METHOD, email) } returns
                 emailMfaAccountMethod.copy(associated = true)
 
@@ -381,12 +381,12 @@ class MfaMethodsEnrollmentTest {
 
     @Test
     fun `when the email is enrolled for verification the ticket is a self association email verification ticket`() {
-        every { accountRepository.accountFor(userName) } returns account
+        every { accountHolders.find(userName) } returns account
         every { mfaAccountMethodsRepository.findBy(userName, EMAIL_MFA_METHOD, userName) } returns null
         every { mfaAccountMethodsRepository.save(userName, EMAIL_MFA_METHOD, userName, false) } returns
                 notAssociatedMfaAccountMethod(userName, userName, EMAIL_MFA_METHOD)
         every {
-            ticketCreator.createTicketFor(account, ClientAppId.empty(), emailVerificationTicketContext())
+            ticketCreator.createTicketFor(account.email, ClientAppId.empty(), emailVerificationTicketContext())
         } returns ticketId
 
         val actual = uut.enrollForEmailVerification(userName)
@@ -398,11 +398,11 @@ class MfaMethodsEnrollmentTest {
 
     @Test
     fun `when the email enrolled for verification has an associated device the device is reused`() {
-        every { accountRepository.accountFor(userName) } returns account
+        every { accountHolders.find(userName) } returns account
         every { mfaAccountMethodsRepository.findBy(userName, EMAIL_MFA_METHOD, userName) } returns
                 associatedMfaAccountMethod(userName, userName, EMAIL_MFA_METHOD)
         every {
-            ticketCreator.createTicketFor(account, ClientAppId.empty(), emailVerificationTicketContext())
+            ticketCreator.createTicketFor(account.email, ClientAppId.empty(), emailVerificationTicketContext())
         } returns ticketId
 
         val actual = uut.enrollForEmailVerification(userName)
@@ -413,16 +413,16 @@ class MfaMethodsEnrollmentTest {
 
     @Test
     fun `when a channel is enrolled again the pending enrolments of its device are replaced`() {
-        every { accountRepository.accountFor(userName) } returns account
+        every { accountHolders.find(userName) } returns account
         every { mfaAccountMethodsRepository.findBy(userName, EMAIL_MFA_METHOD, email) } returns emailMfaAccountMethod
         every { ticketRepository.deleteMfaEnrollmentTicketsFor(userName, mfaDeviceId) } just runs
-        every { ticketCreator.createTicketFor(account, clientAppId, ticketContext(email, mfaDeviceId = mfaDeviceId.content)) } returns ticketId
+        every { ticketCreator.createTicketFor(account.email, clientAppId, ticketContext(email, mfaDeviceId = mfaDeviceId.content)) } returns ticketId
 
         uut.enroll(userName, EMAIL_MFA_METHOD, email, clientAppId, false)
 
         verifyOrder {
             ticketRepository.deleteMfaEnrollmentTicketsFor(userName, mfaDeviceId)
-            ticketCreator.createTicketFor(account, clientAppId, ticketContext(email, mfaDeviceId = mfaDeviceId.content))
+            ticketCreator.createTicketFor(account.email, clientAppId, ticketContext(email, mfaDeviceId = mfaDeviceId.content))
         }
     }
 

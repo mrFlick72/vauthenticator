@@ -1,7 +1,7 @@
 package com.vauthenticator.server.mfa.domain
 
 import com.j256.twofactorauth.TimeBasedOneTimePasswordUtil
-import com.vauthenticator.server.account.domain.Account
+import com.vauthenticator.server.account.domain.AccountHolder
 import com.vauthenticator.platform.extensions.decoder
 import com.vauthenticator.server.keys.domain.KeyDecrypter
 import com.vauthenticator.server.keys.domain.KeyPurpose
@@ -10,9 +10,9 @@ import com.vauthenticator.server.mfa.OtpConfigurationProperties
 import org.apache.commons.codec.binary.Hex
 
 interface OtpMfa {
-    fun generateSecretKeyFor(account: Account, mfaMethod: MfaMethod, mfaChannel: String): MfaSecret
+    fun generateSecretKeyFor(account: AccountHolder, mfaMethod: MfaMethod, mfaChannel: String): MfaSecret
     fun getTOTPCode(secretKey: MfaSecret): MfaChallenge
-    fun verify(account: Account, mfaMethod: MfaMethod, mfaChannel: String, optCode: MfaChallenge)
+    fun verify(account: AccountHolder, mfaMethod: MfaMethod, mfaChannel: String, optCode: MfaChallenge)
 }
 
 class TaimosOtpMfa(
@@ -25,7 +25,7 @@ class TaimosOtpMfa(
     private val tokenTimeWindowMillis: Long = (tokenTimeWindow * 1000).toLong()
 
 
-    override fun generateSecretKeyFor(account: Account, mfaMethod: MfaMethod, mfaChannel: String): MfaSecret {
+    override fun generateSecretKeyFor(account: AccountHolder, mfaMethod: MfaMethod, mfaChannel: String): MfaSecret {
         return mfaAccountMethodsRepository.findBy(account.email, mfaMethod, mfaChannel)
             ?.let { mfaAccountMethod -> keyRepository.keyFor(mfaAccountMethod.key, KeyPurpose.MFA) }
             ?.let { encryptedSecret -> keyDecrypter.decryptKey(encryptedSecret.dataKey.encryptedPrivateKeyAsString()) }
@@ -45,7 +45,7 @@ class TaimosOtpMfa(
         )
     }
 
-    override fun verify(account: Account, mfaMethod: MfaMethod, mfaChannel: String, optCode: MfaChallenge) {
+    override fun verify(account: AccountHolder, mfaMethod: MfaMethod, mfaChannel: String, optCode: MfaChallenge) {
         val mfaSecret = generateSecretKeyFor(account, mfaMethod, mfaChannel)
         // a code that is not a number cannot match; any other failure here is not about the code
         val code = optCode.content().toIntOrNull()

@@ -37,5 +37,23 @@ object AccountTestFixture {
         mandatoryAction = AccountMandatoryAction.NO_ACTION
     )
 
+    fun anAccountHolder() = AccountHolder(
+        username = EMAIL,
+        email = EMAIL,
+        emailVerified = false,
+        firstName = "A First Name",
+        lastName = "A Last Name",
+        birthDate = null,
+        phone = null,
+        locale = null,
+        authorities = emptySet(),
+        groups = emptySet(),
+        enabled = true,
+        accountNonLocked = true,
+        mandatoryAction = AccountMandatoryAction.NO_ACTION
+    )
+
+    fun anAccountHolderWithPhoneNumber() = anAccountHolder().copy(phone = "+39 339 2323223")
+
     fun anAccount(roles: Set<Role>) = anAccount().copy(authorities = roles.map { it.name }.toSet())
 }

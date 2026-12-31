@@ -27,7 +27,7 @@ class IssueResetPasswordChallenge(
 
     fun issueFor(email: String) {
         accountRepository.accountFor(username = email)?.let {
-            val ticket = ticketFactory.createTicketFor(it, ClientAppId.empty(), TicketContext.resetPasswordContext())
+            val ticket = ticketFactory.createTicketFor(it.email, ClientAppId.empty(), TicketContext.resetPasswordContext())
             val now = clock.instant()
             eventsDispatcher.dispatch(
                 ResetPasswordChallengeIssuedEvent(
