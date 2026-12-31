@@ -76,8 +76,11 @@ What is refused answers `422` with a `message` and a `reason`: `PASSWORD_POLICY`
 The API listens on port 8080. The actuator listens on port 8081 (`management.server.port`), which is never exposed
 outside the cluster.
 
-Apply `src/main/resources/data/schema.sql` to the database first: the server does not create its tables. The role
-`ROLE_USER` must exist before the first signup (the Tenant Setup will create it).
+Apply `src/main/resources/data/schema.sql` to the database first: the server does not create its tables.
+
+Then run the Tenant Setup: it creates the role `ROLE_USER`, which must exist before the first signup, and the first
+Administrator. Each server has its own, run in this order: communication server, identity server, authorization server.
+See `docs/management.md`, also for the clean-up of expired Tickets.
 
 ```yaml
 spring:
@@ -134,6 +137,17 @@ login:
 
 messaging:
   publish-timeout: 10s                    # how long a publish waits for the broker, the default
+
+management:
+  endpoints:
+    web:
+      exposure:                           # only health by default, see docs/management.md
+        include: "health,tenant-setup,database-clean-up"
+
+tenant-setup:
+  admin-account:                          # the first Administrator, set both: the defaults are for local use only
+    email: admin@example.com
+    password: ${ADMIN_PASSWORD}
 
 event:
   channel: identity-server-events         # the default: the topic of the events

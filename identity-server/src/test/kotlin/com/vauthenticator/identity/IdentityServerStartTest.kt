@@ -77,6 +77,21 @@ class IdentityServerStartTest {
         assertThat(get(apiPort, "/actuator/health").statusCode()).isEqualTo(404)
     }
 
+    // the actuator has no authentication: the operator exposes these two, none is by default
+    @Test
+    fun `the Tenant Setup and the clean-up are not exposed unless configured`() {
+        listOf("tenant-setup", "database-clean-up").forEach {
+            val response = http.send(
+                HttpRequest.newBuilder(URI("http://127.0.0.1:$managementPort/actuator/$it"))
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build(),
+                HttpResponse.BodyHandlers.ofString()
+            )
+
+            assertThat(response.statusCode()).isEqualTo(404)
+        }
+    }
+
     @Test
     fun `the API refuses a caller without a bearer token`() {
         assertThat(get(apiPort, "/api/roles").statusCode()).isEqualTo(401)

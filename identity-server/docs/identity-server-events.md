@@ -45,7 +45,7 @@ and `authorities` (list of strings). A value the account does not have is absent
 
 | Type                               | Published when                                           | `data`, besides `account`                | `secret`                |
 |------------------------------------|----------------------------------------------------------|------------------------------------------|-------------------------|
-| `AccountSignedUp`                  | an account signs up                                      | —                                        | —                       |
+| `AccountSignedUp`                  | an account signs up, the first Administrator included    | —                                        | —                       |
 | `EmailVerificationChallengeIssued` | an account with an unverified email is asked to verify it | `validUntil`: the lifetime of its Ticket | `verificationEMailLink` |
 | `ResetPasswordChallengeIssued`     | a password reset is asked for an existing account        | `validUntil`: the lifetime of its Ticket | `resetPasswordLink`     |
 

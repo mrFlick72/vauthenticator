@@ -31,7 +31,7 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
 - `account`: accounts, signup, email verification and their APIs, wired by `AccountConfig`
   - `domain`: `Account` (no password), `AccountProfile` (what events carry), `AccountRepository`,
     `AccountAdministration` (who may write which account), `SaveAccount` (the account holder's own profile),
-    `UpdateAccountAsAdmin` and `FailedLoginLockReleasedEvent`
+    `UpdateAccountAsAdmin`, `CreateFirstAdministrator` (the Tenant Setup only) and `FailedLoginLockReleasedEvent`
   - `domain/signup`: `SignUp` and `SignUpEvent`
   - `domain/emailverification`: `IssueEmailVerificationChallenge`, `VerifyEMail` (internal API only) and the consumer
     that follows a signup with a challenge
@@ -60,11 +60,13 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
   - `adapter/jdbc`, `adapter/redis` (the cached form of the roles), `adapter/security` (the one definition of an
     Administrator token); `CachedRoleRepository` and the two `AccountCacheEvicting*` decorators sit in `adapter`
   - `api`: `/api/roles` and `/api/groups`
+- `management`: the actuator endpoints for operators, `tenant-setup` and `database-clean-up`, wired by
+  `TenantSetUpConfig` (`docs/management.md`)
 
 The database schema is `src/main/resources/data/schema.sql`. The server does not run it: the operator does.
 
 The server is split by domain, each with its own `domain`, `adapter/<technology>`, `api` where it has endpoints, and
-its wiring class in the domain's root package. Still to come: `management`, for actuator endpoints, for operators only.
+its wiring class in the domain's root package.
 There is no `web`: account holders' pages stay on the authorization server.
 
 ## Internal API
@@ -85,6 +87,7 @@ paths). It must never be exposed outside the cluster.
 - `identity.authorization-server.jwk-set-uri` (required): the keys that verify the callers' tokens.
 - `identity.front-channel-base-url` (required): where the pages of the verification and reset links are.
 - `identity.cors.allowed-origins`: see below.
+- `tenant-setup.admin-account.*`: the first Administrator, the authorization server's keys and defaults.
 - `ticket.ttl.{reset-password,email-verification}`: how long a link works, 15 minutes and 24 hours.
 - `identity.role.protected-from-delete`: the Protected Roles, `ROLE_USER,VAUTHENTICATOR_ADMIN` by default.
 - `identity.cache.role.{enabled,ttl,name}`: the Redis cache of the roles, off by default.
@@ -136,7 +139,10 @@ paths). It must never be exposed outside the cluster.
 - Browser pages call the API cross-origin (the management UI): `identity.cors.allowed-origins` lists the origins
   allowed, on `/api/**` only; `/internal/**` has no CORS.
 - The actuator runs on the management port only (`management.server.port`, 8081 by default), never exposed outside the
-  cluster: it has no authentication.
+  cluster: it has no authentication. Only `health` is exposed by default; an installation exposes `tenant-setup` and
+  `database-clean-up` itself (`management.endpoints.web.exposure.include`).
+- The Tenant Setup creates the first Administrator with no caller, on an `Administration` private to
+  `TenantSetUpConfig` that is never a bean.
 
 ## Build And Test
 
