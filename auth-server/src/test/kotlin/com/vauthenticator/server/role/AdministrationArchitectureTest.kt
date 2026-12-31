@@ -81,7 +81,6 @@ class AdministrationArchitectureTest {
 
     private fun topLevelNameOf(javaClass: JavaClass) = javaClass.name.substringBefore('$')
 
-    // repository implementations and decorators delegate writes; tenant setup creates the first Administrators
-    private fun isExempt(className: String) =
-        className.contains(".adapter.") || className.startsWith("com.vauthenticator.server.management.init.")
+    // repository implementations and decorators delegate writes
+    private fun isExempt(className: String) = className.contains(".adapter.")
 }

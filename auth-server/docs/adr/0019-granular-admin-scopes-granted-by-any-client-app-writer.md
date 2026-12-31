@@ -5,7 +5,8 @@ or take away from one. The granular `admin:*` scopes (`admin:account-writer`, `a
 `admin:client-app-writer`, …) were left out of that rule, to be decided separately (issue #429). The
 decision is **the Full-Access Scope is the only scope gated by who the caller is**. A caller with
 `admin:client-app-writer` gives or takes away any other scope, `admin:*` scopes included, on any
-client app that is not an Administrator. It does not need to hold the scopes it grants.
+client app that is not an Administrator. It does not need to hold the scopes it grants. The one scope nobody can give,
+an Administrator included, is `internal:identity`, which is reserved to this server's own token (root ADR 0006).
 
 | Caller | Full-Access Scope, or any write to a client app that has it | Granular `admin:*` and other scopes on any other client app |
 |---|---|---|
@@ -17,8 +18,8 @@ This mirrors the account side: only an Administrator gives or removes the Admini
 Administrators (ADR 0018). Administration is the one power that is gated by who the caller is. The
 granular scopes are gated only by the scope the endpoint requires.
 
-Nothing changes in the code. `ClientApplicationAdministration` keeps checking only the Full-Access
-Scope. `ClientApplicationAdministrationTest` pins the decision: a caller that is not an
+Nothing changes in the code. `ClientApplicationAdministration` keeps checking who the caller is only
+for the Full-Access Scope; since #485 it also refuses the reserved scope, for everyone. `ClientApplicationAdministrationTest` pins the decision: a caller that is not an
 Administrator can give, take away and keep granular scopes, and change the secret of an app that
 holds them, but not touch the Full-Access Scope, even alongside granular scopes.
 

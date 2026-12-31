@@ -2,7 +2,9 @@ package com.vauthenticator.server.oauth2.clientapp.domain
 
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.ADMIN_FULL_ACCESS
+import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.INTERNAL_IDENTITY
 import com.vauthenticator.server.role.domain.AdministrationRequiredException
+import com.vauthenticator.server.support.AdministrationFixture.anAdministrator
 import com.vauthenticator.server.support.AdministrationFixture.clientApplicationAdministrationFor
 import com.vauthenticator.server.support.AdministrationFixture.notAnAdministrator
 import com.vauthenticator.server.support.ClientAppFixture.aClientApp
@@ -161,6 +163,28 @@ class StoreClientApplicationTest {
 
         assertThrows(AdministrationRequiredException::class.java) {
             uut.resetPassword(clientAppId, Secret("a secret of my choice"))
+        }
+
+        verify(exactly = 0) { clientApplicationRepository.save(any()) }
+    }
+
+    @Test
+    fun `a client app with the internal scope is refused, even from an Administrator`() {
+        val asAnAdministrator = StoreClientApplication(
+            clientApplicationRepository,
+            clientApplicationAdministrationFor(anAdministrator),
+            passwordEncoder
+        )
+        val aClientApp = aClientApp(ClientAppId("AN_ID")).let {
+            it.copy(scopes = Scopes(it.scopes.content + INTERNAL_IDENTITY))
+        }
+        every { clientApplicationRepository.findOne(aClientApp.clientAppId) } returns aClientApp
+        every { passwordEncoder.encode(any()) } returns "encoded"
+
+        listOf(uut, asAnAdministrator).forEach {
+            assertThrows(InvalidAppDataException::class.java) { it.store(aClientApp, true) }
+            assertThrows(InvalidAppDataException::class.java) { it.store(aClientApp, false) }
+            assertThrows(InvalidAppDataException::class.java) { it.resetPassword(aClientApp.clientAppId, Secret("new")) }
         }
 
         verify(exactly = 0) { clientApplicationRepository.save(any()) }

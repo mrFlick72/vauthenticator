@@ -1,6 +1,7 @@
 package com.vauthenticator.server.oauth2.clientapp.domain
 
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.ADMIN_FULL_ACCESS
+import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.INTERNAL_IDENTITY
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.KEY_EDITOR
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.SAVE_ACCOUNT
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.SAVE_CLIENT_APPLICATION
@@ -10,8 +11,11 @@ import com.vauthenticator.server.support.AdministrationFixture.clientApplication
 import com.vauthenticator.server.support.ClientAppFixture.aClientApp
 import com.vauthenticator.server.support.ClientAppFixture.aClientAppId
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 class ClientApplicationAdministrationTest {
 
@@ -89,6 +93,35 @@ class ClientApplicationAdministrationTest {
     @Test
     fun `an administrator creates a client app with the full access scope`() {
         assertDoesNotThrow { anAdministrator.checkSave(null, anAdministratorClientApp) }
+    }
+
+    @ParameterizedTest
+    // the scopes of a client app are stored as one text, separated by commas, and trimmed when read
+    @ValueSource(strings = ["internal:identity", " internal:identity", "openid,internal:identity", "openid, internal:identity "])
+    fun `nobody saves a client app with the internal scope`(scope: String) {
+        val requested = aClientApp.copy(scopes = Scopes(aClientApp.scopes.content + Scope(scope)))
+
+        listOf(anAdministrator, notAnAdministrator).forEach { caller ->
+            listOf(null, aClientApp, requested).forEach { stored ->
+                val refusal = assertThrows(InvalidAppDataException::class.java) { caller.checkSave(stored, requested) }
+                assertEquals(setOf("client_application.scopes"), refusal.validationResults.keys)
+            }
+        }
+    }
+
+    @Test
+    fun `a client app stored with the internal scope is saved without it, or deleted`() {
+        val stored = aClientApp.copy(scopes = Scopes(aClientApp.scopes.content + INTERNAL_IDENTITY))
+
+        assertDoesNotThrow { notAnAdministrator.checkSave(stored, aClientApp) }
+        assertDoesNotThrow { notAnAdministrator.checkDelete(stored) }
+    }
+
+    @Test
+    fun `a scope that only resembles the internal one is a scope like any other`() {
+        val scopes = Scopes.from(Scope("internal:identity-reader"), Scope("an-internal:identity"), Scope("INTERNAL:IDENTITY"))
+
+        assertDoesNotThrow { notAnAdministrator.checkSave(null, aClientApp.copy(scopes = scopes)) }
     }
 
     @Test

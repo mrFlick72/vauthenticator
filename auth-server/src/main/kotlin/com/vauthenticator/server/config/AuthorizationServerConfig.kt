@@ -15,6 +15,8 @@ import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.AVAILAB
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.OPEN_ID
 import com.vauthenticator.server.oauth2.clientapp.domain.StoreClientApplication
 import com.vauthenticator.server.oauth2.registeredclient.ClientAppRegisteredClientRepository
+import com.vauthenticator.server.oauth2.token.InternalScopeGuard
+import com.vauthenticator.server.oauth2.token.InternalTokenRefusingJwtDecoder
 import com.vauthenticator.server.oauth2.token.OAuth2TokenEnhancer
 import com.vauthenticator.server.oidc.logout.ClearSessionStateLogoutHandler
 import com.vauthenticator.server.oidc.sessionmanagement.SessionManagementFactory
@@ -70,9 +72,6 @@ class AuthorizationServerConfig {
     lateinit var oidcIss: String
 
     @Autowired
-    lateinit var accountHolders: AccountHolders
-
-    @Autowired
     lateinit var corsConfigurationSource: CorsConfigurationSource
 
     @Bean
@@ -86,7 +85,7 @@ class AuthorizationServerConfig {
 
     @Bean
     fun jwtDecoder(jwkSource: JWKSource<SecurityContext?>?): JwtDecoder {
-        return OAuth2AuthorizationServerConfiguration.jwtDecoder(jwkSource)
+        return InternalTokenRefusingJwtDecoder(OAuth2AuthorizationServerConfiguration.jwtDecoder(jwkSource))
     }
 
     @Bean
@@ -113,6 +112,9 @@ class AuthorizationServerConfig {
             IdTokenEnhancer(assignedKeys, keyRepository).customize(context)
             LambdaTokenEnhancer(enabled, lambdaName, lambdaFunction, AwsLambdaFunctionContextFactory(accountHolders))
                 .customize(context)
+
+            // last: it reads the claims all the others leave
+            InternalScopeGuard().customize(context)
         }
     }
 
@@ -165,6 +167,7 @@ class AuthorizationServerConfig {
         providerSettings: AuthorizationServerSettings,
         redisTemplate: RedisTemplate<String, String?>,
         loginWorkflowFilter: LoginWorkflowFilter,
+        accountHolders: AccountHolders,
         http: HttpSecurity
     ): SecurityFilterChain {
         http.csrf { it.disable() }.headers { it.frameOptions { it.disable() } }

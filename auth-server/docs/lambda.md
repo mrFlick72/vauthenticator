@@ -40,3 +40,5 @@ The expected event body scheme is like below:
 }
 ```
 The expected lambda result has to follow the same scheme, keep in mind that `access_token_claims` is where the lambda can put the claims to add to the `access_token`, while id_token_claims is intended to do the sam but for the `id_token`.
+
+The scope `internal:identity` is reserved to the authorization server: a token whose `scope` claim would have it, also when the lambda adds it, is not issued and the token request answers `invalid_scope`.

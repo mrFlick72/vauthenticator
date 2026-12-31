@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.simple.JdbcClient
 import com.vauthenticator.server.management.init.*
+import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationAdministration
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.page.domain.PageLocation
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
@@ -35,8 +36,9 @@ private object TenantSetUpAdministration : Administration {
 @Configuration(proxyBeanMethods = false)
 class TenantInitConfig {
 
-    // Tenant setup creates the first Administrators with no caller: its SignUpUse is the one wired on
-    // TenantSetUpAdministration (ADR 0017). Keep it inside this config.
+    // Tenant setup creates the first Administrators with no caller: its SignUpUse and its
+    // ClientApplicationAdministration are the ones wired on TenantSetUpAdministration (ADR 0017). Keep them inside
+    // this config.
     @Bean
     fun accountSetUpJob(
         roleRepository: RoleRepository,
@@ -58,6 +60,7 @@ class TenantInitConfig {
         tenantSetUpProperties: TenantSetUpProperties
     ) = ClientApplicationSetUpJob(
         clientApplicationRepository,
+        ClientApplicationAdministration(TenantSetUpAdministration),
         passwordEncoder,
         tenantSetUpProperties.managementUi.toManagementUiUris(),
         tenantSetUpProperties.communicationServer.clientSecret

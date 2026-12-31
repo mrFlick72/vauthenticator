@@ -25,14 +25,20 @@ const val COMMUNICATION_SERVER_CLIENT_APP = "vauthenticator-communication-server
 
 class ClientApplicationSetUpJob(
     private val clientApplicationRepository: ClientApplicationRepository,
+    private val clientApplicationAdministration: ClientApplicationAdministration,
     private val passwordEncoder: VAuthenticatorPasswordEncoder,
     private val managementUiUris: ManagementUiUris,
     private val communicationServerClientSecret: String
 ) {
     fun execute() {
-        clientApplicationRepository.save(m2mDefaultAdminClientApp())
-        clientApplicationRepository.save(managementUIDefaultClientApp())
-        clientApplicationRepository.save(communicationServerClientApp())
+        save(m2mDefaultAdminClientApp())
+        save(managementUIDefaultClientApp())
+        save(communicationServerClientApp())
+    }
+
+    private fun save(clientApplication: ClientApplication) {
+        clientApplicationAdministration.checkSave(null, clientApplication)
+        clientApplicationRepository.save(clientApplication)
     }
 
     // the communication server reads an account to resend its welcome email (root docs/adr/0003): reading only
