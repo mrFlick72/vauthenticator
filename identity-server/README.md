@@ -7,7 +7,7 @@ See `CONTEXT.md` for the vocabulary and the root `docs/adr/0006` for why it is a
 
 ## API
 
-Every endpoint takes an access token of the authorization server, except the password reset, which the ticket of the
+Every endpoint of this REST API takes an access token of the authorization server, except the password reset, which the ticket of the
 link authorizes. An Administrator token passes every scope check.
 
 | Endpoint                                | Scope                                    |
@@ -38,6 +38,32 @@ server's, see `auth-server/docs/password-lifecycle.md`:
 A signup never says which roles or groups the account gets: they are ignored, the account has `ROLE_USER` only and
 stays locked until its email is verified. A verification or reset link is only handed on as an event: nothing sends it
 yet.
+
+## Internal API
+
+The authorization server calls it for logins, signup and password flows. **Never expose it outside the cluster**: route
+only `/api/**` from outside.
+
+It takes an access token whose `aud` contains `vauthenticator-identity-server` and whose `scope` contains
+`internal:identity`, and no other: no Administrator token passes, and this one gives nothing on `/api/**`. `401` without
+a valid token, `403` with another one.
+
+All are `POST` with a JSON body. `context` is `{"ipAddress", "userAgent"?, "sessionReference"?}`: the request the
+authorization server is answering, which the events name.
+
+| Path                                  | Request                                                                                                | Answer                                                           |
+|---------------------------------------|--------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| `/internal/password-check`            | `username`, `password`, `clientAppId`?, `context`                                                      | `200`, `PROVEN` with the `account` or `REFUSED` with a `reason`  |
+| `/internal/account-lookup`            | `username`                                                                                             | `200` with the `account`, `null` when there is none              |
+| `/internal/signup`                    | `email`, `password`, `firstName`, `lastName`, `birthDate`?, `phone`?, `locale`?, `clientAppId`, `context` | `201`                                                            |
+| `/internal/reset-password-challenge`  | `email`, `context`                                                                                     | `204`, also for an unknown email                                 |
+| `/internal/password-reset`            | `ticket`, `newPassword`, `context`                                                                     | `204`                                                            |
+| `/internal/email-verification`        | `ticket`, `context`                                                                                    | `204`                                                            |
+| `/internal/mandatory-password-change` | `username`, `newPassword`, `context`                                                                   | `204`                                                            |
+
+What is refused answers `422` with a `message` and a `reason`: `PASSWORD_POLICY`, `ACCOUNT_EXISTS`, `INVALID_TICKET` or
+`ACCOUNT_NOT_FOUND`. A body that cannot be read is `400`. Examples of every request and answer are in
+`src/test/resources/internal-api/`.
 
 ## Configuration
 

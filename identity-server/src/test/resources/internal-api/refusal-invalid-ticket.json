@@ -1,0 +1,4 @@
+{
+  "reason": "INVALID_TICKET",
+  "message": "the ticket is not valid: unknown, used or expired"
+}
