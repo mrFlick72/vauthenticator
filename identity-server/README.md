@@ -36,8 +36,14 @@ server's, see `auth-server/docs/password-lifecycle.md`:
 - `POST` and `DELETE /api/admin/accounts/password/lifecycle/{action}/bulk`
 
 A signup never says which roles or groups the account gets: they are ignored, the account has `ROLE_USER` only and
-stays locked until its email is verified. A verification or reset link is only handed on as an event: nothing sends it
-yet.
+stays locked until its email is verified. A verification or reset link is only handed on as an event, which nothing
+subscribes to yet.
+
+## Events
+
+Signups and verification and reset challenges are published on the Kafka topic `identity-server-events`, see
+`docs/identity-server-events.md`. The topic carries account data and working links: protect it (TLS, SASL, per-server
+ACLs, short retention).
 
 ## Internal API
 
@@ -82,6 +88,8 @@ spring:
   data:
     redis:
       host: redis
+  kafka:                                  # Spring Boot's keys, TLS and SASL included
+    bootstrap-servers: kafka:9092
 
 identity:
   front-channel-base-url: https://auth.example.com  # required: where the pages of the verification and reset links are
@@ -124,13 +132,19 @@ login:
     threshold: 5                          # consecutive wrong passwords that lock the account, 0 or less for no lock
     duration: 1m                          # how long the lock lasts
 
+messaging:
+  publish-timeout: 10s                    # how long a publish waits for the broker, the default
+
 event:
+  channel: identity-server-events         # the default: the topic of the events
   consumer:
     enable:
       logger-event-consumer: false        # writes every event to the log, with the username it happened to
 ```
 
-The server starts when the authorization server cannot be reached.
+The server starts when the authorization server or the broker cannot be reached. While the broker is down, what
+publishes an event fails after `messaging.publish-timeout`, with what it had already stored: a signup keeps its account,
+which is then refused as existing, so its holder needs a new verification challenge.
 
 ### Password hashing
 

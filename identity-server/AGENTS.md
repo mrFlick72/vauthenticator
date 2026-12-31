@@ -15,6 +15,8 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
 
 - Spring Boot 4, Kotlin, Java 25, built on `vauthenticator-platform` (parent `platform/platform-parent`)
 - PostgreSQL through `JdbcClient`, Redis for caches and counters
+- Messaging: Kafka (`spring-boot-starter-kafka`, `spring.kafka.*`) through the platform's `MessagePublisher`, for the
+  events other servers react to
 - APIs: Spring Security OAuth2 resource server, access tokens of the authorization server only: the `JwtDecoder`
   requires the `scope` claim
 - Tests: JUnit 5, MockK, ArchUnit, against a real PostgreSQL and Redis
@@ -25,8 +27,7 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
   endpoint makes on the caller's access token), `InternalApiSecurityConfig` (the filter chain of the internal API),
   `InternalApi` (what its endpoints share), `InternalApiExceptionAdvice` (its refusals), `TokenClaims` (the account
   holder, `user_name`, and the client app, `aud`, of that token), `ApiExceptionAdvice` (the 401 and 403), `CacheConfig`
-  (the opt-in Redis regions), `EventsConfig` (events stay in the process: nothing is published on a Channel) and
-  `TimeConfig` (the clock)
+  (the opt-in Redis regions), `EventsConfig` (the consumers of the events, in order) and `TimeConfig` (the clock)
 - `account`: accounts, signup, email verification and their APIs, wired by `AccountConfig`
   - `domain`: `Account` (no password), `AccountProfile` (what events carry), `AccountRepository`,
     `AccountAdministration` (who may write which account), `SaveAccount` (the account holder's own profile),
@@ -35,6 +36,7 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
   - `domain/emailverification`: `IssueEmailVerificationChallenge`, `VerifyEMail` (internal API only) and the consumer
     that follows a signup with a challenge
   - `adapter/jdbc`, `adapter/redis` (the cached form of an account); `CachedAccountRepository` sits in `adapter`
+  - `adapter/messaging`: `ChannelPublishingEventConsumer`, which publishes the events of `account` and `password`
   - `api`: `/api/accounts`, `/api/admin/accounts`, `/api/verify-challenge` and `InternalAccountEndPoint`
 - `password`: passwords, their reset and change, and the Password Check; wired by `PasswordConfig` (storage, policy,
   history, reset and change), `PasswordCheckConfig` (the check and the Failed-Login Lock) and
@@ -93,6 +95,7 @@ paths). It must never be exposed outside the cluster.
 - `password-encoder.implementation.{bcrypt,argon2}`: see the README.
 - `login.failed-login-lock.{threshold,duration}`: the authorization server's keys and defaults, 5 and 1 minute.
 - `event.consumer.enable.logger-event-consumer`: writes every event to the log, off by default.
+- `spring.kafka.*`: the broker. `event.channel`: the events Channel, `identity-server-events` by default.
 
 ## Conventions For Changes
 
@@ -124,6 +127,10 @@ paths). It must never be exposed outside the cluster.
 - An endpoint that moves here from the authorization server keeps its path, JSON, status codes and scopes.
 - A password, hash, Ticket, link, username or email is never in a URL, log line or span of a new endpoint or client.
   Client-controlled text is logged through `escapedForLog()`.
+- `docs/identity-server-events.md` is the contract of the events Channel, and
+  `src/test/resources/identity-server-events/*.json` its examples, which subscribers' tests read. An event is published
+  only when `ChannelPublishingEventConsumer` lists it; adding one changes the contract and its examples too.
+- A test of the whole server that publishes imports `RecordingMessagePublisher`: no test needs a broker.
 - The server holds no Documents, so it excludes the platform's `DocumentAutoConfiguration`.
 - The keys that verify tokens are fetched with the first token, never at startup.
 - Browser pages call the API cross-origin (the management UI): `identity.cors.allowed-origins` lists the origins

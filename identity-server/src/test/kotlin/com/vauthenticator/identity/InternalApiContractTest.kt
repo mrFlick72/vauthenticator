@@ -12,6 +12,7 @@ import com.vauthenticator.identity.password.domain.failedloginlock.ConsecutiveFa
 import com.vauthenticator.identity.password.domain.failedloginlock.FailedLoginLockAppliedEvent
 import com.vauthenticator.identity.support.AuthorizationServerStub
 import com.vauthenticator.identity.support.JdbcUtils
+import com.vauthenticator.identity.support.RecordingMessagePublisher
 import com.vauthenticator.identity.support.VAUTHENTICATOR_ADMIN
 import com.vauthenticator.identity.ticket.domain.Ticket
 import com.vauthenticator.identity.ticket.domain.TicketId
@@ -78,7 +79,7 @@ private val BROWSER = RequestContext(
         "identity.cache.account.name=identity_account_cache_internal_api_test"
     ]
 )
-@Import(InternalApiContractTest.RecordedEventsConfig::class)
+@Import(InternalApiContractTest.RecordedEventsConfig::class, RecordingMessagePublisher::class)
 @ExtendWith(OutputCaptureExtension::class)
 class InternalApiContractTest {
 

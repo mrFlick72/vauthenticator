@@ -15,14 +15,15 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 
-/** The whole server, started while nothing answers where the authorization server should be. */
+/** The whole server, started while nothing answers where the authorization server and the broker should be. */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = [
         "identity.authorization-server.jwk-set-uri=http://127.0.0.1:1/jwks",
         "identity.front-channel-base-url=https://auth.example.com",
         "password.password-life-cycle.cron=-",
-        "identity.cors.allowed-origins=http://management.example.com"
+        "identity.cors.allowed-origins=http://management.example.com",
+        "spring.kafka.bootstrap-servers=127.0.0.1:1"
     ]
 )
 class IdentityServerStartTest {
@@ -62,7 +63,7 @@ class IdentityServerStartTest {
     )
 
     @Test
-    fun `starts when the authorization server cannot be reached`() {
+    fun `starts when the authorization server and the broker cannot be reached`() {
         val health = get(managementPort, "/actuator/health")
 
         assertThat(health.statusCode()).isEqualTo(200)
