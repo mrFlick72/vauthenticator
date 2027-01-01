@@ -1,5 +1,6 @@
 package com.vauthenticator.server.mfa.web
 
+import com.vauthenticator.server.account.domain.IdentityServerUnavailableException
 import com.vauthenticator.server.i18n.I18nMessageInjector
 import com.vauthenticator.server.i18n.I18nScope
 import com.vauthenticator.server.login.workflow.LoginWorkflowEngine
@@ -73,6 +74,8 @@ class MfaController(
 
             publisher.publishEvent(MfaSuccessEvent(authentication))
             loginWorkflowEngine.stepPassed(mfaLoginWorkflowHandler, request, response, authentication)
+        } catch (e: IdentityServerUnavailableException) {
+            throw e
         } catch (e: RuntimeException) {
             logger.error(e.message, e)
             val mfaException = MfaException("Invalid mfa code")

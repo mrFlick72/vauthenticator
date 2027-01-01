@@ -10,6 +10,10 @@ event:
   # (docs/authorization-server-events.md)
   channel: authorization-server-events
 
+# answers about the accounts: this server starts without it, but nobody can log in
+identity-server:
+  base-url: http://localhost:9097
+
 mfa:
   otp:
     length: 6

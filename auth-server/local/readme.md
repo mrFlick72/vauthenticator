@@ -17,7 +17,7 @@ That's way we provide one docker compose with all the needed infrastructure and 
     - the new user created by the tenant setup actuator endpoint need to be verified, it will make the user usable and its email a valid MFA device, required to login to the management ui
 - the admin user and the management ui URLs above are defaults: the `tenant-setup` properties change them (see [management.md](../docs/management.md))
 
-The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka, Grafana (http://localhost:3000), the communication server, configured by [communication-server.yml](communication-server.yml), and the identity server (`identity-server/`, ports 9097 and 9098, nothing calls it yet), configured by [identity-server.yml](identity-server.yml). The authorization server runs on the host.
+The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka, Grafana (http://localhost:3000), the communication server, configured by [communication-server.yml](communication-server.yml), and the identity server (`identity-server/`, ports 9097 and 9098; the authorization server asks it about accounts), configured by [identity-server.yml](identity-server.yml). The authorization server runs on the host.
 
 From the repo root, build the servers, then start the stack (run both commands again after pulling, or after changing the communication or the identity server; an environment created before the identity server also needs [its database](#the-databases)):
 

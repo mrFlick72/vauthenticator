@@ -12,4 +12,4 @@ interface AccountRepository {
     fun findUserNamesMatching(pattern: AccountPattern, after: String?, size: Int): List<String>
 }
 
-class AccountRegistrationException(message: String, e: RuntimeException) : RuntimeException(message, e)
+class AccountRegistrationException(message: String, e: RuntimeException? = null) : RuntimeException(message, e)

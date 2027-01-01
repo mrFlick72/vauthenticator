@@ -68,6 +68,30 @@ class I18nMessageInjectorTest {
         assertEquals(true, model.getAttribute("hasServerSideErrors"))
     }
 
+    @Test
+    fun `a service that is not available is told in the place of the login error`() {
+        val request = MockHttpServletRequest().apply { setParameter("unavailable") }
+        howI18nRepositoryGetMessagesFrom(request, mapOf("feedback" to "wrong", "unavailable" to "try later"))
+
+        uut.setMessagedFor(I18nScope.LOGIN_PAGE, model)
+
+        assertEquals(
+            mapOf("feedback" to "try later", "unavailable" to "try later"),
+            objectMapper.readValue(model.getAttribute("errors") as String, Map::class.java)
+        )
+        assertEquals(true, model.getAttribute("hasServerSideErrors"))
+    }
+
+    @Test
+    fun `a page with no such message ignores it`() {
+        howI18nRepositoryGetMessagesFrom(MockHttpServletRequest().apply { setParameter("unavailable") })
+
+        uut.setMessagedFor(I18nScope.LOGIN_PAGE, model)
+
+        assertEquals(objectMapper.writeValueAsString(errors), model.getAttribute("errors"))
+        assertEquals(false, model.getAttribute("hasServerSideErrors"))
+    }
+
     private fun mockHttpServletRequestWithServerSideError(): MockHttpServletRequest {
         val httpServletRequest = MockHttpServletRequest()
         httpServletRequest.setParameter("error")
@@ -77,7 +101,9 @@ class I18nMessageInjectorTest {
 
     private fun mockHttpServletRequestWithoutServerSideError() = MockHttpServletRequest()
 
-    private fun howI18nRepositoryGetMessagesFrom(httpServletRequest: MockHttpServletRequest) {
+    private fun howI18nRepositoryGetMessagesFrom(
+        httpServletRequest: MockHttpServletRequest, errors: Map<String, String> = this.errors
+    ) {
         every { currentHttpServletRequestService.getServletRequest() } returns httpServletRequest
         every { localeResolver.resolveLocale(httpServletRequest) } returns Locale.ENGLISH
         every {

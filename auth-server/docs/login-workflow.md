@@ -32,7 +32,7 @@ The engine itself is kept deliberately small for now; its design is to be revisi
 | `MfaLoginWorkflowHandler` | `mfa.domain` | The MFA step (`MFA`). Required when the client app has `mfa:always`; never when no app is asking. Page: `/mfa-challenge/send`. |
 | `ChangePasswordLoginWorkflowHandler` | `password.domain.changepassword` | The password change step (`CHANGE_PASSWORD`). Required while the account has `RESET_PASSWORD`. Page: `/change-password`. |
 | `LoginWorkflowEngine` | `login.workflow` | The ordered steps and `pendingStepFor(userName, clientAppId?, passedSteps)`: the first required step that is not passed, or `null`. Also the form login success handler, and `stepPassed`, which a step page calls once its step is passed: it records the step and resumes the authorization request. |
-| `LoginWorkflowFilter` | `login.workflow` | Runs the workflow on every authorization request in the authorization server security chain. |
+| `LoginWorkflowFilter` | `login.workflow` | Runs the workflow on every authorization request in the authorization server security chain. When the identity server cannot tell whether a password change is pending, the request gets `503` and no code ([identity-server.md](identity-server.md)). |
 | `PassedLoginWorkflowSteps.kt` | `login.workflow` | `HttpSession` extensions that read, add and forget the passed steps. |
 
 ```mermaid

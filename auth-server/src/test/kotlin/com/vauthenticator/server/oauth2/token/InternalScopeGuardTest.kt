@@ -1,7 +1,6 @@
 package com.vauthenticator.server.oauth2.token
 
 import com.vauthenticator.server.VAuthenticatorApplication
-import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.lambdas.LambdaFunction
 import com.vauthenticator.server.lambdas.LambdaFunctionContent
 import com.vauthenticator.server.lambdas.LambdaFunctionContext
@@ -11,10 +10,11 @@ import com.vauthenticator.server.lambdas.LambdaFunctionName
 import com.vauthenticator.server.management.init.KeySetUpJob
 import com.vauthenticator.server.oauth2.clientapp.domain.*
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import com.vauthenticator.server.support.ClientAppFixture.aClientApp
 import com.vauthenticator.server.support.EMAIL
 import com.vauthenticator.server.support.JdbcUtils
+import com.vauthenticator.server.support.StubIdentityServer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
@@ -54,6 +54,7 @@ class InternalScopeGuardTest {
         private lateinit var server: ConfigurableApplicationContext
         private lateinit var mvc: MockMvc
         private val lambda = ALambda()
+        private val identityServer = StubIdentityServer()
 
         @JvmStatic
         @BeforeAll
@@ -71,7 +72,8 @@ class InternalScopeGuardTest {
                     "--server.port=0",
                     "--management.server.port=0",
                     "--spring.kafka.bootstrap-servers=127.0.0.1:1",
-                    "--vauthenticator.lambda.aws.enabled=true"
+                    "--vauthenticator.lambda.aws.enabled=true",
+                    "--identity-server.base-url=${identityServer.baseUrl}"
                 )
             mvc = MockMvcBuilders.webAppContextSetup(server as WebApplicationContext)
                 .apply<DefaultMockMvcBuilder>(springSecurity())
@@ -79,13 +81,7 @@ class InternalScopeGuardTest {
 
             val encoder = server.getBean(VAuthenticatorPasswordEncoder::class.java)
             server.getBean(KeySetUpJob::class.java).execute()
-            server.getBean(AccountRepository::class.java).create(
-                anAccount().copy(
-                    password = encoder.encode(PASSWORD), emailVerified = true, enabled = true,
-                    accountNonExpired = true, accountNonLocked = true, credentialsNonExpired = true,
-                    authorities = emptySet(), groups = emptySet()
-                )
-            )
+            identityServer.has(anAccountHolder(), PASSWORD)
             server.getBean(ClientApplicationRepository::class.java).save(
                 aClientApp(ClientAppId(CLIENT_ID), password = Secret(encoder.encode(CLIENT_SECRET))).copy(
                     withPkce = WithPkce.disabled,
@@ -104,7 +100,10 @@ class InternalScopeGuardTest {
 
         @JvmStatic
         @AfterAll
-        fun stopServer() = server.close()
+        fun stopServer() {
+            server.close()
+            identityServer.close()
+        }
     }
 
     private val session = MockHttpSession()
@@ -166,6 +165,15 @@ class InternalScopeGuardTest {
         lambda.adds("access_token_claims", scopes)
 
         assertThat(scopeOf(clientCredentials("scope" to "profile"), "access_token")).isEqualTo(scopes)
+    }
+
+    @Test
+    fun `client credentials ask nothing about accounts, also for the lambda`() {
+        identityServer.asked.clear()
+
+        clientCredentials("scope" to "profile")
+
+        assertThat(identityServer.asked).isEmpty()
     }
 
     private fun assertRefused(response: JsonNode) {

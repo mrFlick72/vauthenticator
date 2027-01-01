@@ -57,7 +57,8 @@ the System Client, which stands for actions the server starts itself
 | Component | Role |
 |---|---|
 | `IdentityAuthenticationProvider` | Asks the `PasswordChecker` port once per login on the login form, and turns its refusal into the matching Spring exception. MFA and the password change do not go through it, so they count for nothing. |
-| `LocalPasswordChecker` | The Password Check behind the port: loads the account, releases an expired lock, checks the account's state and the password, and tells `FailedLoginLock` of a wrong or a proven password. |
+| `RestClientPasswordChecker` | Answers the port by asking the identity server ([identity-server.md](identity-server.md)), which now counts and locks by the same rules. |
+| `LocalPasswordChecker` | No longer used by the login, as the components below it that count. The Password Check on this server's tables: loads the account, releases an expired lock, checks the account's state and the password, and tells `FailedLoginLock` of a wrong or a proven password. |
 | `FailedLoginLock` | The domain rules: count a failed login, apply the lock at the threshold, reset the count when the password is proven, release an expired lock. |
 | `ConsecutiveFailedLogins` | Port for the failure count. `RedisConsecutiveFailedLogins` increments it and renews its expiry in one Lua script. |
 | `FailedLoginLockRepository` | Port for applying and lifting the lock as conditional updates. `JdbcFailedLoginLockRepository` runs them as `UPDATE ... WHERE` statements on the `ACCOUNT` row. |

@@ -1,6 +1,7 @@
 package com.vauthenticator.server.password.web
 
 import com.vauthenticator.server.account.domain.AccountFlows
+import com.vauthenticator.server.account.domain.IdentityServerUnavailableException
 import com.vauthenticator.server.i18n.I18nMessageInjector
 import com.vauthenticator.server.i18n.I18nScope
 import com.vauthenticator.server.login.workflow.LoginWorkflowEngine
@@ -47,6 +48,8 @@ class ChangePasswordController(
         try {
             changePasswordFor(authentication, newPassword)
             loginWorkflowEngine.stepPassed(changePasswordLoginWorkflowHandler, request, response, authentication)
+        } catch (e: IdentityServerUnavailableException) {
+            throw e
         } catch (e: Exception) {
             logger.error(e.message, e)
             val changePasswordException = ChangePasswordException(e.message ?: "")

@@ -1,0 +1,54 @@
+package com.vauthenticator.server.account.adapter.restclient
+
+import io.mockk.mockk
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.boot.convert.ApplicationConversionService
+import org.springframework.boot.test.context.runner.ApplicationContextRunner
+import org.springframework.web.client.RestClient
+import tools.jackson.databind.ObjectMapper
+import java.util.function.Supplier
+
+class IdentityServerConfigTest {
+
+    private val runner = ApplicationContextRunner()
+        .withInitializer { it.beanFactory.conversionService = ApplicationConversionService() }
+        .withBean(RestClient.Builder::class.java, Supplier { RestClient.builder() })
+        .withBean(InternalTokenFactory::class.java, Supplier { mockk() })
+        .withBean(ObjectMapper::class.java, Supplier { ObjectMapper() })
+        .withUserConfiguration(IdentityServerConfig::class.java)
+
+    @Test
+    fun `an address is all it needs, and nobody has to answer there`() {
+        runner.withPropertyValues("identity-server.base-url=http://127.0.0.1:1/").run {
+            assertThat(it).hasNotFailed()
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["a.property=", "identity-server.base-url=", "identity-server.base-url= "])
+    fun `without an address the start fails, and says which property is missing`(property: String) {
+        runner.withPropertyValues(property).run {
+            assertThat(it).hasFailed()
+            assertThat(it.startupFailure).rootCause().hasMessageStartingWith("identity-server.base-url is missing")
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["identity-server:9097", "ftp://identity-server", "http://", "/internal", "not an address"])
+    fun `an address that is not one fails the start`(address: String) {
+        runner.withPropertyValues("identity-server.base-url=$address").run {
+            assertThat(it.startupFailure).rootCause().hasMessage("identity-server.base-url is not an http or https address")
+        }
+    }
+
+    @Test
+    fun `a wait of nothing fails the start`() {
+        listOf("connect", "read").forEach { timeout ->
+            runner.withPropertyValues("identity-server.base-url=http://127.0.0.1:1", "identity-server.$timeout-timeout=0s")
+                .run { assertThat(it.startupFailure).rootCause().hasMessageContaining("must be more than zero") }
+        }
+    }
+}

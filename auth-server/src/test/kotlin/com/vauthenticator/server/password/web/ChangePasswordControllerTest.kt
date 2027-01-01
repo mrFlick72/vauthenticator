@@ -1,6 +1,7 @@
 package com.vauthenticator.server.password.web
 
 import com.vauthenticator.server.account.domain.AccountFlows
+import com.vauthenticator.server.account.domain.IdentityServerUnavailableException
 import com.vauthenticator.server.login.workflow.LoginWorkflowEngine
 import com.vauthenticator.server.password.domain.PasswordPolicyViolation
 import com.vauthenticator.server.password.domain.changepassword.ChangePasswordFailureEvent
@@ -18,6 +19,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -72,6 +74,16 @@ class ChangePasswordControllerTest {
         verify(exactly = 1) { publisher.publishEvent(any<ApplicationEvent>()) }
         verify(exactly = 1) { publisher.publishEvent(ofType<ChangePasswordSuccessEvent>()) }
         confirmVerified(accountFlows)
+    }
+
+    @Test
+    fun `no answer is not a refused password`() {
+        val outage = IdentityServerUnavailableException("no answer")
+        every { accountFlows.completeMandatoryPasswordChange(EMAIL, "A_NEW_PASSWORD") } throws outage
+
+        assertThatThrownBy { uut.resetPassword("A_NEW_PASSWORD", authentication, request, response) }.isSameAs(outage)
+
+        confirmVerified(publisher, loginWorkflowEngine, failureHandler)
     }
 
     @Test

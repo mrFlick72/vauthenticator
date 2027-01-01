@@ -140,6 +140,10 @@ _Avoid_: admin scope
 The authorization server's own token for the identity server, which owns the accounts. It is signed by the authorization server for itself, lives one minute, and names no account holder and no client app. Its scope is reserved: no client app can be given it, not even by an **Administrator**, no token issued to a client app carries it, and the authorization server's own APIs refuse the internal token.
 _Avoid_: service token, m2m token (a client app's token)
 
+**Unavailable**:
+What this server tells when the identity server does not answer: neither a refusal nor a missing account. Nothing is counted or used up, and the person or the client app can try again.
+_Avoid_: login error, failed login
+
 **Protected Role**:
 A role that cannot be deleted because the system depends on it, such as the administrator role. Which roles are protected is set by configuration, not by an admin.
 _Avoid_: system role, default role

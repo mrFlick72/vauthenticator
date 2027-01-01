@@ -1,6 +1,8 @@
 package com.vauthenticator.server.password.api
 
 import com.vauthenticator.server.account.domain.AccountFlows
+import com.vauthenticator.server.account.domain.InvalidAccountValueException
+import com.vauthenticator.server.account.domain.canBeStored
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
 import com.vauthenticator.server.role.domain.PermissionValidator
@@ -24,6 +26,7 @@ class ResetPasswordEndPoint(
         authentication: Authentication?
     ): ResponseEntity<Unit> {
         permissionValidator.validate(authentication, session, Scopes.from(Scope.RESET_PASSWORD))
+        if (!request.email.canBeStored()) throw InvalidAccountValueException("email")
         accountFlows.issueResetPasswordChallenge(request.email)
         return noContent().build()
     }

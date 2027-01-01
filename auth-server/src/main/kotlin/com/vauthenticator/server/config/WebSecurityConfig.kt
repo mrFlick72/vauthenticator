@@ -196,7 +196,7 @@ class WebSecurityConfig {
 
     @Bean
     fun failureHandler(): AuthenticationFailureHandler {
-        return SessionSafeFailureHandler("/login?error")
+        return SessionSafeFailureHandler("/login?error", unavailableUrl = "/login?unavailable")
     }
 
 }

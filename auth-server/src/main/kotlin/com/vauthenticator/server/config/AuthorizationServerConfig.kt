@@ -3,6 +3,7 @@ package com.vauthenticator.server.config
 import com.nimbusds.jose.jwk.source.JWKSource
 import com.nimbusds.jose.proc.SecurityContext
 import com.vauthenticator.server.account.domain.AccountHolders
+import com.vauthenticator.server.account.domain.IdentityServerUnavailableException
 import com.vauthenticator.server.keys.adapter.spring.KeysJWKSource
 import com.vauthenticator.server.keys.domain.KeyDecrypter
 import com.vauthenticator.server.keys.domain.KeyRepository
@@ -23,6 +24,8 @@ import com.vauthenticator.server.oidc.sessionmanagement.SessionManagementFactory
 import com.vauthenticator.server.oidc.sessionmanagement.sendAuthorizationResponse
 import com.vauthenticator.server.oidc.token.IdTokenEnhancer
 import com.vauthenticator.server.oidc.userinfo.UserInfoEnhancer
+import com.vauthenticator.server.oidc.userinfo.UserInfoFailureHandler
+import com.vauthenticator.server.oidc.userinfo.UserInfoUnavailableException
 import com.vauthenticator.server.role.adapter.token.GroupTokenEnhancer
 import com.vauthenticator.server.role.adapter.token.RoleTokenEnhancer
 import org.springframework.beans.factory.annotation.Autowired
@@ -202,8 +205,12 @@ class AuthorizationServerConfig {
         authorizationServerConfigurer.oidc { configurer ->
             configurer.userInfoEndpoint { customizer ->
                 customizer.userInfoMapper { context ->
-                    userInfoEnhancer.oidcUserInfoFrom(context)
-                }
+                    try {
+                        userInfoEnhancer.oidcUserInfoFrom(context)
+                    } catch (e: IdentityServerUnavailableException) {
+                        throw UserInfoUnavailableException(e)
+                    }
+                }.errorResponseHandler(UserInfoFailureHandler())
             }.providerConfigurationEndpoint { customizer ->
                 customizer.providerConfigurationCustomizer { providerConfiguration ->
                     AVAILABLE_SCOPES

@@ -2,36 +2,25 @@ package com.vauthenticator.server.login
 
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.VAuthenticatorApplication
-import com.vauthenticator.server.account.domain.Account
-import com.vauthenticator.server.account.domain.AccountRepository
-import com.vauthenticator.server.account.domain.Date
-import com.vauthenticator.server.account.domain.Phone
-import com.vauthenticator.server.account.domain.UserLocale
-import com.vauthenticator.server.events.FailedLoginLockAppliedEvent
-import com.vauthenticator.server.events.FailedLoginLockReleasedEvent
+import com.vauthenticator.server.account.domain.RefusalReason
 import com.vauthenticator.server.events.VAuthenticatorAuthEvent
 import com.vauthenticator.server.management.init.KeySetUpJob
 import com.vauthenticator.server.oauth2.clientapp.domain.*
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
-import com.vauthenticator.server.role.domain.Role
-import com.vauthenticator.server.role.domain.RoleRepository
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import com.vauthenticator.server.support.ClientAppFixture.aClientApp
 import com.vauthenticator.server.support.EMAIL
 import com.vauthenticator.server.support.JdbcUtils
+import com.vauthenticator.server.support.StubIdentityServer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.boot.builder.SpringApplicationBuilder
-import org.springframework.boot.test.system.CapturedOutput
-import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.ApplicationListener
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.PayloadApplicationEvent
-import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.http.MediaType.TEXT_HTML
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
@@ -52,8 +41,6 @@ import org.springframework.web.util.UriComponentsBuilder
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import tools.jackson.databind.node.ObjectNode
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 import java.util.*
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -62,7 +49,6 @@ private const val WRONG_PASSWORD = "not-the-account-password"
 private const val CLIENT_ID = "a-client-app"
 private const val CLIENT_SECRET = "a-client-secret"
 private const val CALLBACK = "http://a-client-app/callback"
-private const val FAILURES_KEY = "consecutive_failed_logins_$EMAIL"
 
 /**
  * The login form on the whole server: what a password login counts, publishes, stores and puts in the tokens, and what
@@ -73,7 +59,11 @@ class PasswordLoginTest {
     companion object {
         private lateinit var server: ConfigurableApplicationContext
         private lateinit var mvc: MockMvc
-        private lateinit var account: Account
+        private val account = anAccountHolder().copy(
+            emailVerified = true, authorities = setOf("A_ROLE"), groups = setOf("A_GROUP"),
+            birthDate = "1990-12-11", phone = "+39 333 1234567", locale = "it-IT"
+        )
+        private val identityServer = StubIdentityServer()
         private val events = CopyOnWriteArrayList<VAuthenticatorEvent>()
 
         @JvmStatic
@@ -85,7 +75,8 @@ class PasswordLoginTest {
                 "--spring.config.additional-location=file:local/application.yml",
                 "--server.port=0",
                 "--management.server.port=0",
-                "--spring.kafka.bootstrap-servers=127.0.0.1:1"
+                "--spring.kafka.bootstrap-servers=127.0.0.1:1",
+                "--identity-server.base-url=${identityServer.baseUrl}"
             )
             server.addApplicationListener(ApplicationListener<PayloadApplicationEvent<*>> { event ->
                 (event.payload as? VAuthenticatorEvent)?.let(events::add)
@@ -96,16 +87,6 @@ class PasswordLoginTest {
 
             val encoder = server.getBean(VAuthenticatorPasswordEncoder::class.java)
             server.getBean(KeySetUpJob::class.java).execute()
-            server.getBean(RoleRepository::class.java).save(Role("A_ROLE", "a role"))
-            JdbcUtils.jdbcClient.sql("INSERT INTO GROUPS (name, description) VALUES ('A_GROUP', 'a group')").update()
-            account = anAccount().copy(
-                password = encoder.encode(PASSWORD), emailVerified = true,
-                accountNonExpired = true, accountNonLocked = true, credentialsNonExpired = true,
-                authorities = setOf("A_ROLE"), groups = setOf("A_GROUP"),
-                birthDate = Date.isoDateFor("1990-12-11"), phone = Phone.phoneFor("+39 333 1234567"),
-                locale = UserLocale.localeFrom("it-IT")
-            )
-            accounts().create(account)
             server.getBean(ClientApplicationRepository::class.java).save(
                 aClientApp(ClientAppId(CLIENT_ID), password = Secret(encoder.encode(CLIENT_SECRET))).copy(
                     withPkce = WithPkce.disabled,
@@ -122,93 +103,75 @@ class PasswordLoginTest {
 
         @JvmStatic
         @AfterAll
-        fun stopServer() = server.close()
-
-        private fun accounts() = server.getBean(AccountRepository::class.java)
+        fun stopServer() {
+            server.close()
+            identityServer.close()
+        }
     }
 
-    private val redis = server.getBean(StringRedisTemplate::class.java)
     private val session = MockHttpSession()
     private val json = ObjectMapper()
 
     @BeforeEach
     fun setUp() {
-        accounts().save(account)
-        redis.delete(FAILURES_KEY)
+        identityServer.has(account, PASSWORD)
+        identityServer.asked.clear()
         events.clear()
     }
 
+    // what the identity server makes of a check is tested there: CheckPasswordTest (the count, the lock, its release)
+    // and InternalApiContractTest (the events of the lock name the client app and the browser sent here)
     @Test
-    @ExtendWith(OutputCaptureExtension::class)
-    fun `a wrong password counts once`(output: CapturedOutput) {
+    fun `a wrong password is checked once`() {
         logIn(WRONG_PASSWORD, expected = "/login?error")
 
-        assertThat(redis.opsForValue().get(FAILURES_KEY)).isEqualTo("1")
+        assertCheckedOnce()
         assertThat(loginEvents()).containsExactly("AuthenticationFailureBadCredentialsEvent")
         assertThat(events.single().principal).isEqualTo(EMAIL)
-        assertThat(output.out).contains("Account found for $EMAIL username")
     }
 
     @Test
-    fun `an unknown username is refused as a wrong password, and counts for nothing`() {
+    fun `an unknown username is refused as a wrong password`() {
         logIn(PASSWORD, username = "nobody@domain.com", expected = "/login?error")
 
+        assertCheckedOnce()
         assertThat(loginEvents()).containsExactly("AuthenticationFailureBadCredentialsEvent")
-        assertThat(redis.hasKey("consecutive_failed_logins_nobody@domain.com")).isFalse()
     }
 
     @Test
-    fun `the wrong password that reaches the threshold locks the account, for the client app asking`() {
-        authorize()
-        repeat(4) { logIn(WRONG_PASSWORD, expected = "/login?error") }
-        assertThat(events.filterIsInstance<FailedLoginLockAppliedEvent>()).isEmpty()
+    fun `a username no account can have is refused`() {
+        logIn(PASSWORD, username = "nobody\u0000@domain.com", expected = "/login?error")
 
+        assertThat(identityServer.asked).isEmpty()
+        assertThat(loginEvents()).isEmpty()
+    }
+
+    @Test
+    fun `a check says which client app is asking, and for which browser`() {
+        authorize()
         logIn(WRONG_PASSWORD, expected = "/login?error")
 
-        assertThat(loginEvents()).hasSize(5).containsOnly("AuthenticationFailureBadCredentialsEvent")
-        val applied = events.filterIsInstance<FailedLoginLockAppliedEvent>().single()
-        assertThat(applied.clientId).isEqualTo(CLIENT_ID)
-        assertThat(applied.requestContext?.ipAddress).isEqualTo("127.0.0.1")
-        assertThat(accounts().accountFor(EMAIL)!!.lockedUntil).isNotNull()
-
-        logIn(PASSWORD, expected = "/login?error")
-        assertThat(loginEvents().last()).isEqualTo("AuthenticationFailureLockedEvent")
-        assertThat(redis.hasKey(FAILURES_KEY)).isFalse()
+        val check = identityServer.asked("password-check").single()
+        assertThat(check["clientAppId"].asString()).isEqualTo(CLIENT_ID)
+        assertThat(check["context"]["ipAddress"].asString()).isEqualTo("127.0.0.1")
+        assertThat(check["context"]["sessionReference"].asString()).isNotBlank().isNotEqualTo(session.id)
     }
 
     @Test
-    fun `an expired lock is lifted at the next login`() {
-        accounts().save(account.lockUntil(Instant.now().minusSeconds(1).truncatedTo(ChronoUnit.MICROS)))
-
-        logIn(PASSWORD, expected = "/")
-
-        assertThat(events.filterIsInstance<FailedLoginLockReleasedEvent>().single().clientId).isEmpty()
-        assertThat(loginEvents()).contains("AuthenticationSuccessEvent")
-        assertThat(accounts().accountFor(EMAIL)!!.accountNonLocked).isTrue()
-    }
-
-    @Test
-    fun `the state of the account refuses the login, and counts for nothing`() {
+    fun `the state of the account refuses the login`() {
         mapOf(
-            account.lock() to "AuthenticationFailureLockedEvent",
-            account.copy(enabled = false) to "AuthenticationFailureDisabledEvent",
-            account.copy(accountNonExpired = false) to "AuthenticationFailureExpiredEvent",
-            account.copy(credentialsNonExpired = false) to "AuthenticationFailureCredentialsExpiredEvent"
-        ).forEach { (refused, event) ->
+            RefusalReason.LOCKED to "AuthenticationFailureLockedEvent",
+            RefusalReason.DISABLED to "AuthenticationFailureDisabledEvent",
+            RefusalReason.ACCOUNT_EXPIRED to "AuthenticationFailureExpiredEvent",
+            RefusalReason.CREDENTIALS_EXPIRED to "AuthenticationFailureCredentialsExpiredEvent"
+        ).forEach { (refusal, event) ->
             events.clear()
-            accounts().save(refused)
+            identityServer.has(account, PASSWORD, refusal)
 
             logIn(PASSWORD, expected = "/login?error")
 
             assertThat(loginEvents()).containsExactly(event)
         }
-
-        // the lock is told before the password
-        events.clear()
-        accounts().save(account.lock())
-        logIn(WRONG_PASSWORD, expected = "/login?error")
-        assertThat(loginEvents()).containsExactly("AuthenticationFailureLockedEvent")
-        assertThat(redis.hasKey(FAILURES_KEY)).isFalse()
     }
 
     @Test
@@ -217,12 +180,13 @@ class PasswordLoginTest {
     }
 
     @Test
-    fun `the right password resets the count`() {
+    fun `the right password after a wrong one logs in, and is all the identity server is asked`() {
         logIn(WRONG_PASSWORD, expected = "/login?error")
+        identityServer.asked.clear()
 
         logIn(PASSWORD, expected = "/")
 
-        assertThat(redis.hasKey(FAILURES_KEY)).isFalse()
+        assertCheckedOnce()
         assertThat(loginEvents()).containsExactly(
             "AuthenticationFailureBadCredentialsEvent",
             "AuthenticationSuccessEvent", "SessionFixationProtectionEvent", "InteractiveAuthenticationSuccessEvent"
@@ -275,7 +239,7 @@ class PasswordLoginTest {
         assertCarriesRolesAndGroups(tokens["access_token"])
         assertCarriesRolesAndGroups(tokens["id_token"])
 
-        accounts().save(account.lock())
+        identityServer.has(account.copy(accountNonLocked = false), PASSWORD)
 
         val refreshed = tokens("grant_type" to "refresh_token", "refresh_token" to tokens["refresh_token"].asString())
         assertCarriesRolesAndGroups(refreshed["access_token"])
@@ -356,6 +320,9 @@ class PasswordLoginTest {
         assertThat(refused.status).isEqualTo(400)
         assertThat(events).isEmpty()
     }
+
+    private fun assertCheckedOnce() =
+        assertThat(identityServer.asked.map { it.operation }).containsExactly("password-check")
 
     private fun assertRefusedOnce(principal: String) {
         val refused = events.single() as VAuthenticatorAuthEvent

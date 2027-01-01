@@ -1,0 +1,173 @@
+package com.vauthenticator.server.account.adapter.restclient
+
+import com.vauthenticator.server.account.domain.IdentityServerUnavailableException
+import io.mockk.every
+import io.mockk.mockk
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.boot.logging.LogLevel
+import org.springframework.boot.logging.LoggingSystem
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
+import org.springframework.web.client.RestClient
+import tools.jackson.databind.json.JsonMapper
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
+
+private const val PASSWORD = "A_Passw0rd!"
+
+/** The connection to the identity server, over a real socket: a password check that is sent twice counts twice. */
+class IdentityServerConnectionTest {
+
+    private val socket = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
+    private val connections = CopyOnWriteArrayList<Socket>()
+    private val requests = AtomicInteger()
+
+    @AfterEach
+    fun tearDown() {
+        connections.forEach { it.close() }
+        socket.close()
+    }
+
+    @Test
+    fun `a request whose connection is closed without an answer is not sent again`() {
+        serve { it.close() }
+
+        assertOutage()
+        assertThat(requests.get()).isEqualTo(1)
+    }
+
+    @Test
+    fun `a kept connection closed under the next request is not a second request`() {
+        serve { connection ->
+            if (requests.get() == 1) connection.answer("200 OK", "", "{\"outcome\":\"REFUSED\",\"reason\":\"LOCKED\"}")
+            else connection.close()
+        }
+        val checker = checker()
+
+        checker.check("jane", PASSWORD, null)
+        assertThatThrownBy { checker.check("jane", PASSWORD, null) }
+            .isInstanceOf(IdentityServerUnavailableException::class.java)
+
+        assertThat(requests.get()).isEqualTo(2)
+    }
+
+    @Test
+    fun `a connection is used again`() {
+        serve { it.answer("200 OK", "", "{\"outcome\":\"REFUSED\",\"reason\":\"LOCKED\"}") }
+        val checker = checker()
+
+        repeat(3) { checker.check("jane", PASSWORD, null) }
+
+        assertThat(requests.get()).isEqualTo(3)
+        assertThat(connections).hasSize(1)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["302 Found", "307 Temporary Redirect", "308 Permanent Redirect", "503 Service Unavailable"])
+    fun `a redirect is not followed, and a busy server is not asked again`(status: String) {
+        serve { it.answer(status, "Location: http://127.0.0.1:${socket.localPort}/elsewhere\r\nRetry-After: 0\r\n", "") }
+
+        assertOutage()
+        assertThat(requests.get()).isEqualTo(1)
+    }
+
+    @Test
+    fun `no answer in time is an outage, also half way through it`() {
+        serve { }
+        assertOutage()
+
+        serve { connection ->
+            connection.getOutputStream().apply {
+                write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n{".toByteArray())
+                flush()
+            }
+        }
+        assertOutage()
+    }
+
+    @Test
+    fun `a refused connection is an outage`() {
+        socket.close()
+
+        assertOutage()
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension::class)
+    fun `the debug log of the client shows neither who logs in nor the password nor the token`(output: CapturedOutput) {
+        val logging = LoggingSystem.get(javaClass.classLoader)
+        val loggers = listOf("org.springframework.web", "org.springframework.http")
+        loggers.forEach { logging.setLogLevel(it, LogLevel.TRACE) }
+        try {
+            serve { it.answer("200 OK", "", "{\"outcome\":\"REFUSED\",\"reason\":\"LOCKED\"}") }
+            checker().check("jane@example.com", PASSWORD, null)
+        } finally {
+            loggers.forEach { logging.setLogLevel(it, null) }
+        }
+
+        assertThat(output.all).contains("DefaultRestClient")
+            .doesNotContain("jane@example.com", PASSWORD, "an-internal-token")
+    }
+
+    private fun checker(): RestClientPasswordChecker {
+        val tokens = mockk<InternalTokenFactory> { every { token() } returns "an-internal-token" }
+        val client = identityServerRestClient(
+            RestClient.builder(), "http://127.0.0.1:${socket.localPort}", Duration.ofMillis(500), Duration.ofMillis(300)
+        )
+        return RestClientPasswordChecker(IdentityServerClient(client, tokens, JsonMapper.builder().build()))
+    }
+
+    private fun assertOutage() {
+        assertThatThrownBy { checker().check("jane@example.com", PASSWORD, null) }
+            .isInstanceOf(IdentityServerUnavailableException::class.java)
+            .satisfies({ assertThat(it.stackTraceToString()).doesNotContain("jane@example.com", PASSWORD) })
+    }
+
+    @Volatile
+    private var answer: ((Socket) -> Unit)? = null
+
+    private fun serve(answer: (Socket) -> Unit) {
+        val started = this.answer != null
+        this.answer = answer
+        if (started) return
+        thread(isDaemon = true) {
+            while (!socket.isClosed) {
+                val connection = runCatching { socket.accept() }.getOrNull() ?: break
+                connections += connection
+                thread(isDaemon = true) { runCatching { while (connection.readRequest()) this.answer!!(connection) } }
+            }
+        }
+    }
+
+    private fun Socket.readRequest(): Boolean {
+        val input = getInputStream()
+        val head = StringBuilder()
+        while (!head.endsWith("\r\n\r\n")) {
+            val next = input.read()
+            if (next < 0) return false
+            head.append(next.toChar())
+        }
+        val length = Regex("(?i)content-length: (\\d+)").find(head)?.groupValues?.get(1)?.toInt() ?: 0
+        input.readNBytes(length)
+        requests.incrementAndGet()
+        return true
+    }
+
+    private fun Socket.answer(status: String, headers: String, body: String) {
+        getOutputStream().apply {
+            write("HTTP/1.1 $status\r\n${headers}Content-Length: ${body.length}\r\n\r\n$body".toByteArray())
+            flush()
+        }
+    }
+}
