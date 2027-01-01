@@ -42,6 +42,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 private const val PASSWORD = "the-account-password"
 private const val CLIENT_ID = "a-client-app"
+private const val MFA_CLIENT_ID = "an-mfa-client-app"
 private const val CLIENT_SECRET = "a-client-secret"
 private const val CALLBACK = "http://a-client-app/callback"
 private const val APP_ORIGIN = "http://a-client-app"
@@ -93,6 +94,14 @@ class IdentityServerOutageTest {
                     postLogoutRedirectUri = PostLogoutRedirectUri(CALLBACK),
                     accessTokenValidity = TokenTimeToLive(600),
                     refreshTokenValidity = TokenTimeToLive(600)
+                )
+            )
+            server.getBean(ClientApplicationRepository::class.java).save(
+                aClientApp(ClientAppId(MFA_CLIENT_ID)).copy(
+                    withPkce = WithPkce.disabled,
+                    scopes = Scopes.from(Scope.OPEN_ID, Scope.MFA_ALWAYS),
+                    authorizedGrantTypes = AuthorizedGrantTypes.from(AuthorizedGrantType.AUTHORIZATION_CODE),
+                    webServerRedirectUri = CallbackUri(CALLBACK)
                 )
             )
         }
@@ -235,6 +244,20 @@ class IdentityServerOutageTest {
 
         assertUnavailablePage(sent)
         assertUnavailablePage(answered)
+        assertThat(events).isEmpty()
+    }
+
+    @Test
+    fun `a page that asks for another mfa code gets 503`() {
+        logIn(csrf())
+        val pending =
+            page("/oauth2/authorize?response_type=code&scope=openid&client_id=$MFA_CLIENT_ID&redirect_uri=$CALLBACK")
+        assertThat(pending.location).endsWith("/mfa-challenge/send")
+        events.clear()
+
+        val answer = identityServer.whileStopped { api("PUT", "/api/mfa/challenge", "") }
+
+        assertUnavailableJson(answer)
         assertThat(events).isEmpty()
     }
 

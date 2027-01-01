@@ -6,6 +6,9 @@ import jakarta.servlet.ServletException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 
@@ -28,6 +31,14 @@ class IdentityServerUnavailableFilterTest {
         assertThat(response.contentAsString).startsWith("""{"error":"temporarily_unavailable"""")
         assertThat(response.getHeader("Access-Control-Allow-Origin")).isEqualTo("http://an-app")
         assertThat(response.getHeader("Retry-After")).isNull()
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension::class)
+    fun `the log blames no server`(output: CapturedOutput) {
+        uut.doFilter(MockHttpServletRequest("GET", "/api/something"), response) { _, _ -> throw outage }
+
+        assertThat(output.all).contains("No answer about an account: no answer")
     }
 
     @Test

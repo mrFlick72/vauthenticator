@@ -1,10 +1,13 @@
 package com.vauthenticator.server.account.adapter.restclient
 
 import com.vauthenticator.server.account.domain.IdentityServerUnavailableException
+import com.vauthenticator.server.account.domain.PasswordCheck
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.assertj.core.api.Assertions.catchThrowable
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -32,6 +35,7 @@ class IdentityServerConnectionTest {
     private val socket = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
     private val connections = CopyOnWriteArrayList<Socket>()
     private val requests = AtomicInteger()
+    private val tokens = mockk<InternalTokenFactory> { every { token() } returns "an-internal-token" }
 
     @AfterEach
     fun tearDown() {
@@ -104,6 +108,56 @@ class IdentityServerConnectionTest {
     }
 
     @Test
+    fun `a call over the limit is an outage at once, and neither sent nor given a token`() {
+        val checker = checker(maxConcurrentCalls = 1)
+        // the second call is made while the first one waits for its answer
+        lateinit var second: Throwable
+        serve { connection ->
+            second = catchThrowable { checker.check("jane", PASSWORD, null) }
+            connection.answer("200 OK", "", "{\"outcome\":\"REFUSED\",\"reason\":\"LOCKED\"}")
+        }
+
+        assertThat(checker.check("jane", PASSWORD, null)).isInstanceOf(PasswordCheck.Refused::class.java)
+
+        assertThat(second).isInstanceOf(IdentityServerUnavailableException::class.java).hasMessageContaining("not sent")
+        assertThat(requests.get()).isEqualTo(1)
+        verify(exactly = 1) { tokens.token() }
+    }
+
+    @Test
+    fun `a call gives its place back however it ends`() {
+        val checker = checker(maxConcurrentCalls = 1)
+        fun assertFails(message: String) =
+            assertThatThrownBy { checker.check("jane", PASSWORD, null) }.hasMessageContaining(message)
+
+        every { tokens.token() } throws IllegalStateException() andThen "an-internal-token"
+        assertFails("no internal token")
+        serve { }
+        assertFails("no answer")
+        serve { it.close() }
+        assertFails("no answer")
+        serve { it.answer("500 Internal Server Error", "", "") }
+        assertFails("answered 500")
+        serve { it.answer("200 OK", "", "not json") }
+        assertFails("not JSON")
+
+        serve { it.answer("200 OK", "", "{\"outcome\":\"REFUSED\",\"reason\":\"LOCKED\"}") }
+        assertThat(checker.check("jane", PASSWORD, null)).isInstanceOf(PasswordCheck.Refused::class.java)
+    }
+
+    @Test
+    fun `any failure of the client is an outage, named by its class only`() {
+        val failing = RestClient.builder().requestFactory { _, _ -> throw IllegalStateException("for jane@example.com") }
+        val checker =
+            RestClientPasswordChecker(IdentityServerClient(failing.build(), tokens, JsonMapper.builder().build(), 1))
+
+        assertThatThrownBy { checker.check("jane@example.com", PASSWORD, null) }
+            .isInstanceOf(IdentityServerUnavailableException::class.java)
+            .hasMessage("password-check: no answer (IllegalStateException)")
+            .hasNoCause()
+    }
+
+    @Test
     @ExtendWith(OutputCaptureExtension::class)
     fun `the debug log of the client shows neither who logs in nor the password nor the token`(output: CapturedOutput) {
         val logging = LoggingSystem.get(javaClass.classLoader)
@@ -120,12 +174,11 @@ class IdentityServerConnectionTest {
             .doesNotContain("jane@example.com", PASSWORD, "an-internal-token")
     }
 
-    private fun checker(): RestClientPasswordChecker {
-        val tokens = mockk<InternalTokenFactory> { every { token() } returns "an-internal-token" }
+    private fun checker(maxConcurrentCalls: Int = 10): RestClientPasswordChecker {
         val client = identityServerRestClient(
             RestClient.builder(), "http://127.0.0.1:${socket.localPort}", Duration.ofMillis(500), Duration.ofMillis(300)
         )
-        return RestClientPasswordChecker(IdentityServerClient(client, tokens, JsonMapper.builder().build()))
+        return RestClientPasswordChecker(IdentityServerClient(client, tokens, JsonMapper.builder().build(), maxConcurrentCalls))
     }
 
     private fun assertOutage() {

@@ -5,11 +5,10 @@ import com.vauthenticator.server.account.domain.IdentityServerUnavailableExcepti
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.client.RestClient
-import org.springframework.web.client.RestClientException
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
-import java.io.IOException
+import java.util.concurrent.Semaphore
 
 /**
  * Calls the internal API of the identity server (root ADR 0006), once: a request is never sent again, because a
@@ -18,12 +17,22 @@ import java.io.IOException
  *
  * What is asked and answered is never in the URL, nor in the message or cause of an exception: HTTP and JSON
  * libraries quote the text they fail on, so their exceptions are only named.
+ *
+ * @param maxConcurrentCalls how many calls may wait for an answer at once. One more fails without being sent, so that an
+ * identity server that is slow to answer does not hold every thread of this server.
  */
 class IdentityServerClient(
     private val restClient: RestClient,
     private val internalTokenFactory: InternalTokenFactory,
-    private val objectMapper: ObjectMapper
+    private val objectMapper: ObjectMapper,
+    maxConcurrentCalls: Int
 ) {
+
+    init {
+        check(maxConcurrentCalls > 0) { "identity-server.max-concurrent-calls must be more than zero" }
+    }
+
+    private val permits = Semaphore(maxConcurrentCalls)
 
     /** @return what [read] makes of the answer */
     fun <T> ask(operation: String, request: Map<String, Any?>, read: (JsonNode) -> T): T {
@@ -64,6 +73,17 @@ class IdentityServerClient(
         IdentityServerUnavailableException("$operation: answered ${answer.status}")
 
     private fun post(operation: String, request: Map<String, Any?>): Answer {
+        if (!permits.tryAcquire()) {
+            throw IdentityServerUnavailableException("$operation: not sent, too many calls are waiting for an answer")
+        }
+        return try {
+            send(operation, request)
+        } finally {
+            permits.release()
+        }
+    }
+
+    private fun send(operation: String, request: Map<String, Any?>): Answer {
         val token = internalToken(operation)
         // bytes: the debug log of the client writes any other body as text
         val body = objectMapper.writeValueAsString(request.filterValues { it != null }).toByteArray()
@@ -74,15 +94,10 @@ class IdentityServerClient(
                 .accept(MediaType.APPLICATION_JSON)
                 .body(body)
                 .exchange { _, response -> Answer(response.statusCode.value(), response.body.readAllBytes()) }
-        } catch (e: RestClientException) {
-            throw noAnswer(operation, e)
-        } catch (e: IOException) {
-            throw noAnswer(operation, e)
+        } catch (e: Exception) {
+            throw IdentityServerUnavailableException("$operation: no answer (${(e.cause ?: e).javaClass.simpleName})")
         }
     }
-
-    private fun noAnswer(operation: String, e: Exception) =
-        IdentityServerUnavailableException("$operation: no answer (${(e.cause ?: e).javaClass.simpleName})")
 
     private fun internalToken(operation: String): String = try {
         internalTokenFactory.token()

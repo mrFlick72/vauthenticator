@@ -44,6 +44,16 @@ class IdentityServerConfigTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["0", "-1"])
+    fun `no calls at all fails the start`(limit: String) {
+        runner.withPropertyValues("identity-server.base-url=http://127.0.0.1:1", "identity-server.max-concurrent-calls=$limit")
+            .run {
+                assertThat(it.startupFailure).rootCause()
+                    .hasMessage("identity-server.max-concurrent-calls must be more than zero")
+            }
+    }
+
     @Test
     fun `a wait of nothing fails the start`() {
         listOf("connect", "read").forEach { timeout ->

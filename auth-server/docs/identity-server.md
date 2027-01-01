@@ -14,13 +14,15 @@ identity-server:
   base-url: http://identity-server:9097
   connect-timeout: 2s
   read-timeout: 15s
+  max-concurrent-calls: 100
 ```
 
 | Property | Default | |
 |---|---|---|
 | `identity-server.base-url` | none | The address of the identity server. Required: without it the server does not start. |
 | `identity-server.connect-timeout` | `2s` | How long to wait for a connection. |
-| `identity-server.read-timeout` | `15s` | How long to wait for an answer. Keep it above 10 s: a signup or a reset password challenge waits on the identity server until its event is published, up to its `messaging.publish-timeout` (`10s`), and ten logins at once can keep a small identity server busy with password hashes for more than 5 s. |
+| `identity-server.read-timeout` | `15s` | How long to wait for an answer. Keep it above 10 s: a signup or a reset password challenge waits on the identity server until its event is published, up to its `messaging.publish-timeout` (`10s`). Checking a password and publishing an event can take longer than 5 s. |
+| `identity-server.max-concurrent-calls` | `100` | How many calls may wait for an answer at once. One more is not sent: it is an outage at once (below). Keep it well below `server.tomcat.threads.max` (`200`), so that an identity server that is slow to answer does not hold every thread, and client credentials, JWKS and logouts go on. |
 
 The identity server does not have to be running when this server starts.
 
@@ -38,7 +40,7 @@ The identity server does not have to be running when this server starts.
 ## When it does not answer
 
 Only the answers of the contract are answers. Anything else is an outage
-(`IdentityServerUnavailableException`): no connection, no answer in time, another status, an answer that cannot be read
+(`IdentityServerUnavailableException`): no connection, no answer in time, too many calls already waiting, another status, an answer that cannot be read
 or lacks a field, no signature key for the Internal Token. An outage is never told as a wrong password, code or ticket,
 nor as a missing account; it publishes no failure event, uses up no attempt, ticket, code or refresh token, and is not
 remembered.

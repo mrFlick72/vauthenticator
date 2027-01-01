@@ -28,13 +28,16 @@ class IdentityServerConfig {
         objectMapper: ObjectMapper,
         @Value("\${identity-server.base-url:}") baseUrl: String,
         @Value("\${identity-server.connect-timeout:2s}") connectTimeout: Duration,
-        // the identity server may need more than 5s for ten password hashes at once, and a signup or a reset waits up to
-        // its messaging.publish-timeout (10s) for its event
-        @Value("\${identity-server.read-timeout:15s}") readTimeout: Duration
+        // on the identity server, checking a password and publishing an event can take longer than 5s: a signup or a
+        // reset waits up to its messaging.publish-timeout (10s)
+        @Value("\${identity-server.read-timeout:15s}") readTimeout: Duration,
+        // half of Tomcat's 200 threads: the others go on with what asks nothing about accounts
+        @Value("\${identity-server.max-concurrent-calls:100}") maxConcurrentCalls: Int
     ) = IdentityServerClient(
         identityServerRestClient(restClientBuilder, baseUrl, connectTimeout, readTimeout),
         internalTokenFactory,
-        objectMapper
+        objectMapper,
+        maxConcurrentCalls
     )
 
     @Bean

@@ -15,12 +15,14 @@ import com.vauthenticator.server.support.ClientAppFixture.aClientApp
 import com.vauthenticator.server.support.EMAIL
 import com.vauthenticator.server.support.JdbcUtils
 import com.vauthenticator.server.support.StubIdentityServer
+import jakarta.servlet.Filter
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.boot.builder.SpringApplicationBuilder
+import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.ApplicationContextInitializer
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.support.GenericApplicationContext
@@ -76,6 +78,9 @@ class InternalScopeGuardTest {
                     "--identity-server.base-url=${identityServer.baseUrl}"
                 )
             mvc = MockMvcBuilders.webAppContextSetup(server as WebApplicationContext)
+                .addFilters<DefaultMockMvcBuilder>(
+                    server.getBean("identityServerUnavailableFilter", FilterRegistrationBean::class.java).filter as Filter
+                )
                 .apply<DefaultMockMvcBuilder>(springSecurity())
                 .build()
 
@@ -176,6 +181,26 @@ class InternalScopeGuardTest {
         assertThat(identityServer.asked).isEmpty()
     }
 
+    @Test
+    fun `without an identity server an account holder gets no token, and the lambda nothing to add`() {
+        val tokens = authorizationCode("openid profile")
+        identityServer.asked.clear()
+        lambda.runs = 0
+
+        val answer = identityServer.whileAnswering(503) {
+            mvc.perform(
+                post("/oauth2/token").with(httpBasic(CLIENT_ID, CLIENT_SECRET))
+                    .param("grant_type", "refresh_token").param("refresh_token", tokens["refresh_token"].asString())
+            ).andReturn().response
+        }
+
+        assertThat(answer.status).isEqualTo(503)
+        assertThat(answer.contentAsString).contains("temporarily_unavailable").doesNotContain("token")
+        assertThat(identityServer.asked.map { it.operation }).containsExactly("account-lookup")
+        assertThat(lambda.runs).isZero()
+        assertThat(refresh(tokens).has("access_token")).isTrue()
+    }
+
     private fun assertRefused(response: JsonNode) {
         assertThat(response["error"]?.asString()).isEqualTo("invalid_scope")
         assertThat(response.has("access_token")).isFalse()
@@ -217,6 +242,7 @@ class InternalScopeGuardTest {
 
     private class ALambda : LambdaFunction {
         private var claims: Map<String, Any> = emptyMap()
+        var runs = 0
 
         fun addsNothing() {
             claims = emptyMap()
@@ -227,7 +253,7 @@ class InternalScopeGuardTest {
         }
 
         override fun execute(id: LambdaFunctionId, context: LambdaFunctionContext) =
-            LambdaFunctionContext(context.content + claims)
+            LambdaFunctionContext(context.content + claims).also { runs++ }
 
         override fun save(
             name: LambdaFunctionName, content: LambdaFunctionContent, dependencies: LambdaFunctionDependencies

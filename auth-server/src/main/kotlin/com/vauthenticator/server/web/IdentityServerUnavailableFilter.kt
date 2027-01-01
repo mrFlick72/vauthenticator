@@ -30,7 +30,7 @@ class IdentityServerUnavailableFilter(private val calledByAnApp: RequestMatcher)
                 .filterIsInstance<IdentityServerUnavailableException>().firstOrNull()
             if (outage == null || response.isCommitted) throw e
             // the path is left out: it may hold a ticket
-            logger.error("The identity server did not answer: ${outage.message}", outage)
+            logger.error("No answer about an account: ${outage.message}", outage)
             answer(request, response)
         }
 

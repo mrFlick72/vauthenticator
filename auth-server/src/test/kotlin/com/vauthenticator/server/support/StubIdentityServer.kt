@@ -11,6 +11,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -32,6 +33,12 @@ class StubIdentityServer : AutoCloseable {
     private val address: InetSocketAddress
     private lateinit var server: HttpServer
     private lateinit var executor: ExecutorService
+
+    @Volatile
+    private var silence: CountDownLatch? = null
+
+    @Volatile
+    private var onlyAnswer: Int? = null
 
     val asked = CopyOnWriteArrayList<Asked>()
     val baseUrl: String
@@ -80,6 +87,28 @@ class StubIdentityServer : AutoCloseable {
         }
     }
 
+    /** While [use] runs, requests are taken and never answered. */
+    fun <T> whileSilent(use: () -> T): T {
+        val end = CountDownLatch(1)
+        silence = end
+        return try {
+            use()
+        } finally {
+            silence = null
+            end.countDown()
+        }
+    }
+
+    /** While [use] runs, every request is answered with [status] and nothing else. */
+    fun <T> whileAnswering(status: Int, use: () -> T): T {
+        onlyAnswer = status
+        return try {
+            use()
+        } finally {
+            onlyAnswer = null
+        }
+    }
+
     override fun close() = stop()
 
     private fun start(address: InetSocketAddress): InetSocketAddress {
@@ -96,6 +125,8 @@ class StubIdentityServer : AutoCloseable {
         val operation = exchange.requestURI.toString().removePrefix("/internal/")
         val request = json.readTree(exchange.requestBody.readAllBytes())
         asked += Asked(operation, request)
+        silence?.await()
+        onlyAnswer?.let { return exchange.sendResponseHeaders(it, -1) }
         if (exchange.requestHeaders.getFirst("Authorization")?.startsWith("Bearer ey") != true) {
             return exchange.sendResponseHeaders(401, -1)
         }
