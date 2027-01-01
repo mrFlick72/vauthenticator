@@ -8,7 +8,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 /**
- * The administration rules (ADR 0017, ADR 0018) are checked in the use cases, so nothing at runtime stops a writer
+ * The administration rule (ADR 0017) is checked in the use cases, so nothing at runtime stops a writer
  * that forgets the check: this test does, at build time.
  */
 class AdministrationArchitectureTest {
@@ -18,32 +18,16 @@ class AdministrationArchitectureTest {
         .importPackages("com.vauthenticator.server")
 
     @Test
-    fun `every class that writes accounts checks administration`() {
-        assertEveryWriterChecks(
-            repository = "com.vauthenticator.server.account.domain.AccountRepository",
-            writes = setOf("save", "create"),
-            check = "com.vauthenticator.server.account.domain.AccountAdministration"
-        )
-    }
-
-    @Test
-    fun `every class that writes client applications checks administration`() {
-        assertEveryWriterChecks(
-            repository = "com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository",
-            writes = setOf("save", "delete"),
-            check = "com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationAdministration"
-        )
-    }
-
-    @Test
-    fun `every class that writes password lifecycle rules checks who may manage the account`() {
-        assertEveryWriterChecks(
-            repository = "com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleRepository",
-            writes = setOf("store", "delete"),
-            check = "com.vauthenticator.server.account.domain.AccountAdministration",
-            // the job only removes the rules of accounts that no longer exist
-            alsoExempt = setOf("com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleExecutorJob")
-        )
+    fun `every class that writes client applications checks administration, each write with its own check`() {
+        // only checkSave looks at the scopes the client app is about to have
+        mapOf("save" to "checkSave", "delete" to "checkDelete").forEach { (write, checkMethod) ->
+            assertEveryWriterChecks(
+                repository = "com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository",
+                writes = setOf(write),
+                check = "com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationAdministration",
+                checkMethod = checkMethod
+            )
+        }
     }
 
     @Test
@@ -62,14 +46,16 @@ class AdministrationArchitectureTest {
         repository: String,
         writes: Set<String>,
         check: String,
-        alsoExempt: Set<String> = emptySet()
+        checkMethod: String
     ) {
         val writers = classesCalling { it.owner.isAssignableTo(repository) && it.name in writes }
-            .filterNot { isExempt(it) || it in alsoExempt }
-        val checkers = classesCalling { it.owner.name == check }
+            .filterNot { isExempt(it) }
+        val checkers = classesCalling { it.owner.name == check && it.name == checkMethod }
 
-        assertThat(writers).describedAs("writers of $repository").isNotEmpty
-        assertThat(writers - checkers).describedAs("writers of $repository that do not call $check").isEmpty()
+        assertThat(writers).describedAs("callers of $writes of $repository").isNotEmpty
+        assertThat(writers - checkers)
+            .describedAs("callers of $writes of $repository that do not call $check.$checkMethod")
+            .isEmpty()
     }
 
     // a lambda or a nested class belongs to the class it is written in
@@ -81,7 +67,6 @@ class AdministrationArchitectureTest {
 
     private fun topLevelNameOf(javaClass: JavaClass) = javaClass.name.substringBefore('$')
 
-    // repository implementations and decorators delegate writes; tenant setup creates the first Administrators
-    private fun isExempt(className: String) =
-        className.contains(".adapter.") || className.startsWith("com.vauthenticator.server.management.init.")
+    // repository implementations and decorators delegate writes
+    private fun isExempt(className: String) = className.contains(".adapter.")
 }

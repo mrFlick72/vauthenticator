@@ -1,5 +1,7 @@
 # PostgreSQL is the only persistence, with opt-in Redis caches kept correct by evicting on every write
 
+Status: amended by root ADR 0006 for the accounts and roles and their caches, now the identity server's; the rules stand in both servers.
+
 For issue [#402](https://github.com/mrFlick72/vauthenticator/issues/402) DynamoDB support is removed and PostgreSQL becomes unconditional: the `database` profile no longer exists, and neither do the `!database` branches that kept OAuth2 authorizations in Redis. Maintaining two persistence adapters per repository doubled the work for every feature (the Failed-Login Lock of ADR-0011 was already PostgreSQL-only), and PostgreSQL can be deployed in any environment. VAuthenticator is in alpha, so this is a breaking release with no Dynamo-to-PostgreSQL migration: existing Dynamo deployments redeploy from scratch.
 
 The Redis read-through caches that used to wrap only the Dynamo repositories (account, role, client application) are kept and moved onto the JDBC repositories, because a cache in front of the account, role and client application reads is considered essential for production. They stay opt-in (`vauthenticator.cache.<account|role|client-application>.enabled`, default `false`).

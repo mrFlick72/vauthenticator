@@ -7,7 +7,6 @@ import org.springframework.http.ResponseEntity
 
 @Endpoint(id = "tenant-setup")
 class TenantSetUpEndPoint(
-    private val accountSetUpJob: AccountSetUpJob,
     private val clientApplicationSetUpJob: ClientApplicationSetUpJob,
     private val keySetUpJob: KeySetUpJob,
     private val defaultPageSetUpJob: DefaultPageSetUpJob
@@ -15,9 +14,7 @@ class TenantSetUpEndPoint(
 
     @WriteOperation
     fun tenantInit(): ResponseEntity<Unit> {
-        // the communication server's Tenant Setup runs first: the first accounts are sent welcome emails
         defaultPageSetUpJob.execute()
-        accountSetUpJob.execute()
         clientApplicationSetUpJob.execute()
         keySetUpJob.execute()
 

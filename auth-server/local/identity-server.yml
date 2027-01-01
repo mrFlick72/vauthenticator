@@ -1,5 +1,5 @@
-# identity-server configuration for the local environment (docker-compose.yml): nothing calls it yet. It takes the
-# tokens of the auth-server running on the host.
+# identity-server configuration for the local environment (docker-compose.yml). It takes the tokens of the
+# auth-server running on the host, which asks it about accounts.
 spring:
   datasource:
     url: jdbc:postgresql://postgres:5432/identity

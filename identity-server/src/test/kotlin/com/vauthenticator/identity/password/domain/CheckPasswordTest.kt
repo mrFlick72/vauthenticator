@@ -20,8 +20,10 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Clock
 import java.time.Duration
@@ -153,6 +155,15 @@ class CheckPasswordTest {
 
         assertEquals(FailedLoginLockAppliedEvent::class.java, event.captured.javaClass)
         assertEquals(A_CLIENT_APP_ID, event.captured.clientId)
+    }
+
+    @Test
+    fun `a failed login that cannot be counted is an error, not a refusal`() {
+        stored(active)
+        val redisIsDown = IllegalStateException("the count cannot be written")
+        every { consecutiveFailedLogins.increment(EMAIL, LOCK_DURATION) } throws redisIsDown
+
+        assertSame(redisIsDown, assertThrows<IllegalStateException> { check(A_WRONG_PASSWORD) })
     }
 
     @Test

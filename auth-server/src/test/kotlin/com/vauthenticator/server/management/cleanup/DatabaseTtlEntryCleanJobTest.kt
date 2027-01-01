@@ -6,13 +6,12 @@ import com.vauthenticator.server.keys.domain.KeyPurpose.SIGNATURE
 import com.vauthenticator.server.keys.domain.KeyType
 import com.vauthenticator.server.keys.domain.Kid
 import com.vauthenticator.server.keys.domain.MasterKid
-import com.vauthenticator.server.support.AccountTestFixture
 import com.vauthenticator.server.support.ClientAppFixture
+import com.vauthenticator.server.support.EMAIL
 import com.vauthenticator.server.support.JdbcUtils.jdbcClient
 import com.vauthenticator.server.support.JdbcUtils.resetDb
 import com.vauthenticator.server.support.TicketFixture
 import com.vauthenticator.server.ticket.adapter.jdbc.JdbcTicketRepository
-import com.vauthenticator.server.ticket.domain.TicketId
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -20,6 +19,7 @@ import org.junit.jupiter.api.Test
 import tools.jackson.databind.ObjectMapper
 import java.time.Clock
 import java.time.Duration
+
 class DatabaseTtlEntryCleanJobTest {
 
     @BeforeEach
@@ -35,10 +35,9 @@ class DatabaseTtlEntryCleanJobTest {
         val uut = DatabaseTtlEntryCleanJob(jdbcClient, Clock.systemUTC())
 
         val kid = Kid("")
-        val anAccount = AccountTestFixture.anAccount()
         val aClientAppId = ClientAppFixture.aClientAppId()
 
-        ticketRepository.store(TicketFixture.ticketFor("A_TICKET", anAccount.email, aClientAppId.content))
+        ticketRepository.store(TicketFixture.ticketFor("A_TICKET", EMAIL, aClientAppId.content))
         keyStorage.store(
             MasterKid(""),
             kid,

@@ -73,7 +73,7 @@ class PasswordCheckConfig {
     ) = CheckPassword(accountRepository, accountPasswords, passwordHasher, failedLoginLock)
 }
 
-// the authorization server's keys and defaults, so an installation copies its own
+// the keys and defaults the authorization server had, so an installation copies its own values
 @ConfigurationProperties("login.failed-login-lock")
 data class FailedLoginLockConfigProp(
     val threshold: Long = 5,

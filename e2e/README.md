@@ -1,6 +1,7 @@
 # VAuthenticator e2e tests
 
-Browser-driven [Playwright](https://playwright.dev) tests that run the management UI against a real auth-server.
+Browser-driven [Playwright](https://playwright.dev) tests that run the management UI against a real auth-server,
+identity server and communication server.
 
 ## Prerequisites
 
@@ -26,8 +27,9 @@ Browser-driven [Playwright](https://playwright.dev) tests that run the managemen
 `run.sh` builds auth-server, communication-server, identity-server and management-ui from the working tree, starts a
 fresh stack from `docker-compose.yml` (postgres, redis, localstack, mailhog, kafka, communication-server, auth-server,
 identity-server, management-ui), provisions the default tenant via `POST :9096/actuator/tenant-setup` (communication-server, first:
-the auth-server's first accounts are sent welcome emails) then `POST :9091/actuator/tenant-setup`, runs the suite
-and tears the stack down. The identity server is only waited for: nothing calls it yet.
+the first Administrator is sent a welcome email), `POST :9098/actuator/tenant-setup` (identity-server, which creates that
+Administrator) and `POST :9091/actuator/tenant-setup` (auth-server), in this order, runs the suite and tears the stack
+down.
 Extra arguments are passed to `playwright test`.
 
 While writing tests keep the stack up and re-run only Playwright:
@@ -49,9 +51,9 @@ docker compose down -v       # when done
   client app of its own (`support/authorization.ts`) and a browser with no session
 - `pages/`: page objects, one per management UI or auth-server screen; they own locators and actions, specs own assertions
 - `pages/components/`: page objects for the shared management UI components (table, select, confirmation dialog, header)
-- `support/`: test data builders (`aClientApplication()`, `anAccount()`), `AdminApi` (auth-server calls, and the communication server's template api, with the
+- `support/`: test data builders (`aClientApplication()`, `anAccount()`), `AdminApi` (the apis of the auth-server, the identity server and the communication server, with the
   seeded m2m `admin` client, used to arrange data and prove a result), logins as a test account from a fresh browser,
-  and `stack.ts`, which reaches into the containers: server logs, the emails MailHog received, and the SQL for what no
+  and `stack.ts`, which reaches into the containers: server logs, the emails MailHog received, stopping and starting the identity server, and the SQL for what no
   api does (putting an account in a group, #525)
 - the other `tests/*.spec.ts`: scenarios, written against the page objects, one file per management UI section
 - `.documents/` and `.communication-documents/` (gitignored): each server's document storage, created empty by
@@ -73,9 +75,11 @@ Some management UI screens change state that every scenario shares:
 
 - signature keys: `tests/keys.spec.ts` runs in its own `keys` project, after the `chromium` project and serially,
   and only rotates or deletes keys it created
-- telemetry: every page reports to one address, so `tests/telemetry.spec.ts`, which listens there, runs last and alone in its
+- telemetry: every page reports to one address, so `tests/telemetry.spec.ts`, which listens there, runs alone in its
   own `telemetry` project; the servers run with their OpenTelemetry agent on, which writes each span to the container's log,
-  where `support/telemetry.ts` reads those of the authorization and communication servers
+  where `support/telemetry.ts` reads those of the three servers
+- the identity server: `tests/identity-server-outage.spec.ts` stops it, to see what a login then answers, and starts it again;
+  nobody can log in meanwhile, so it runs last and alone in its own project
 - email and SMS templates: only the `MFA` templates are edited, and the original is put back through the communication
   server's template api (`AdminApi`, `COMMUNICATION_SERVER_URL`); the account journeys receive MFA emails meanwhile,
   so an edited template keeps `{{ mfaCode }}`

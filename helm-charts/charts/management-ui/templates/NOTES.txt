@@ -12,6 +12,5 @@ A Gateway API HTTPRoute is also rendered for external access
 {{- if .Values.gateway.enabled }}, bound to a Gateway resource also rendered by this chart{{- end }}.
 {{- end }}
 
-nginx proxies GET /api/config to Values.application.configManagerUpstream at request time.
-Make sure that value points at the config-manager Service backing this release (see the
-config-manager chart's NOTES.txt for its reachable address).
+The browser calls the servers itself: application.idpBaseUrl, apiBaseUrl, communicationBaseUrl and identityBaseUrl must be
+their public addresses, and each server must allow the origin of this UI.

@@ -6,10 +6,10 @@ Four charts are published from this directory:
 
 - `charts/vauthenticator`: VAuthenticator authorization server (`application`), a single-node Kafka
   secured by default, and optional in-namespace Redis and PostgreSQL dependencies from Bitnami
-- `charts/communication-server`: the communication server, which sends the emails and SMS the authorization server
-  requests over Kafka. Install it after `vauthenticator`, in the same namespace
-- `charts/identity-server`: the identity server, which will own accounts, passwords, roles and groups; nothing uses it
-  yet. Install it after `vauthenticator`, in the same namespace
+- `charts/communication-server`: the communication server, which sends the emails and SMS the events of the
+  authorization server and of the identity server call for. Install it after `vauthenticator`, in the same namespace
+- `charts/identity-server`: the identity server, which owns accounts, passwords, roles and groups: nobody can log in
+  without it. Install it after `vauthenticator`, in the same namespace
 - `charts/management-ui`: the standalone management UI static React SPA, served by nginx
 
 ## Usage
@@ -49,13 +49,15 @@ helm lint charts/management-ui \
   --set application.clientApplicationId=vauthenticator-management-ui \
   --set application.redirectUri=http://localhost/callback \
   --set application.apiBaseUrl=http://localhost/api \
-  --set application.communicationBaseUrl=http://localhost:9095
+  --set application.communicationBaseUrl=http://localhost:9095 \
+  --set application.identityBaseUrl=http://localhost:9097
 helm template management-ui charts/management-ui \
   --set application.idpBaseUrl=http://localhost \
   --set application.clientApplicationId=vauthenticator-management-ui \
   --set application.redirectUri=http://localhost/callback \
   --set application.apiBaseUrl=http://localhost/api \
-  --set application.communicationBaseUrl=http://localhost:9095
+  --set application.communicationBaseUrl=http://localhost:9095 \
+  --set application.identityBaseUrl=http://localhost:9097
 ```
 
 ## Redis

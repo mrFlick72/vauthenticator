@@ -29,7 +29,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetu
 class MfaChallengeEndPointWebUsageTest {
     lateinit var mokMvc: MockMvc
 
-    private val account = AccountTestFixture.anAccount()
+    private val account = AccountTestFixture.anAccountHolder()
     private val clientAppId = aClientAppId()
     private val aClientApp = aClientApp(clientAppId).copy(scopes = Scopes.from(Scope.MFA_ALWAYS))
     private val forbiddenClientAppId = aClientAppId()

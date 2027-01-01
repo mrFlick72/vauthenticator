@@ -64,7 +64,7 @@ private val BROWSER = RequestContext(
 )
 
 /**
- * The internal API answers the examples of `internal-api/`, which the tests of the authorization server will read too: a
+ * The internal API answers the examples of `internal-api/`, which the tests of the authorization server read too: a
  * change here is a change of the contract between the two servers.
  */
 @SpringBootTest(

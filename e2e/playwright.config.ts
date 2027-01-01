@@ -5,6 +5,8 @@ export const ADMIN_STORAGE_STATE = '.auth/admin.json';
 export const AUTH_SERVER_URL = 'http://local.api.vauthenticator.com:9090';
 // the communication server, which serves the email and SMS template API
 export const COMMUNICATION_SERVER_URL = 'http://local.api.vauthenticator.com:9095';
+// the identity server, which serves accounts, roles and password lifecycle rules
+export const IDENTITY_SERVER_URL = 'http://local.api.vauthenticator.com:9097';
 // must match the redirect uri registered for the seeded management ui client application
 export const MANAGEMENT_UI_URL = 'http://local.management.vauthenticator.com:8085';
 
@@ -25,7 +27,7 @@ export default defineConfig({
         },
         {
             name: 'chromium',
-            testIgnore: /(keys|telemetry)\.spec\.ts/,
+            testIgnore: /(keys|telemetry|identity-server-outage)\.spec\.ts/,
             use: {...devices['Desktop Chrome'], storageState: ADMIN_STORAGE_STATE},
             dependencies: ['setup'],
         },
@@ -42,6 +44,13 @@ export default defineConfig({
             testMatch: /telemetry\.spec\.ts/,
             use: {...devices['Desktop Chrome'], storageState: ADMIN_STORAGE_STATE},
             dependencies: ['keys'],
+        },
+        {
+            // it stops the identity server, which every other scenario needs: run it alone, last
+            name: 'identity-server-outage',
+            testMatch: /identity-server-outage\.spec\.ts/,
+            use: {...devices['Desktop Chrome']},
+            dependencies: ['telemetry'],
         },
     ],
 });

@@ -1,3 +1,4 @@
+{{- include "vauthenticator.checkValues" . }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -162,11 +163,3 @@ spec:
                 secretKeyRef:
                   name: {{ include "vauthenticator.tenantSetup.communicationServerClientSecretName" . }}
                   key: {{ .Values.application.tenantSetup.communicationServer.clientSecret.key | default "client-secret" }}
-            {{- with include "vauthenticator.tenantSetup.adminPasswordSecretName" . }}
-            # the first Administrator's password, read by the ConfigMap's tenant-setup.admin-account.password
-            - name: TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: {{ . }}
-                  key: {{ include "vauthenticator.tenantSetup.adminPasswordSecretKey" $ }}
-            {{- end }}

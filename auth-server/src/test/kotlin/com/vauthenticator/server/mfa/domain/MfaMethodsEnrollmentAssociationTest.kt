@@ -1,11 +1,11 @@
 package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.server.account.domain.AccountHolders
+import com.vauthenticator.server.account.domain.IdentityServerUnavailableException
 import com.vauthenticator.server.keys.domain.Kid
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.support.AccountTestFixture
 import com.vauthenticator.server.support.TicketFixture
-import com.vauthenticator.server.ticket.domain.Ticket
 import com.vauthenticator.server.ticket.domain.TicketContext
 import com.vauthenticator.server.ticket.domain.TicketId
 import com.vauthenticator.server.ticket.domain.TicketRepository
@@ -18,6 +18,7 @@ import io.mockk.verify
 import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -128,6 +129,17 @@ class MfaMethodsEnrollmentAssociationTest {
             )
         }
         verify { ticketRepository.delete(ticket.ticketId) }
+    }
+
+    @Test
+    fun `no answer about the account uses up neither an attempt nor the ticket`() {
+        every { ticketRepository.loadFor(ticketId) } returns ticket
+        every { accountHolders.find(userName) } throws IdentityServerUnavailableException("no answer")
+
+        assertThrows(IdentityServerUnavailableException::class.java) { underTest.associate(userName, RAW_TICKET, CODE) }
+
+        verify(exactly = 0) { ticketRepository.recordCodeAttempt(any()) }
+        verify(exactly = 0) { ticketRepository.delete(any()) }
     }
 
     @Test
@@ -249,7 +261,7 @@ class MfaMethodsEnrollmentAssociationTest {
                 ticket.copy(
                     context = TicketFixture.ticketContext(
                         userName,
-                        purpose = Ticket.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE
+                        purpose = "emailVerification"
                     )
                 )
 
@@ -260,7 +272,8 @@ class MfaMethodsEnrollmentAssociationTest {
 
     @Test
     fun `when a reset password ticket is used to associate the association fails`() {
-        every { ticketRepository.loadFor(ticketId) } returns ticket.copy(context = TicketContext.resetPasswordContext())
+        every { ticketRepository.loadFor(ticketId) } returns
+                ticket.copy(context = TicketContext(mapOf("purpose" to "resetPassword")))
 
         assertFailsWith(MfaAssociationFailureReason.INVALID_TICKET) { underTest.associate(userName, RAW_TICKET, CODE) }
 

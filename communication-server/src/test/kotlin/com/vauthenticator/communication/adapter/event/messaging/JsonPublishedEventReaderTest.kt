@@ -31,7 +31,7 @@ class JsonPublishedEventReaderTest {
 
     @Test
     fun `an event is read from the contract example, its account apart from the rest of the fact`() {
-        val event = uut.read(contractExample("mfa-challenge-issued-sms.json"))
+        val event = uut.read(authorizationServerExample("mfa-challenge-issued-sms.json"))
 
         assertThat(event).isEqualTo(
             PublishedEvent(
@@ -50,7 +50,7 @@ class JsonPublishedEventReaderTest {
 
     @Test
     fun `a sign-up has no secret`() {
-        val event = uut.read(contractExample("account-signed-up.json"))
+        val event = uut.read(identityServerExample("account-signed-up.json"))
 
         assertThat(event.type).isEqualTo("AccountSignedUp")
         assertThat(event.account).isEqualTo(account)
@@ -83,7 +83,7 @@ class JsonPublishedEventReaderTest {
         )
 
         types.forEach { (example, type) ->
-            val event = uut.read(Files.readString(Path.of("../identity-server/src/test/resources/identity-server-events/$example")))
+            val event = uut.read(identityServerExample(example))
 
             assertThat(event.type).isEqualTo(type)
             assertThat(event.account).isEqualTo(account)
@@ -91,6 +91,9 @@ class JsonPublishedEventReaderTest {
         }
     }
 
-    private fun contractExample(name: String) =
+    private fun authorizationServerExample(name: String) =
         Files.readString(Path.of("../auth-server/src/test/resources/authorization-server-events/$name"))
+
+    private fun identityServerExample(name: String) =
+        Files.readString(Path.of("../identity-server/src/test/resources/identity-server-events/$name"))
 }

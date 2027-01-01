@@ -9,13 +9,15 @@ section: Features · Account lifecycle
 
 Account flows include signup, welcome email, email verification, password reset, and password change. A pending password change must be completed before any application accepts the sign-in. It is presented right after the password, after MFA when the application requires it.
 
-The links these flows send work for a limited time: an email-verification link for 24 hours and a reset-password link for 15 minutes by default. Both are server settings, also exposed by the Helm chart. Verification links sent before upgrading to 0.10 stop working; the account holder asks for a new verification email.
+The account holder sees the pages of the authorization server. The accounts, the password rules and the settings on this page belong to the [identity server](../../architecture/#identity-server) and its Helm chart, except the audit trail, which is turned on in both servers.
+
+The links these flows send work for a limited time: an email-verification link for 24 hours and a reset-password link for 15 minutes by default. Both are settings of the identity server, also exposed by its Helm chart.
 
 Administrators can manage accounts and assign password lifecycle rules through the management UI or management APIs.
 
 ## Failed-login lock
 
-After too many consecutive wrong passwords on the sign-in page, the account is locked for a while and then unlocks on its own. By default five wrong passwords in a row lock the account for one minute; both values are server settings, also exposed by the Helm chart, and a threshold of `0` turns the protection off:
+After too many consecutive wrong passwords on the sign-in page, the account is locked for a while and then unlocks on its own. By default five wrong passwords in a row lock the account for one minute; both values are settings of the identity server, also exposed by its Helm chart, and a threshold of `0` turns the protection off:
 
 ```yaml
 login:
@@ -29,13 +31,16 @@ login:
 - The lock never replaces a lock an administrator set: only an unlocked account gets one, and an administrator can unlock it at any time from the management UI or API.
 - Sessions and tokens issued before the lock keep working, and password reset is not affected.
 
-Existing PostgreSQL databases need a new column before upgrading; the reference below gives the statement.
-
-[Read the failed-login lock reference, with sequence diagrams of each flow](https://github.com/mrFlick72/vauthenticator/blob/main/auth-server/docs/failed-login-lock.md).
+[Read the failed-login lock reference, with sequence diagrams of each flow](https://github.com/mrFlick72/vauthenticator/blob/main/identity-server/docs/failed-login-lock.md).
 
 ## Sign-in audit trail
 
-The server can write an entry to its log for every sign-in step and account event: each password check and MFA check, passed or failed, each sign-out, and signup, password change and reset, failed-login locks and their release, password lifecycle actions and MFA device revocation. It is off by default; turn it on with a server setting, also exposed by the Helm chart as `application.events.enableLoggerConsumer`:
+The servers can write an entry to their log for every sign-in step and account event:
+
+- **Authorization server:** each password check and MFA check, passed or failed, the outcome of the page that asks for a pending password change, each sign-out, and MFA device revocation.
+- **Identity server:** signup, password change and reset, failed-login locks and their release, and password lifecycle actions.
+
+It is off by default. Turn it on in both servers with the same setting, exposed by both Helm charts as `application.events.enableLoggerConsumer`:
 
 ```yaml
 event:
@@ -53,7 +58,7 @@ event:
 
 ## Password lifecycle rules
 
-With PostgreSQL persistence, administrators can configure recurring password reset requirements or a one-time account lock after a specified interval. Rules can be applied to a single account or in bulk using an account pattern.
+Administrators can configure recurring password reset requirements or a one-time account lock after a specified interval. Rules can be applied to a single account or in bulk using an account pattern.
 
 The timer is counted from rule registration or its previous firing, rather than the age of the password. Changing a password does not restart the timer.
 
@@ -61,4 +66,4 @@ The timer is counted from rule registration or its previous firing, rather than 
 
 A recurring reset rule can require an account to reset its password at its next sign-in after each configured interval.
 
-[Read the password lifecycle reference](https://github.com/mrFlick72/vauthenticator/blob/main/auth-server/docs/password-lifecycle.md).
+[Read the password lifecycle reference](https://github.com/mrFlick72/vauthenticator/blob/main/identity-server/docs/password-lifecycle.md).

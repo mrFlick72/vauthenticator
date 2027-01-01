@@ -1,5 +1,7 @@
 # Only an Administrator changes administration, checked in the use cases
 
+Status: amended by root ADR 0006 for the rule on accounts, now checked by the identity server; the rest stands.
+
 `admin:account-writer` could give any account the `VAUTHENTICATOR_ADMIN` role through
 `PUT /api/admin/accounts`, and `admin:client-app-writer` could give any client app the
 `admin:full-access` scope or take over the default `admin` app (VA-SEC-15, issue #365). The rule
@@ -31,12 +33,16 @@ The client-app delete moved out of the controller into `DeleteClientApplication`
 `AdministrationArchitectureTest` (ArchUnit) makes the check impossible to forget: the build fails
 when a class calls `AccountRepository.save`/`create` without calling `AccountAdministration`, or
 `ClientApplicationRepository.save`/`delete` without calling `ClientApplicationAdministration`.
-Repository adapters, which only delegate, and the tenant setup jobs are exempt.
+Repository adapters, which only delegate, are exempt.
+Since [#485](https://github.com/mrFlick72/vauthenticator/issues/485) `ClientApplicationAdministration.checkSave` also
+refuses, for everyone and with `400`, a client app with the scope `internal:identity`, which is reserved to this server's
+own token (root ADR 0006). So the tenant setup job that writes client apps calls the check too.
 
 Tenant setup is the one writer that creates Administrators with no caller. Its `SignUpUse`, private
 to `TenantInitConfig`, is wired on `TenantSetUpAdministration`, a file-private `Administration` that
 always allows. It exists only in the wiring and no request can reach it, so it is not a system
-Administrator that code able to set the security context could claim. The architecture test also
+Administrator that code able to set the security context could claim. The
+`ClientApplicationAdministration` of its client apps is wired the same way. The architecture test also
 fails if any `Administration` other than `SecurityContextAdministration` and
 `TenantSetUpAdministration` appears in main code. `Administration` is deliberately not a
 `fun interface`, so an implementation cannot hide in a lambda the test cannot see.

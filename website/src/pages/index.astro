@@ -15,12 +15,14 @@ import { features, sitePath } from '../data/navigation';
       </div>
       <div class="hero-tags"><span>OAuth2 / OIDC</span><span>Kotlin + Spring Boot</span><span>Helm deployment</span></div>
     </div>
-    <div class="architecture-card" aria-label="Applications connect to the authorization server. The management UI administers it, the communication server sends its emails and SMS, and storage and infrastructure support it.">
+    <div class="architecture-card" aria-label="Applications connect to the authorization server. It asks the identity server about accounts and passwords. The communication server sends the emails and SMS, the management UI administers the three servers, and storage and infrastructure support them.">
       <div class="diagram-caption"><span class="status-dot"></span> The ecosystem at a glance</div>
       <div class="diagram-node applications"><span class="node-icon" aria-hidden="true">↗</span><div><strong>Your applications</strong><small>Web · mobile · APIs</small></div></div>
       <div class="diagram-connector" aria-hidden="true">↓ <span>OAuth2 & OpenID Connect</span></div>
-      <div class="diagram-node server"><span class="node-icon" aria-hidden="true">V</span><div><strong>Authorization server</strong><small>Sign-in · tokens · account lifecycle</small></div></div>
-      <div class="diagram-connector" aria-hidden="true">↓ <span>Email & SMS requests</span></div>
+      <div class="diagram-node server"><span class="node-icon" aria-hidden="true">V</span><div><strong>Authorization server</strong><small>Sign-in · tokens · MFA</small></div></div>
+      <div class="diagram-connector" aria-hidden="true">↓ <span>Password checks</span></div>
+      <div class="diagram-node"><span class="node-icon" aria-hidden="true">☺</span><div><strong>Identity server</strong><small>Accounts · passwords · roles</small></div></div>
+      <div class="diagram-connector" aria-hidden="true">↓ <span>Events of both servers</span></div>
       <div class="diagram-node"><span class="node-icon" aria-hidden="true">✉</span><div><strong>Communication server</strong><small>Templates · email · SMS</small></div></div>
       <div class="diagram-connector" aria-hidden="true">↑ <span>Administration</span></div>
       <div class="diagram-node"><span class="node-icon" aria-hidden="true">☷</span><div><strong>Management UI</strong><small>Clients · accounts · roles · keys</small></div></div>
@@ -30,7 +32,7 @@ import { features, sitePath } from '../data/navigation';
   </section>
   </div>
   <section class="foundation-strip">
-    <div class="shell foundation-inner"><p>Four projects. One ecosystem.</p><span>Authorization server</span><span>Communication server</span><span>Management UI</span><span>Helm charts</span></div>
+    <div class="shell foundation-inner"><p>Five projects. One ecosystem.</p><span>Authorization server</span><span>Identity server</span><span>Communication server</span><span>Management UI</span><span>Helm charts</span></div>
   </section>
   <section class="shell section" id="features">
     <div class="section-heading"><p class="eyebrow">Explore the capabilities</p><h2>More than the sign-in screen.</h2><p>Discover the protocols, account flows, and administration tools that come with VAuthenticator.</p></div>
@@ -42,7 +44,7 @@ import { features, sitePath } from '../data/navigation';
     </div>
   </section>
   <section class="shell section environment-section">
-    <div><p class="eyebrow">Choose your setup</p><h2>Infrastructure options<br />for your environment.</h2><p>Use PostgreSQL for persistence, and plain Java or AWS KMS for key management. Redis supports sessions, caching, and failed sign-in counts. Kafka carries email and SMS requests to the communication server.</p><a class="text-link" href={sitePath('features/customization/')}>Explore the options <span aria-hidden="true">→</span></a></div>
+    <div><p class="eyebrow">Choose your setup</p><h2>Infrastructure options<br />for your environment.</h2><p>Use PostgreSQL for persistence, and plain Java or AWS KMS for key management. Redis supports sessions, caching, and failed sign-in counts. Kafka carries the events that the communication server sends emails and SMS for.</p><a class="text-link" href={sitePath('features/customization/')}>Explore the options <span aria-hidden="true">→</span></a></div>
     <div class="option-list"><div><span>Persistence</span><strong>PostgreSQL</strong></div><div><span>Key management</span><strong>Java crypto / AWS KMS</strong></div><div><span>Documents & assets</span><strong>Filesystem / Amazon S3</strong></div><div><span>Messaging</span><strong>Kafka</strong></div><div><span>Email & SMS</span><strong>SMTP / AWS SNS</strong></div><div><span>Deployment guides</span><strong>Local setup / Kubernetes</strong></div></div>
   </section>
   <section class="shell start-section"><div><p class="eyebrow">Your next step</p><h2>See how VAuthenticator fits.</h2><p>Explore the architecture or follow the local setup documentation.</p></div><a class="button primary" href={sitePath('install/local/')}>Get started <span aria-hidden="true">→</span></a></section>

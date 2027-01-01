@@ -1,12 +1,12 @@
 package com.vauthenticator.server.mask
 
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class SensitiveEmailMaskerTest {
 
-    private val accountMail = anAccount().email
+    private val accountMail = anAccountHolder().email
 
 
     private val uut = SensitiveEmailMasker()

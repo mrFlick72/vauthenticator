@@ -15,7 +15,7 @@ For example, your integration can add application-specific claims based on the a
 
 ## Pages and templates
 
-The sign-in, MFA, signup, password reset and change, email verification and error pages ship in the authorization server as default pages, and the email and SMS templates ship in the communication server as default templates. Each server has its own document store, on Amazon S3 or the filesystem. On a new installation, each server's tenant setup saves its defaults there, and the server uses them from there.
+The sign-in, MFA, signup, password reset and change, email verification and error pages ship in the authorization server as default pages, and the email and SMS templates ship in the communication server as default templates. Each of the two has its own document store, on Amazon S3 or the filesystem. On a new installation, each one's tenant setup saves its defaults there, and the server uses them from there.
 
 - **Templates:** an administrator edits the email and SMS templates from the management UI or the template APIs.
 - **Pages:** an operator replaces a page by uploading their own version to the authorization server's document store, at the same path.
@@ -26,11 +26,11 @@ Read the tenant setup reference of the [authorization server](https://github.com
 
 ## Infrastructure choices
 
-- **Persistence:** PostgreSQL.
+- **Persistence:** PostgreSQL, with a database for the authorization server and one for the identity server.
 - **Key management:** AWS KMS with the `kms` profile, or plain Java cryptography with master-key configuration.
 - **Documents and assets:** filesystem or Amazon S3 storage.
 - **Email and SMS delivery:** SMTP for emails and AWS SNS for SMS, through the communication server.
-- **Messaging:** Kafka, required, between the authorization server and the communication server. The Helm chart runs a secured single-node broker by default, or you can use your own.
+- **Messaging:** Kafka, required, from the authorization server and the identity server to the communication server. The Helm chart runs a secured single-node broker by default, or you can use your own.
 - **Telemetry:** optional. Traces, metrics and logs can go to your OpenTelemetry collector; metrics are also available to Prometheus.
 - **Sessions, cache, and failed sign-in counts:** Redis. Authorizations are stored in PostgreSQL.
 

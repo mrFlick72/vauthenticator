@@ -132,7 +132,7 @@ application:
   # required: the public address of the authorization server's pages, where the verification and reset links lead
   frontChannelBaseUrl: ""
 
-  # required: the browser origins allowed to call the API, the management UI's
+  # required: the browser origins allowed to call the API: the management UI's, and every other browser app's
   cors:
     allowedOrigins: [ ]
 
@@ -150,7 +150,7 @@ application:
       ttl: 1h
       name: identity_role_cache
 
-  # the authorization server's names: copy the values of your installation
+  # the names the vauthenticator chart had: copy the values of your installation
   password:
     # bcrypt or argon2, the same as the authorization server's
     encoder: bcrypt

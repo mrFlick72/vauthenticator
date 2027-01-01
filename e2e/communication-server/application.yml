@@ -1,5 +1,5 @@
 # communication-server configuration for the e2e stack (e2e/docker-compose.yml): it reacts to the auth-server's
-# events on Kafka and sends the emails to mailhog.
+# and the identity-server's events on Kafka and sends the emails to mailhog.
 spring:
   kafka:
     bootstrap-servers: kafka:9092
@@ -26,6 +26,8 @@ communication:
     allowed-origins: http://local.management.vauthenticator.com:8085
   authorization-server:
     base-url: http://auth-server:9090
+  identity-server:
+    base-url: http://identity-server:9097
 
 document:
   engine: file-system

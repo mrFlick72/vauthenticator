@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient.from
+import org.springframework.security.oauth2.server.authorization.settings.OAuth2TokenFormat
 
 @ExtendWith(MockKExtension::class)
 class ClientAppRegisteredClientRepositoryTest {
@@ -97,5 +98,15 @@ class ClientAppRegisteredClientRepositoryTest {
 
         uut.save(from(aRegisteredClient(confidential)).build())
 
+    }
+
+    // an opaque token would not go through the customizer of the JWTs, nor through its InternalScopeGuard
+    @Test
+    fun `the access tokens of every client app are JWTs`() {
+        every { clientApplicationRepository.findOne(ClientAppId("A_CLIENT_APP_ID")) } returns aClientApplication(true)
+
+        val actual = uut.findByClientId("A_CLIENT_APP_ID")
+
+        assertEquals(OAuth2TokenFormat.SELF_CONTAINED, actual.tokenSettings.accessTokenFormat)
     }
 }

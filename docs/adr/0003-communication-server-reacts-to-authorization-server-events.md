@@ -1,5 +1,8 @@
 # The communication server reacts to the authorization server's events
 
+Status: amended by ADR 0006 for the account events, now published by the identity server on a Channel of its own, and for where
+the Welcome Resend reads the account; the rest stands.
+
 For issue [#493](https://github.com/mrFlick72/vauthenticator/issues/493).
 
 Supersedes ADR 0002's Communication Requests; the rest of 0002 (Kafka through the platform's messaging port, the

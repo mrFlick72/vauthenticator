@@ -2,8 +2,8 @@
 
 ## Purpose
 
-Browser-driven end-to-end tests: Playwright drives the management UI against a real auth-server and
-communication server, all built from the working tree. The identity server runs beside them and nothing calls it yet.
+Browser-driven end-to-end tests: Playwright drives the management UI against a real auth-server, identity server and
+communication server, all built from the working tree.
 Use this guide for any work under `e2e`; it takes precedence over the root `AGENTS.md` for this subtree.
 
 ## Stack
@@ -20,9 +20,11 @@ Use this guide for any work under `e2e`; it takes precedence over the root `AGEN
    writable, gitignored `.documents/` and `.communication-documents/` storages the stack mounts
 2. builds the management UI (`management-ui/production-build.sh`)
 3. `docker compose down -v` then `up -d --build`, so every run starts from an empty database
-4. waits for `:9096`, `:9091` and `:9098/actuator/health` (no tenant setup for the identity server yet), then `POST :9096/actuator/tenant-setup` (communication-server: the
-   Default Templates) **before** `POST :9091/actuator/tenant-setup` (auth-server: the first accounts, whose welcome
-   emails need the templates, and the Default Pages; the login page only exists once the setup has run)
+4. waits for `:9096`, `:9091` and `:9098/actuator/health`, then runs the tenant setups **in this order**:
+   `POST :9096/actuator/tenant-setup` (communication-server: the Default Templates), `POST :9098/actuator/tenant-setup`
+   (identity-server: the first Administrator, whose welcome email needs the templates) and
+   `POST :9091/actuator/tenant-setup` (auth-server: the client apps, keys and Default Pages; the login page only exists
+   once this setup has run)
 5. `npx playwright test`, then tears the stack down (skipped with `--keep`)
 
 Playwright runs on the host against the published ports, so the browser uses the same hostnames as the
@@ -52,11 +54,13 @@ The hosts entries are a prerequisite, see `README.md`.
   `div#<id>`). Snackbars that hide after 600ms are not asserted: wait for the api response status instead.
   The error toast and the inline load-failure alert stay long enough to assert: page objects expose them as `failure`.
 - Stub an api failure with `support/api-failures.ts` (`failApiCall`): it answers the call, and its cors preflight,
-  without reaching the auth-server, so a stubbed write changes nothing. Do not use `route.fetch()` for a write.
+  without reaching the server, so a stubbed write changes nothing. Do not use `route.fetch()` for a write.
 - Prefer locating elements by the ids and labels the UI already renders. If a test needs a UI change to be
   locatable, that is a `management-ui` change and must be called out as cross-project.
 - The auth-server's pages and the management UI send telemetry to an address only `support/telemetry.ts` (`startCollector`)
-  listens on; the servers' agent writes its spans to their logs, and `sentByServers` reads those of auth-server and communication-server. Its scenarios belong to the `telemetry` project, which runs alone; each also checks that no secret it used was sent.
+  listens on; the servers' agent writes its spans to their logs, and `sentByServers` reads those of auth-server, communication-server and identity-server. Its scenarios belong to the `telemetry` project, which runs alone; each also checks that no secret it used was sent.
+- `identity-server-outage.spec.ts` stops the identity server, so its project runs last and alone; its `afterEach` starts
+  the server again also when the scenario fails. No other scenario stops a container.
 - `storageState` does not capture `sessionStorage`: do not try to reuse management UI tokens across tests.
 
 ## Commands

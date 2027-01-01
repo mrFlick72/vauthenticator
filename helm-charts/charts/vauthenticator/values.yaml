@@ -207,21 +207,11 @@ application:
     username: ""
     password: ""
   password:
-    history:
-      evaluationLimit: 1
-      maxHistoryAllowedSize: 3
     generatorCriteria:
       upperCaseCharactersSize: 2
       lowerCaseCharactersSize: 2
       specialCharactersSize: 2
       numberCharactersSize: 2
-    policy:
-      minSize: 1
-      minSpecialSymbol: 1
-      enablePasswordReusePrevention: true
-    lifeCycle:
-      # Spring cron expression (six fields, seconds first) for the password lifecycle job.
-      cron: "0 0 * * * *"
 
   masterKey: ACCOUNT_KMS_KEY
   masterKeyContent: xxxxxxxxx
@@ -239,19 +229,20 @@ application:
 
   baseUrl: http://application-example-host.com
 
-  role:
-    protectedFromDelete: ROLE_USER,VAUTHENTICATOR_ADMIN
+  # the identity server, which owns the accounts: this server asks it about them at every login
+  identityServer:
+    # its address inside the cluster: the identity-server chart's Service, in the same namespace
+    baseUrl: http://identity-server:8080
+    # the server's defaults; an empty value is not rendered. Keep readTimeout above the 10 seconds the identity server
+    # waits for Kafka, and maxConcurrentCalls, for each replica, well below the server's 200 threads
+    connectTimeout: 2s
+    readTimeout: 15s
+    maxConcurrentCalls: 100
+    # of those, the ones that are not an account lookup, such as a login: less than maxConcurrentCalls
+    maxConcurrentSlowCalls: 30
 
-  # Opt-in Redis read-through caches; every account write evicts the account cache.
+  # Opt-in Redis read-through cache.
   cache:
-    account:
-      enabled: false
-      ttl: 1h
-      name: account_cache
-    role:
-      enabled: false
-      ttl: 1h
-      name: role_cache
     clientApplication:
       enabled: false
       ttl: 1h
@@ -277,20 +268,10 @@ application:
       otpLength: 6
       otpTimeToLiveInSeconds: 30
 
-  # Failed-Login Lock: after `threshold` consecutive failed logins the account is
-  # locked for `duration` (a Spring duration). A threshold of 0 applies no new locks.
-  login:
-    failedLoginLock:
-      threshold: 5
-      duration: 1m
-
-  # How long a ticket (the one-time proof behind MFA enrollment, reset-password
-  # and email-verification links) can be redeemed, as Spring durations.
+  # How long a ticket (the one-time proof behind MFA enrollment) can be redeemed, as a Spring duration.
   ticket:
     ttl:
       mfaEnrollment: 5m
-      resetPassword: 15m
-      emailVerification: 24h
 
   assetServer:
     onS3:
@@ -345,22 +326,10 @@ application:
     # digits, - and _. Not a secret: anyone who opens a page can read it. Empty: not sent
     ingestKey: ""
 
-  # what POST /actuator/tenant-setup creates: the first Administrator and the management UI client app.
+  # what POST /actuator/tenant-setup creates: the client apps of the management UI and of the
+  # communication server. The first Administrator is made by the identity server's own Tenant Setup.
   # An empty value is not rendered: the server's default (in comments) applies.
   tenantSetup:
-    adminAccount:
-      email: ""              # admin@email.com; also the username
-      firstName: ""          # Admin
-      lastName: ""           # empty
-      birthDate: ""          # not set; yyyy-MM-dd
-      phone: ""              # not set; quoted, e.g. "+39 333 1234567"
-      locale: ""             # not set; a language tag, e.g. it-IT
-      # the password: from passwordSecret when its name is set (a Secret created by you before installing), else
-      # from password, quoted, which the chart keeps in its own Secret <name>-tenant-setup-admin; both empty: secret!
-      password: ""
-      passwordSecret:
-        name: ""
-        key: password
     managementUi:
       redirectUri: ""            # http://local.management.vauthenticator.com:8085/callback
       allowedOrigin: ""          # http://local.management.vauthenticator.com:8085

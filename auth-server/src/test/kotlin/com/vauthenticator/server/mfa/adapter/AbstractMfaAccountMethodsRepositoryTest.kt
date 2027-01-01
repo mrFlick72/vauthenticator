@@ -2,7 +2,7 @@ package com.vauthenticator.server.mfa.adapter
 
 import com.vauthenticator.server.keys.domain.*
 import com.vauthenticator.server.mfa.domain.*
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -16,7 +16,7 @@ abstract class AbstractMfaAccountMethodsRepositoryTest {
 
     val mfaDeviceId = MfaDeviceId("A_MFA_DEVICE_ID")
     val masterKid = MasterKid("")
-    val email = anAccount().email
+    val email = anAccountHolder().email
     val key = Kid("")
 
     @MockK

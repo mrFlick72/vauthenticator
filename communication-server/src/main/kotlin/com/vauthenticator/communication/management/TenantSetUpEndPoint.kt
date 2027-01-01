@@ -6,8 +6,8 @@ import org.springframework.boot.actuate.endpoint.annotation.WriteOperation
 import org.springframework.http.ResponseEntity
 
 /**
- * This server's part of the Tenant Setup. Run it before the authorization server's: that setup creates the first
- * accounts, whose welcome emails need the templates in place. It is for operators only, on the management port.
+ * This server's part of the Tenant Setup. Run it before the identity server's: that setup creates the first
+ * Administrator, whose welcome email needs the templates in place. It is for operators only, on the management port.
  */
 @Endpoint(id = "tenant-setup")
 class TenantSetUpEndPoint(private val setUpDefaultTemplates: SetUpDefaultTemplates) {

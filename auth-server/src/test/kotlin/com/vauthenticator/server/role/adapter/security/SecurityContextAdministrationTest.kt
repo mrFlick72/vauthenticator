@@ -3,7 +3,7 @@ package com.vauthenticator.server.role.adapter.security
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.ADMIN_FULL_ACCESS
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.SAVE_ACCOUNT
 import com.vauthenticator.server.role.domain.AdministrationRequiredException
-import com.vauthenticator.server.role.domain.Role
+import com.vauthenticator.server.role.domain.ADMINISTRATOR_ROLE
 import com.vauthenticator.server.support.SecurityFixture.m2mPrincipalFor
 import com.vauthenticator.server.support.SecurityFixture.principalFor
 import org.junit.jupiter.api.AfterEach
@@ -37,7 +37,7 @@ class SecurityContextAdministrationTest {
 
     @Test
     fun `an access token for an account with the administrator role is an administrator`() {
-        actingAs(principalFor("vauthenticator-management-ui", "admin@email.com", listOf(Role.adminRole().name)))
+        actingAs(principalFor("vauthenticator-management-ui", "admin@email.com", listOf(ADMINISTRATOR_ROLE)))
 
         assertTrue(uut.isAdministrator())
     }
@@ -51,7 +51,7 @@ class SecurityContextAdministrationTest {
 
     @Test
     fun `a browser session is never an administrator even when its account has the administrator role`() {
-        actingAs(principalFor("admin@email.com", listOf(Role.adminRole().name)))
+        actingAs(principalFor("admin@email.com", listOf(ADMINISTRATOR_ROLE)))
 
         assertFalse(uut.isAdministrator())
     }

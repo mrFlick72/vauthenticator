@@ -1,34 +1,24 @@
 package com.vauthenticator.server.account.api
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.vauthenticator.server.account.adapter.local.LocalAccountFlows
-import com.vauthenticator.server.account.domain.Account
-import com.vauthenticator.server.account.domain.AccountAdministration
+import com.fasterxml.jackson.databind.node.ObjectNode
 import com.vauthenticator.server.account.domain.AccountFlows
 import com.vauthenticator.server.account.domain.AccountRegistrationException
 import com.vauthenticator.server.account.domain.NewAccount
+import com.vauthenticator.server.account.domain.PasswordPolicyViolation
 import com.vauthenticator.server.account.web.MailVerificationController
-import com.vauthenticator.server.password.api.ResetPasswordEndPoint
-import com.vauthenticator.server.password.domain.PasswordPolicyViolation
-import com.vauthenticator.server.role.domain.Role
-import com.vauthenticator.server.ticket.domain.InvalidTicketException
-import jakarta.servlet.ServletException
-import com.vauthenticator.server.role.adapter.security.SecurityContextAdministration
-import com.vauthenticator.server.account.domain.AccountRepository
-import com.vauthenticator.server.account.domain.Phone
-import com.vauthenticator.server.account.domain.SaveAccount
-import com.vauthenticator.server.account.domain.signup.SignUpUse
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
+import com.vauthenticator.server.password.api.ResetPasswordEndPoint
 import com.vauthenticator.server.role.domain.PermissionValidator
 import com.vauthenticator.server.support.A_CLIENT_APP_ID
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
 import com.vauthenticator.server.support.ClientAppFixture
 import com.vauthenticator.server.support.EMAIL
 import com.vauthenticator.server.support.SecurityFixture.principalFor
 import com.vauthenticator.server.support.VAUTHENTICATOR_ADMIN
+import com.vauthenticator.server.ticket.domain.InvalidTicketException
 import com.vauthenticator.server.web.ExceptionAdviceController
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
@@ -36,8 +26,8 @@ import io.mockk.junit5.MockKExtension
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
-import io.mockk.slot
 import io.mockk.verify
+import jakarta.servlet.ServletException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
@@ -63,19 +53,15 @@ internal class AccountEndPointTest {
     @MockK
     lateinit var accountFlows: AccountFlows
 
-    @MockK
-    lateinit var accountRepository: AccountRepository
-
     private val objectMapper = ObjectMapper()
 
-    private val representation = AccountRepresentation(
+    private val representation = SignUpRepresentation(
         email = EMAIL,
         password = "secret",
         firstName = "A First Name",
         lastName = "A Last Name",
-        authorities = emptyList(),
         birthDate = "",
-        phone = Phone.nullValue().formattedPhone()
+        phone = ""
     )
 
     private val newAccount = NewAccount(
@@ -84,16 +70,8 @@ internal class AccountEndPointTest {
         firstName = "A First Name",
         lastName = "A Last Name",
         birthDate = "",
-        phone = Phone.nullValue().formattedPhone(),
+        phone = "",
         locale = ""
-    )
-
-    private val masterAccount = anAccount().copy(
-        accountNonExpired = true,
-        emailVerified = false,
-        accountNonLocked = false,
-        credentialsNonExpired = true,
-        enabled = false,
     )
 
     @BeforeEach
@@ -102,14 +80,7 @@ internal class AccountEndPointTest {
     }
 
     @Test
-    internal fun `sign up a new account`() {
-        val clientAppId = ClientAppId(A_CLIENT_APP_ID)
-        every { accountFlows.signUp(newAccount, clientAppId) } just runs
-        every { clientApplicationRepository.findOne(clientAppId) } returns
-            ClientAppFixture.aClientApp(
-                ClientAppId(A_CLIENT_APP_ID)
-            )
-
+    internal fun `an access token without a client app in the session is forbidden`() {
         mokMvc.perform(
             post(ENDPOINT)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -123,9 +94,9 @@ internal class AccountEndPointTest {
                 )
                 .content(objectMapper.writeValueAsString(representation))
         )
-            .andExpect(MockMvcResultMatchers.status().isCreated)
+            .andExpect(MockMvcResultMatchers.status().isForbidden)
 
-        verify { accountFlows.signUp(newAccount, clientAppId) }
+        verify(exactly = 0) { accountFlows.signUp(any(), any()) }
     }
 
     @Test
@@ -150,31 +121,6 @@ internal class AccountEndPointTest {
     }
 
     @Test
-    internal fun `update account details`() {
-        val masterAccount = masterAccount.copy(
-            accountNonExpired = true,
-            emailVerified = true,
-            accountNonLocked = true,
-            credentialsNonExpired = true,
-            enabled = true,
-        )
-        val clientAppId = A_CLIENT_APP_ID
-
-        every { accountRepository.accountFor(EMAIL) } returns masterAccount
-        every { accountRepository.save(masterAccount) } just runs
-
-        mokMvc.perform(
-            MockMvcRequestBuilders.put(ENDPOINT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .principal(principalFor(clientAppId, EMAIL, listOf(VAUTHENTICATOR_ADMIN)))
-                .content(objectMapper.writeValueAsString(representation))
-        )
-            .andExpect(MockMvcResultMatchers.status().isNoContent)
-
-        verify { accountRepository.save(masterAccount) }
-    }
-
-    @Test
     internal fun `sign up a new account like form ui for an already logged in session user`() {
         val clientAppId = ClientAppId(A_CLIENT_APP_ID)
         every { accountFlows.signUp(newAccount, clientAppId) } just runs
@@ -196,98 +142,25 @@ internal class AccountEndPointTest {
     }
 
     @Test
-    internal fun `update account details is unauthorized for a session user`() {
-        mokMvc.perform(
-            MockMvcRequestBuilders.put(ENDPOINT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .principal(principalFor(EMAIL, listOf(VAUTHENTICATOR_ADMIN)))
-                .content(objectMapper.writeValueAsString(representation))
-        )
-            .andExpect(MockMvcResultMatchers.status().isUnauthorized)
-
-        verify(exactly = 0) { accountRepository.save(any()) }
-    }
-
-    @Test
-    internal fun `update account details for an email that is not the principal one is forbidden`() {
-        every { accountRepository.accountFor(EMAIL) } returns masterAccount
-
-        mokMvc.perform(
-            MockMvcRequestBuilders.put(ENDPOINT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .principal(principalFor(A_CLIENT_APP_ID, EMAIL))
-                .content(objectMapper.writeValueAsString(representation.copy(email = "another@email.com")))
-        )
-            .andExpect(MockMvcResultMatchers.status().isForbidden)
-
-        verify(exactly = 0) { accountRepository.save(any()) }
-    }
-
-    @Test
-    internal fun `update account details without an email in the body updates the principal account`() {
-        val storedAccount = masterAccount.copy(groups = setOf("A_STORED_GROUP"))
-        val expected = storedAccount.copy(firstName = "A_NEW_FIRST_NAME")
-
-        every { accountRepository.accountFor(EMAIL) } returns storedAccount
-        every { accountRepository.save(expected) } just runs
-
-        mokMvc.perform(
-            MockMvcRequestBuilders.put(ENDPOINT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .principal(principalFor(A_CLIENT_APP_ID, EMAIL))
-                .content(
-                    objectMapper.writeValueAsString(
-                        representation.copy(
-                            email = "",
-                            firstName = "A_NEW_FIRST_NAME",
-                            lastName = storedAccount.lastName,
-                            groups = listOf("A_REQUEST_GROUP")
-                        )
-                    )
-                )
-        )
-            .andExpect(MockMvcResultMatchers.status().isNoContent)
-
-        verify { accountRepository.save(expected) }
-    }
-
-    @Test
     internal fun `roles and groups in a signup are ignored`() {
         val clientAppId = ClientAppId(A_CLIENT_APP_ID)
+        every { accountFlows.signUp(newAccount, clientAppId) } just runs
         every { clientApplicationRepository.findOne(clientAppId) } returns
             ClientAppFixture.aClientApp(clientAppId).copy(scopes = Scopes.from(Scope.SIGN_UP))
-        val created = slot<Account>()
-        every { accountRepository.create(capture(created)) } just runs
-        val signUpThroughTheRealRepository = mockMvcFor(
-            LocalAccountFlows(
-                SignUpUse(
-                    mockk(relaxed = true),
-                    accountRepository,
-                    AccountAdministration(SecurityContextAdministration()),
-                    mockk(relaxed = true),
-                    mockk(relaxed = true)
-                ),
-                mockk(), mockk(), mockk(), mockk()
-            )
-        )
+        val withRolesAndGroups = objectMapper.valueToTree<ObjectNode>(representation).apply {
+            putArray("authorities").add(VAUTHENTICATOR_ADMIN).add("A_ROLE")
+            putArray("groups").add("A_GROUP")
+        }
 
-        signUpThroughTheRealRepository.perform(
+        mokMvc.perform(
             post(ENDPOINT)
                 .contentType(MediaType.APPLICATION_JSON)
                 .sessionAttr("clientId", A_CLIENT_APP_ID)
-                .content(
-                    objectMapper.writeValueAsString(
-                        representation.copy(
-                            authorities = listOf(VAUTHENTICATOR_ADMIN, "A_ROLE"),
-                            groups = listOf("A_GROUP")
-                        )
-                    )
-                )
+                .content(withRolesAndGroups.toString())
         )
             .andExpect(MockMvcResultMatchers.status().isCreated)
 
-        assertEquals(setOf(Role.defaultRole().name), created.captured.authorities)
-        assertEquals(emptySet<String>(), created.captured.groups)
+        verify { accountFlows.signUp(newAccount, clientAppId) }
     }
 
     // nothing here handles these refusals, so the server answers 500 as before (BrowserFlowsTest)
@@ -300,7 +173,7 @@ internal class AccountEndPointTest {
             .contentType(MediaType.APPLICATION_JSON)
             .sessionAttr("clientId", A_CLIENT_APP_ID)
             .content(objectMapper.writeValueAsString(representation))
-        val existing = AccountRegistrationException("exists", RuntimeException())
+        val existing = AccountRegistrationException("exists")
         listOf(PasswordPolicyViolation("refused"), existing).forEach { refusal ->
             every { accountFlows.signUp(any(), any()) } throws refusal
             assertUnhandled(refusal) { mokMvc.perform(signUp) }
@@ -333,8 +206,7 @@ internal class AccountEndPointTest {
     private fun mockMvcFor(accountFlows: AccountFlows) = standaloneSetup(
         AccountEndPoint(
             PermissionValidator(clientApplicationRepository),
-            accountFlows,
-            SaveAccount(accountRepository, AccountAdministration(SecurityContextAdministration()))
+            accountFlows
         )
     )
         .setControllerAdvice(ExceptionAdviceController())

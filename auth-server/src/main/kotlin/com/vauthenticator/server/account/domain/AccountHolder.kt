@@ -21,3 +21,9 @@ data class AccountHolder(
     val accountNonLocked: Boolean,
     val mandatoryAction: AccountMandatoryAction
 )
+
+enum class AccountMandatoryAction {
+
+    NO_ACTION,
+    RESET_PASSWORD
+}

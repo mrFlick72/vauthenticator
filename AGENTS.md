@@ -1,12 +1,12 @@
 This repository is a monorepo with 8 projects:
 
 - platform -> the starting point of every VAuthenticator application: the shared parent POM and the jar of mechanisms the servers are built on
-- auth-server -> Kotlin OAuth2/OIDC Authorization Server
-- communication-server -> Kotlin server that renders and sends the emails and SMS other servers request over Kafka
-- identity-server -> Kotlin server that will own accounts, passwords, roles and groups; being built (`docs/adr/0006`)
+- auth-server -> Kotlin OAuth2/OIDC Authorization Server: login, sessions, client apps, tokens, MFA and the pages; it asks the identity server about accounts
+- communication-server -> Kotlin server that renders and sends the emails and SMS the events of the other servers call for, over Kafka
+- identity-server -> Kotlin server that owns accounts, passwords, roles and groups (`docs/adr/0006`); nobody can log in without it
 - management-ui -> React/TypeScript admin UI
 - helm-charts -> Helm chart deployment assets
-- e2e -> Playwright end-to-end tests driving management-ui against auth-server and communication-server
+- e2e -> Playwright end-to-end tests driving management-ui against auth-server, identity-server and communication-server
 - website -> Astro public project website served at https://vauthenticator.com
 
 The glossaries are listed in `CONTEXT-MAP.md`; decisions spanning several projects live in the root `docs/adr/`.
@@ -16,9 +16,9 @@ Always use the closest AGENTS.md file. Root instructions apply only when a subtr
 Project boundaries:
 
 - `platform`: `vauthenticator-platform-parent` (build conventions and managed versions), `vauthenticator-platform` (the shared mechanisms: Document storage, then cache, events, i18n, extensions), `vauthenticator-otel-extension` (what the OpenTelemetry agent of the servers' images does beyond its defaults, `docs/adr/0004`) and `platform-browser-telemetry` (the npm script that reports telemetry from the frontends' pages, `docs/adr/0005`); it holds mechanisms, never a server's concepts, and never imports a server. The root `pom.xml` aggregates it with `auth-server`, `communication-server` and `identity-server`, so a platform change is built and tested against the servers in the same change (`docs/adr/0001`)
-- `auth-server`: backend authorization server, local auth-server assets, and auth-server docs
+- `auth-server`: login, sessions, client apps, tokens, MFA, signature keys and the pages an account holder sees, plus the local stack of every server (`auth-server/local`) and auth-server docs; it has no table, rule or admin API about accounts, and asks the identity server (`auth-server/docs/identity-server.md`)
 - `communication-server`: the email and SMS templates, their admin API and Default Templates, the Welcome Resend, and the emails and SMS it sends for the authorization server's and the identity server's events (`docs/adr/0002`, `docs/adr/0003`); each contract belongs to the server that publishes the events (`auth-server/docs/authorization-server-events.md`, `identity-server/docs/identity-server-events.md`), so a change to one is a cross-project change with that server
-- `identity-server`: accounts, the Password Check, locks, password lifecycle, roles and groups, moving out of the authorization server (`docs/adr/0006`); nothing calls it yet. Until the cutover a fix in `account`, `password`, `role`, `ticket` or `failedloginlock` goes to both `auth-server` and `identity-server`, in the same change
+- `identity-server`: accounts, the Password Check, locks, password lifecycle, roles and groups, and their admin API (`docs/adr/0006`). The authorization server calls its internal API, whose contract is the examples in `identity-server/src/test/resources/internal-api`, read by the tests of both: a change to it is a cross-project change with `auth-server`
 - `management-ui`: standalone React admin UI, nginx local serving config, and UI docs
 - `helm-charts`: Kubernetes/Helm packaging and chart documentation
 - `e2e`: end-to-end test suite, its compose stack and e2e-only configuration; it builds `auth-server`, `communication-server`, `identity-server` and `management-ui` from the working tree; a fix in their sources surfaced by e2e is a cross-project change and must be called out
@@ -40,7 +40,7 @@ These rules apply to every project, also where a closer AGENTS.md exists.
 
 This rule applies to every project, also where a closer AGENTS.md exists.
 
-Code that talks to a relational database uses Spring's `JdbcClient`, with named parameters (`:name` in the SQL, `.param("name", value)`) and explicit row mapping (`.query { rs, _ -> ... }`) for rows that become domain types (a single scalar column may use `.query(Type::class.java)`); never inject `JdbcTemplate` or `NamedParameterJdbcTemplate`. `auth-server`'s `JdbcGroupRepository` is the example to follow. A framework class that accepts only `JdbcOperations` gets one built from the `DataSource` in its bean method; the project's AGENTS.md names each such exception.
+Code that talks to a relational database uses Spring's `JdbcClient`, with named parameters (`:name` in the SQL, `.param("name", value)`) and explicit row mapping (`.query { rs, _ -> ... }`) for rows that become domain types (a single scalar column may use `.query(Type::class.java)`); never inject `JdbcTemplate` or `NamedParameterJdbcTemplate`. `identity-server`'s `JdbcGroupRepository` is the example to follow. A framework class that accepts only `JdbcOperations` gets one built from the `DataSource` in its bean method; the project's AGENTS.md names each such exception.
 
 ## HTTP clients
 

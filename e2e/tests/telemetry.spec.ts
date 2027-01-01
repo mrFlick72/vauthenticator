@@ -169,7 +169,7 @@ test.describe('management ui', () => {
     });
 });
 
-// a search for one id finds every step, in the browser and in both servers (#511)
+// a search for one id finds every step, in the browser and in the servers (#511)
 test.describe('a visit', () => {
     test.use({storageState: {cookies: [], origins: []}});
 
@@ -205,11 +205,12 @@ test.describe('a visit', () => {
             'vauthenticator-management-ui: load callback',
             'vauthenticator-management-ui: POST /oauth2/token',
             'vauthenticator: INSERT oauth2_authorization',
+            'vauthenticator-identity: POST /internal/password-check',
         ]));
         // the submitted form, which no traceparent can tie to a page: the token request is in a trace of its page
         await expect.poll(() => {
             const spans = found(visit);
-            const fromPages = new Set(spans.filter(span => span.service !== 'vauthenticator').map(span => span.traceId));
+            const fromPages = new Set(spans.filter(span => ['vauthenticator-management-ui', 'vauthenticator-pages'].includes(span.service)).map(span => span.traceId));
             return spans.filter(span => span.name === 'POST /*' && !fromPages.has(span.traceId)).length;
         }, {timeout: 20_000}).toBe(1);
         expect(visitsIn(visit)).toEqual(new Set([visit]));
@@ -243,10 +244,12 @@ test.describe('a visit', () => {
             'vauthenticator: GET /reset-password/reset-password-challenge-sender',
             'vauthenticator-pages: PUT /api/reset-password-challenge',
             'vauthenticator: PUT /api/reset-password-challenge',
+            'vauthenticator-identity: POST /internal/reset-password-challenge',
             'vauthenticator-communication: JavaMailEMailDelivery.deliver',
             'vauthenticator: GET /reset-password/{ticket}',
             'vauthenticator-pages: PUT /api/reset-password/{ticket}',
             'vauthenticator: PUT /api/reset-password/{ticket}',
+            'vauthenticator-identity: POST /internal/password-reset',
             'vauthenticator-pages: load successful password reset',
         ]));
         expect(visitsIn(visit)).toEqual(new Set([visit]));

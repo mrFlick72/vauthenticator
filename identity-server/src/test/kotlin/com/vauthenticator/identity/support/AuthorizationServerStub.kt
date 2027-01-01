@@ -8,7 +8,11 @@ import com.nimbusds.jose.jwk.gen.RSAKeyGenerator
 import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
 import com.sun.net.httpserver.HttpServer
+import tools.jackson.databind.json.JsonMapper
 import java.net.InetSocketAddress
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.Duration
 import java.time.Instant
 import java.util.Date
 import java.util.UUID
@@ -39,23 +43,28 @@ class AuthorizationServerStub {
                 .build()
         )
 
-    /** What the authorization server calls the internal API with: these claims and no other. */
+    /**
+     * What the authorization server calls the internal API with: the example its own tests compare the real token with,
+     * issued now and signed with the key of this stub.
+     */
     fun internalToken(): String {
+        val example = JsonMapper.builder().build()
+            .readTree(Files.readString(Path.of("src/test/resources/internal-api/internal-token.json")))
+        val claims = JWTClaimsSet.parse(example["claims"].toString())
+        val lifetime = Duration.between(claims.issueTime.toInstant(), claims.expirationTime.toInstant())
         val now = Instant.now()
         return signed(
-            JWTClaimsSet.Builder()
-                .issuer("https://auth.example.com")
-                .audience(listOf("vauthenticator-identity-server"))
-                .claim("scope", listOf("internal:identity"))
+            JWTClaimsSet.Builder(claims)
                 .issueTime(Date.from(now))
-                .expirationTime(Date.from(now.plusSeconds(60)))
+                .expirationTime(Date.from(now + lifetime))
                 .jwtID(UUID.randomUUID().toString())
-                .build()
+                .build(),
+            JWSHeader.parse(example["header"].toString())
         )
     }
 
-    private fun signed(claims: JWTClaimsSet) =
-        SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.keyID).build(), claims)
+    private fun signed(claims: JWTClaimsSet, header: JWSHeader = JWSHeader(JWSAlgorithm.RS256)) =
+        SignedJWT(JWSHeader.Builder(header).keyID(key.keyID).build(), claims)
             .apply { sign(RSASSASigner(key)) }
             .serialize()
 

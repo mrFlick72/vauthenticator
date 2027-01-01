@@ -1,7 +1,8 @@
 # VAuthenticator Identity Server
 
-Will own the accounts, passwords, roles and groups of a tenant, and answer the authorization server whether a password
-is right. It is being built: nothing calls it yet. Its Helm chart is `helm-charts/charts/identity-server`.
+Owns the accounts, passwords, roles and groups of a tenant, and answers the authorization server whether a password is
+right. The authorization server asks it at every login; the management UI and the communication server call its API. Its
+Helm chart is `helm-charts/charts/identity-server`.
 
 See `CONTEXT.md` for the vocabulary and the root `docs/adr/0006` for why it is a separate server.
 
@@ -28,8 +29,8 @@ the ticket of the link authorizes. An Administrator token passes every scope che
 | `PUT /api/groups/{groupId}/roles`       | `admin:group-writer`                     |
 | `DELETE /api/groups/{groupId}`          | `admin:group-eraser`                     |
 
-The password lifecycle rules take `admin:password-lifecycle-editor`. Their requests and answers are the authorization
-server's, see `auth-server/docs/password-lifecycle.md`:
+The password lifecycle rules take `admin:password-lifecycle-editor`. Their requests and answers are in
+`docs/password-lifecycle.md`:
 
 - `GET /api/admin/accounts/{userName}/password/lifecycle`
 - `PUT` and `DELETE /api/admin/accounts/{userName}/password/lifecycle/{action}`
@@ -88,9 +89,12 @@ outside the cluster.
 
 Apply `src/main/resources/data/schema.sql` to the database first: the server does not create its tables.
 
-Then run the Tenant Setup: it creates the role `ROLE_USER`, which must exist before the first signup, and the first
-Administrator. Each server has its own, run in this order: communication server, identity server, authorization server.
-See `docs/management.md`, also for the clean-up of expired Tickets.
+An installation that upgrades from 0.10 copies its accounts instead, and runs no Tenant Setup: see
+`docs/upgrade-0.11.md`.
+
+On a new one, then run the Tenant Setup: it creates the role `ROLE_USER`, which must exist before the first signup, and
+the first Administrator. Each server has its own, run in this order: communication server, identity server,
+authorization server. See `docs/management.md`, also for the clean-up of expired Tickets.
 
 ```yaml
 spring:
@@ -109,7 +113,7 @@ identity:
   authorization-server:                   # required: the keys that verify the tokens of the API's callers
     jwk-set-uri: https://auth.example.com/oauth2/jwks
   cors:
-    allowed-origins: https://management.example.com  # the management UI, which calls the API from the browser
+    allowed-origins: https://management.example.com  # the management UI and every other browser app that calls the API
   role:
     protected-from-delete: ROLE_USER,VAUTHENTICATOR_ADMIN  # the default: these roles cannot be deleted
   cache:
@@ -122,8 +126,7 @@ identity:
       ttl: 1h
       name: identity_account_cache
 
-# password and login keep the authorization server's names: copy the values of your installation.
-# The password values are the defaults of its chart, the login ones its own defaults
+# password and login were the authorization server's until 0.10, with the same names: copy the values of your installation
 password:
   policy:
     minSize: 1
@@ -136,7 +139,7 @@ password:
     cron: "0 0 * * * *"                   # when the lifecycle rules are evaluated, hourly by default; every replica evaluates them
 
 ticket:
-  ttl:                                    # how long the links work, the authorization server's keys and defaults
+  ttl:                                    # how long the links work
     reset-password: 15m
     email-verification: 24h
 
@@ -165,6 +168,9 @@ event:
     enable:
       logger-event-consumer: false        # writes every event to the log, with the username it happened to
 ```
+
+The keys of the authorization server are kept for up to 5 minutes. After one is deleted there, tokens signed with it may
+be accepted for that long: restart every replica of this server to stop that at once.
 
 The server starts when the authorization server or the broker cannot be reached. While the broker is down, what
 publishes an event fails after `messaging.publish-timeout`, with what it had already stored: a signup keeps its account,

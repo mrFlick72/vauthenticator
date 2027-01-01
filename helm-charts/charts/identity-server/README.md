@@ -1,7 +1,8 @@
 # VAuthenticator Identity Server Chart
 
-Deploys the identity server (`identity-server/` in this repository), which will own the accounts, passwords, roles and
-groups of a tenant (root `docs/adr/0006`). It is being built: nothing uses it yet. See `identity-server/README.md` for
+Deploys the identity server (`identity-server/` in this repository), which owns the accounts, passwords, roles and
+groups of a tenant (root `docs/adr/0006`). The authorization server asks it at every login, the management UI and the
+communication server read accounts from it: an installation needs it. See `identity-server/README.md` for
 its API and `identity-server/docs/management.md` for its management endpoints.
 
 ## What it needs
@@ -21,6 +22,9 @@ its API and `identity-server/docs/management.md` for its management endpoints.
 5. on a new tenant only, the Tenant Setups, in this order: communication server, identity server, authorization server
 
 ## Database
+
+To upgrade from 0.10 follow `identity-server/docs/upgrade-0.11.md`: it creates the database, but leaves the schema to the
+copy of the accounts.
 
 Create a database named `identity`, owned by the user of this server, and load into it, as that user, the schema of the
 release you install, `identity-server/src/main/resources/data/schema.sql`: the server does not create its tables.
@@ -79,6 +83,10 @@ Give this Ingress, or HTTPRoute, a host of its own: on the authorization server'
 The management port, 8081, has no authentication and is in no Service, Ingress or HTTPRoute. **Never expose it outside
 the cluster.**
 
+The authorization server's calls carry the passwords people type, and the Service speaks plain HTTP: keep them inside a
+network you trust, or encrypt them with a service mesh or an `https` address in the `vauthenticator` chart's
+`application.identityServer.baseUrl`, and turn on the NetworkPolicy below.
+
 ### NetworkPolicy
 
 Off by default. When on, the pod accepts only the sources named, separately for the two ports; a port with no sources
@@ -112,8 +120,8 @@ networkPolicy:
 ## Tenant Setup
 
 It creates the roles `ROLE_USER` and `VAUTHENTICATOR_ADMIN` and the first Administrator. **Run it on a new tenant only,
-never on a database that already has accounts.** On an existing installation do not run it: its accounts will be
-copied in.
+never on a database that already has accounts.** On an existing installation do not run it: its accounts are copied in
+from the authorization server's database, see `identity-server/docs/upgrade-0.11.md`.
 
 ```bash
 kubectl -n <namespace> port-forward deploy/identity-server 8081:8081
@@ -143,6 +151,10 @@ arrive at the same time, and add replicas (`replicaCount`) for more of them.
 - **Memory**, with `argon2`: each check in progress needs about 16 MiB of heap. The heap may take
   `application.jvm.maxRamPercentage` of the memory limit, so about 600 MiB of the default 1 GiB: enough for some tens of
   checks at once, not for hundreds. Raise the limit for more, or the server runs out of memory.
+
+  The checks that can arrive at once are `application.identityServer.maxConcurrentSlowCalls` of the `vauthenticator`
+  chart (`30`) times the replicas of the authorization server. One replica needs 480 MiB and fits the default; for more,
+  raise the memory limit of each pod or lower `maxConcurrentSlowCalls`.
 
 The chart sets `JAVA_TOOL_OPTIONS`, so the one of an image built on this one is replaced: its options are lost.
 
@@ -174,9 +186,10 @@ change them together with its `kafka.*` values, or point them at an external Kaf
 
 ## Copying your settings
 
-The keys under `application.password`, `application.login`, `application.ticket` and `application.role` are the
-`vauthenticator` chart's: copy your values. `application.password.encoder` is the exception: that chart has no such
-value, and this one must name the algorithm the authorization server uses. Do not copy the cache names: on a shared
+The keys under `application.password`, `application.login`, `application.ticket`, `application.role` and
+`application.tenantSetup.adminAccount` were the `vauthenticator` chart's: copy your values.
+`application.password.encoder` is the exception: that chart has no such value, and this one must name the algorithm the
+authorization server uses. Do not copy the cache names: on a shared
 Redis each server would read what the other cached.
 
 ## Values
@@ -203,7 +216,7 @@ Redis each server would read what the other cached.
 | `application.redis.passwordSecret.name` / `.key` | the Secret with the Redis password; empty name: none | `vauthenticator-redis` / `redis-password` |
 | `application.authorizationServer.baseUrl` | **required**: the authorization server inside the cluster; `/oauth2/jwks` is read there | `""` |
 | `application.frontChannelBaseUrl` | **required**: the public address of the authorization server's pages, for the verification and reset links | `""` |
-| `application.cors.allowedOrigins` | **required**: browser origins allowed to call the API: the management UI's | `[]` |
+| `application.cors.allowedOrigins` | **required**: browser origins allowed to call the API: the management UI's, and those of every other browser app that calls it. The allowed origins of the client apps do not count here | `[]` |
 | `application.role.protectedFromDelete` | roles that cannot be deleted, comma-separated or a list | `ROLE_USER,VAUTHENTICATOR_ADMIN` |
 | `application.cache.account.enabled` / `.ttl` / `.name` | Redis cache of the accounts, without passwords | `false` / `1h` / `identity_account_cache` |
 | `application.cache.role.enabled` / `.ttl` / `.name` | Redis cache of the roles | `false` / `1h` / `identity_role_cache` |

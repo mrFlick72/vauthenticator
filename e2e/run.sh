@@ -60,12 +60,12 @@ wait_for() {
 }
 wait_for communication-server http://localhost:9096/actuator/health
 wait_for auth-server http://localhost:9091/actuator/health
-# nothing calls the identity server yet: it only has to start, so it has no tenant setup below
 wait_for identity-server http://localhost:9098/actuator/health
 
 echo "==> provisioning the default tenant"
-# the communication server's setup first: the auth-server's creates the first accounts, which are sent welcome emails
+# the communication server's setup first: the identity server's creates the first Administrator, who is sent a welcome email
 curl -fs -X POST http://localhost:9096/actuator/tenant-setup
+curl -fs -X POST http://localhost:9098/actuator/tenant-setup
 curl -fs -X POST http://localhost:9091/actuator/tenant-setup
 
 echo "==> running playwright"

@@ -1,11 +1,10 @@
 package com.vauthenticator.server.ticket.adapter
 
+import com.vauthenticator.server.mfa.domain.MfaDeviceId
 import com.vauthenticator.server.support.A_CLIENT_APP_ID
 import com.vauthenticator.server.support.EMAIL
-import com.vauthenticator.server.mfa.domain.MfaDeviceId
 import com.vauthenticator.server.support.TicketFixture.ticketContext
 import com.vauthenticator.server.support.TicketFixture.ticketFor
-import com.vauthenticator.server.ticket.domain.Ticket
 import com.vauthenticator.server.ticket.domain.TicketId
 import com.vauthenticator.server.ticket.domain.TicketRepository
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -127,7 +126,7 @@ abstract class AbstractTicketRepositoryTest {
         val anotherAccount = ticket.copy(ticketId = TicketId("ANOTHER_ACCOUNT"), userName = "another_$EMAIL")
         val emailVerification = ticket.copy(
             ticketId = TicketId("EMAIL_VERIFICATION"),
-            context = ticketContext(EMAIL, purpose = Ticket.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE)
+            context = ticketContext(EMAIL, purpose = "emailVerification")
         )
         listOf(first, second, anotherDevice, anotherAccount, emailVerification).forEach { uut.store(it) }
 

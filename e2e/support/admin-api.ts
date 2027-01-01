@@ -1,5 +1,5 @@
 import {APIRequestContext, expect} from '@playwright/test';
-import {AUTH_SERVER_URL, COMMUNICATION_SERVER_URL} from '../playwright.config';
+import {AUTH_SERVER_URL, COMMUNICATION_SERVER_URL, IDENTITY_SERVER_URL} from '../playwright.config';
 import {ClientApplication} from '../pages/client-application-editor-page';
 
 // the m2m "admin" client application seeded by the tenant-setup actuator endpoint
@@ -21,7 +21,7 @@ export type SignatureKey = {
     ttl: number;
 };
 
-// arranges and inspects data through the auth-server api (and the communication server's template api), so a scenario drives only the screen it covers
+// arranges and inspects data through the apis of the auth-server, the identity server (accounts) and the communication server (templates), so a scenario drives only the screen it covers
 export class AdminApi {
     private constructor(private readonly request: APIRequestContext, private readonly token: string) {
     }
@@ -41,7 +41,7 @@ export class AdminApi {
     }
 
     async signUp(email: string, password: string) {
-        const response = await this.request.post(`${AUTH_SERVER_URL}/api/accounts`, {
+        const response = await this.request.post(`${IDENTITY_SERVER_URL}/api/accounts`, {
             headers: this.headers,
             data: {email, password, firstName: 'E2E', lastName: 'Account'},
         });
@@ -49,13 +49,13 @@ export class AdminApi {
     }
 
     async findAccount(email: string): Promise<AdminAccount> {
-        const response = await this.request.get(`${AUTH_SERVER_URL}/api/admin/accounts/${email}/email`, {headers: this.headers});
+        const response = await this.request.get(`${IDENTITY_SERVER_URL}/api/admin/accounts/${email}/email`, {headers: this.headers});
         expect(response.ok()).toBe(true);
         return response.json();
     }
 
     async saveAccount(account: AdminAccount) {
-        const response = await this.request.put(`${AUTH_SERVER_URL}/api/admin/accounts`, {headers: this.headers, data: account});
+        const response = await this.request.put(`${IDENTITY_SERVER_URL}/api/admin/accounts`, {headers: this.headers, data: account});
         expect(response.status()).toBe(204);
     }
 

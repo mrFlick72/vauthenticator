@@ -1,12 +1,30 @@
-The authorization server is installed. On a new tenant, after the communication server's Tenant Setup, run its own:
-it creates the first Administrator and the management UI client app from application.tenantSetup (see the chart README).
+The authorization server is installed. It needs the identity server, from the identity-server chart, at
+{{ (.Values.application.identityServer).baseUrl | default "http://identity-server:8080" }}: nobody can log in without it.
+
+On a new tenant run the Tenant Setups in this order: communication server, identity server, which creates the first
+Administrator, and then this one, which creates the client apps (see the chart README):
 
   kubectl -n {{ .Release.Namespace }} port-forward deploy/{{ include "vauthenticator.name" . }} 8081:8081
   curl -X POST http://localhost:8081/actuator/tenant-setup
-{{- with .Values.application.tenantSetup.adminAccount }}
-{{- if not (or .passwordSecret.name .password) }}
+{{- $app := .Values.application }}
+{{- $moved := list }}
+{{- range $path := list "password.history" "password.policy" "password.lifeCycle" "role" "login" "cache.account" "cache.role" "ticket.ttl.resetPassword" "ticket.ttl.emailVerification" }}
+{{- $value := $app }}
+{{- range splitList "." $path }}
+{{- $value = ternary (get (default dict $value) .) nil (kindIs "map" $value) }}
+{{- end }}
+{{- if $value }}{{- $moved = append $moved (printf "application.%s" $path) }}{{- end }}
+{{- end }}
+{{- $admin := ($app.tenantSetup).adminAccount | default dict }}
+{{- if or $admin.email $admin.firstName $admin.lastName $admin.birthDate $admin.phone $admin.locale $admin.password ($admin.passwordSecret).name }}
+{{- $moved = append $moved "application.tenantSetup.adminAccount" }}
+{{- end }}
+{{- if $moved }}
 
-WARNING: neither application.tenantSetup.adminAccount.passwordSecret.name nor .password is set, so the first
-Administrator gets the well-known default password secret!. Set one before running the Tenant Setup on a real tenant.
+WARNING: this release has values this chart no longer reads. Give those you have changed, with the same names, to the
+identity-server chart (see "Values that moved to the identity-server chart" in the chart README). Do not copy the cache
+names (application.cache.*.name): keep the ones of that chart.
+{{ range $moved }}
+  {{ . }}
 {{- end }}
 {{- end }}

@@ -14,10 +14,10 @@ That's way we provide one docker compose with all the needed infrastructure and 
     - link: http://local.management.vauthenticator.com:8085/secure/admin/index
     - username: admin@email.com
     - password: secret!
-    - the new user created by the tenant setup actuator endpoint need to be verified, it will make the user usable and its email a valid MFA device, required to login to the management ui
-- the admin user and the management ui URLs above are defaults: the `tenant-setup` properties change them (see [management.md](../docs/management.md))
+    - the new user, created by the identity server's tenant setup, need to be verified, it will make the user usable and its email a valid MFA device, required to login to the management ui
+- the admin user and the management ui URLs above are defaults: the `tenant-setup` properties of the identity server and of the authorization server change them (see the identity server's [management.md](../../identity-server/docs/management.md) for the admin user and the authorization server's [management.md](../docs/management.md) for the URLs)
 
-The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka, Grafana (http://localhost:3000), the communication server, configured by [communication-server.yml](communication-server.yml), and the identity server (`identity-server/`, ports 9097 and 9098, nothing calls it yet), configured by [identity-server.yml](identity-server.yml). The authorization server runs on the host.
+The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka, Grafana (http://localhost:3000), the communication server, configured by [communication-server.yml](communication-server.yml), and the identity server (`identity-server/`, ports 9097 and 9098; the authorization server asks it about accounts), configured by [identity-server.yml](identity-server.yml). The authorization server runs on the host.
 
 From the repo root, build the servers, then start the stack (run both commands again after pulling, or after changing the communication or the identity server; an environment created before the identity server also needs [its database](#the-databases)):
 
@@ -33,10 +33,13 @@ AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local AWS_REGION=eu-central-1 \
   java -jar target/vauthenticator.jar --spring.config.additional-location=file:local/application.yml
 ```
 
-Then provision a default local tenant, the communication server first: the authorization server's setup sends a welcome email, which needs its template in place.
+The identity and communication servers run in containers and read the keys of the authorization server at `host.docker.internal:9090`. The firewall of the host has to let the containers reach that port: if it does not, every login says that the service is not available, and the accounts, roles and templates answer `500`. With `ufw`, for Docker's default networks: `sudo ufw allow from 172.16.0.0/12 to any port 9090 proto tcp`.
+
+Then provision a default local tenant, the communication server first: creating the admin user sends a welcome email, which needs its template in place.
 
 ```shell
 curl -X POST http://localhost:9096/actuator/tenant-setup
+curl -X POST http://localhost:9098/actuator/tenant-setup
 curl -X POST http://local.api.vauthenticator.com:9091/actuator/tenant-setup
 ```
 
@@ -102,4 +105,4 @@ Postgres and plain java key management is an available option
 Postgres is always the persistence. The only available profile is
 - kms to let to use kms as kay manager a plain java implementation is used otherwise
 
-See [profiles.md](../docs/profiles.md) for the datasource, protected roles and the optional caches.
+See [profiles.md](../docs/profiles.md) for the datasource and the optional cache.

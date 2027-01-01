@@ -6,22 +6,27 @@ spring:
       group-id: vauthenticator-communication
       # a new consumer group reads what was published before it first committed, so no event is lost on the first deploy
       auto-offset-reset: earliest
+    listener:
+      # a topic the broker refuses, because its ACLs are not there yet, is asked for again instead of given up
+      auth-exception-retry-interval: 10s
   security:
     oauth2:
       client:
         # the Welcome Resend reads accounts as this client app of the authorization server (root docs/adr/0003);
-        # the secret and the token URI come from the environment
+        # the secret comes from the environment
         registration:
           vauthenticator:
             client-id: vauthenticator-communication-server
             authorization-grant-type: client_credentials
             scope: admin:account-reader
+        provider:
+          vauthenticator:
+            token-uri: ${communication.authorization-server.base-url}/oauth2/token
 
+# required, with no default: communication.authorization-server.base-url, where the token above comes from, and
+# communication.identity-server.base-url, where the Welcome Resend reads accounts (root docs/adr/0006)
 communication:
   # the authorization server's events Channel (auth-server/docs/authorization-server-events.md)
   event-channel: authorization-server-events
   # the identity server's events Channel (identity-server/docs/identity-server-events.md)
   identity-event-channel: identity-server-events
-  identity-server:
-    # where the Welcome Resend reads accounts: the authorization server until accounts move (root docs/adr/0006)
-    base-url: ${communication.authorization-server.base-url}

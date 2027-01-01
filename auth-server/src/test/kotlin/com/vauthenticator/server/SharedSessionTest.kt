@@ -1,13 +1,13 @@
 package com.vauthenticator.server
 
-import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.management.init.KeySetUpJob
 import com.vauthenticator.server.oauth2.clientapp.domain.*
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import com.vauthenticator.server.support.ClientAppFixture.aClientApp
 import com.vauthenticator.server.support.EMAIL
 import com.vauthenticator.server.support.JdbcUtils
+import com.vauthenticator.server.support.StubIdentityServer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
@@ -41,6 +41,7 @@ class SharedSessionTest {
     companion object {
         private lateinit var oneServer: ConfigurableApplicationContext
         private lateinit var anotherServer: ConfigurableApplicationContext
+        private val identityServer = StubIdentityServer()
 
         @JvmStatic
         @BeforeAll
@@ -52,12 +53,7 @@ class SharedSessionTest {
 
             val encoder = oneServer.getBean(VAuthenticatorPasswordEncoder::class.java)
             oneServer.getBean(KeySetUpJob::class.java).execute()
-            oneServer.getBean(AccountRepository::class.java).create(
-                anAccount().copy(
-                    password = encoder.encode(PASSWORD), emailVerified = true,
-                    accountNonExpired = true, accountNonLocked = true, credentialsNonExpired = true
-                )
-            )
+            identityServer.has(anAccountHolder(), PASSWORD)
             oneServer.getBean(ClientApplicationRepository::class.java).save(
                 aClientApp(ClientAppId(CLIENT_ID), password = Secret(encoder.encode(CLIENT_SECRET))).copy(
                     withPkce = WithPkce.disabled,
@@ -75,6 +71,7 @@ class SharedSessionTest {
         fun stopServers() {
             oneServer.close()
             anotherServer.close()
+            identityServer.close()
         }
 
         private fun aServer() = SpringApplicationBuilder(VAuthenticatorApplication::class.java).run(
@@ -82,7 +79,8 @@ class SharedSessionTest {
             "--server.port=0",
             "--management.server.port=0",
             "--spring.kafka.bootstrap-servers=127.0.0.1:1",
-            "--server.servlet.session.timeout=2h"
+            "--server.servlet.session.timeout=2h",
+            "--identity-server.base-url=${identityServer.baseUrl}"
         )
     }
 

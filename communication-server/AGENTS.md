@@ -39,7 +39,7 @@ One domain, split by layer, with a package per feature inside `domain` and `adap
 - `adapter/template`: `document` (the storage layout), `classpath` (the Default Templates in the jar), `jinjava`
 - `adapter/email/javamail`, `adapter/sms/sns`: the deliveries
 - `adapter/welcome/restclient`: `RestClientAccountReader`, which reads the account from
-  `communication.identity-server.base-url` (by default `communication.authorization-server.base-url`) as the client app
+  `communication.identity-server.base-url` (required) as the client app
   `vauthenticator-communication-server` of the authorization server (client credentials,
   `spring.security.oauth2.client.registration.vauthenticator`)
 - `api`: `/api/email-template`, `/api/sms-template`, `/api/sign-up/welcome` (scope `admin:welcome`), their
@@ -83,7 +83,7 @@ One domain, split by layer, with a package per feature inside `domain` and `adap
   an Administrator (`admin:full-access` scope or the `VAUTHENTICATOR_ADMIN` authority) passes. Cover a handler with a
   standalone MockMvc test including "no bearer JWT, even a session administrator → 401".
 - The actuator, including `tenant-setup`, runs on the management port only (`management.server.port`), never exposed
-  outside the cluster. Run this server's Tenant Setup before the authorization server's.
+  outside the cluster. Run this server's Tenant Setup first, then the identity server's and the authorization server's.
 
 ## Build And Test
 

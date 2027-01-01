@@ -1,5 +1,7 @@
 # A Failed-Login Lock reuses the account lock, marked temporary by a lock end time
 
+Status: amended by root ADR 0006 for its owner, now the identity server; the rules stand.
+
 For issue [#211](https://github.com/mrFlick72/vauthenticator/issues/211) an account whose **Consecutive Failed Logins** reach a configured threshold is locked for a configured duration (defaults: 5 failures, `1m`; a threshold of `0` turns it off). The lock reuses the account's existing locked flag instead of a separate lockout concept, to keep one notion of "this account cannot log in". The flag already carries lasting locks (signup waiting for email verification, an admin lock, the lock **Lifecycle Action**), so the temporary lock is told apart by a lock end time stored on the account next to the flag: only a lock with an end time ever expires.
 
 - **Only an unlocked account gets a Failed-Login Lock.** Failed logins against an already-locked account never set an end time, so they can never turn a lasting lock into one that expires.

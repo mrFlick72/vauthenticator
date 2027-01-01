@@ -30,6 +30,12 @@ _Avoid_: mail sent
 The one-time proof a password-reset or email-verification link carries. It belongs to one **Account** and one purpose, is used up when redeemed, and cannot be redeemed after its lifetime. The authorization server has Tickets of its own, for MFA enrollment.
 _Avoid_: token, link (the ticket is what the link carries)
 
+### Events
+
+**System Client**:
+The client identity that actions this server starts itself, such as the password lifecycle job, are attributed to, since no client app is involved. It is not used when a person acts without a client app, such as logging in directly: that action has no client app.
+_Avoid_: anonymous client, null client
+
 ### Locks
 
 **Account Lock**:
@@ -41,7 +47,7 @@ An **Account Lock** applied automatically when **Consecutive Failed Logins** rea
 _Avoid_: block, lockout
 
 **Consecutive Failed Logins**:
-The number of wrong passwords given for an account since its last successful password check. It resets to zero when the password is proven, when a **Failed-Login Lock** is applied or ends, or when no failure has occurred for the lock duration. Only the password step counts: a wrong MFA code is not a failed login. Attempts against usernames with no account count for nothing.
+The number of wrong passwords given for an account since its last successful password check. It resets to zero when the password is proven, when a **Failed-Login Lock** is applied or expires, or when no failure has occurred for the lock duration. Only the password step counts: a wrong MFA code is not a failed login. Attempts against usernames with no account count for nothing.
 _Avoid_: failed attempts (unqualified)
 
 ### Password lifecycle

@@ -25,18 +25,19 @@ other event is ignored. A message past the deadline of its code or link is dropp
 (`authorization-server-events-dead-letter`, `identity-server-events-dead-letter`), any other failure after its retries.
 An event delivered twice sends its message twice.
 
-The server subscribes to `identity-server-events` also where no identity server is installed. On a broker with ACLs,
+On a broker with ACLs,
 its user needs Read and Describe on both events topics, Write and Describe on both dead-letter topics, and Read on
-its consumer group (`vauthenticator-communication`). A topic it is refused is logged and not read until the server is
-restarted; the other topic is still read. A topic that does not exist, on a broker that lets the user see that, is
+its consumer group (`vauthenticator-communication`). A topic it is refused is logged and asked
+for again every 10 seconds (`spring.kafka.listener.auth-exception-retry-interval`); the other topic is still read.
+A topic that does not exist, on a broker that lets the user see that, is
 waited for and read once it is created.
 
 ## Welcome Resend
 
 `PUT /api/sign-up/welcome` with `{"email": "..."}` and a token with the `admin:welcome` scope (or an Administrator's)
 sends an account's welcome email again: `204`, or `404` for an unknown account. The request names the account only, so
-this server reads its values from `GET /api/admin/accounts/{email}/email` at `communication.identity-server.base-url`
-(the authorization server's address unless set), as the client app `vauthenticator-communication-server` (client
+this server reads its values from `GET /api/admin/accounts/{email}/email` at `communication.identity-server.base-url`,
+as the client app `vauthenticator-communication-server` (client
 credentials, `admin:account-reader` only), which the authorization server's tenant setup creates. That API gives the email, the names, `enabled` and `authorities` only: a custom welcome
 template that uses `birthDate`, `phone` or `locale` renders them blank in a resent welcome.
 
@@ -63,17 +64,17 @@ spring:
             client-secret: ${AUTHORIZATION_SERVER_CLIENT_SECRET}  # the authorization server's tenant-setup.communication-server.client-secret
         provider:
           vauthenticator:
-            token-uri: https://auth.example.com/oauth2/token
+            token-uri: https://auth.example.com/oauth2/token  # the default: /oauth2/token of the authorization server below
 
 communication:
   event-channel: authorization-server-events  # default
   identity-event-channel: identity-server-events  # default
   authorization-server:
-    base-url: https://auth.example.com
+    base-url: https://auth.example.com    # where its token comes from
   identity-server:
-    base-url: https://auth.example.com    # where the Welcome Resend reads accounts; default: the authorization server's
+    base-url: http://identity-server:8080 # required: where the Welcome Resend reads accounts
   cors:
-    allowed-origins: https://management.example.com  # the management UI, which calls the template API from the browser
+    allowed-origins: https://management.example.com  # the management UI and every other browser app that calls the API
 
 document:                                 # where the templates are stored (platform Document storage)
   engine: s3                              # or file-system with fs-base-path
@@ -96,6 +97,9 @@ messaging:                                # retries before an event goes to its 
     max-retries: 5
 ```
 
+The keys of the authorization server are kept for up to 5 minutes. After one is deleted there, tokens signed with it may
+be accepted for that long: restart every replica of this server to stop that at once.
+
 AWS credentials use the same switches as the authorization server (`iamUserAwsCredentialsProvider`,
 `iamServiceAccountAwsCredentialsProvider`), falling back to the SDK's default chain; `aws.sns.endpointOverride` and
 `aws.s3.endpointOverride` point at LocalStack locally. The region comes from `AWS_REGION`.
@@ -107,8 +111,8 @@ trace of the request that caused it. See `platform/docs/telemetry.md`.
 
 ## Tenant Setup
 
-For a new tenant, run this server's setup first, then the authorization server's (its first accounts are sent welcome
-emails):
+For a new tenant, run this server's setup first, then the identity server's (its first Administrator is sent a welcome
+email), then the authorization server's:
 
 ```bash
 curl -X POST http://<communication-server>:8081/actuator/tenant-setup

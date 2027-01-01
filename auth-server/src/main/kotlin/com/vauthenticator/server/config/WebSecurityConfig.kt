@@ -39,8 +39,6 @@ import org.springframework.security.web.util.matcher.OrRequestMatcher
 import org.springframework.web.cors.CorsConfigurationSource
 
 
-const val adminRole = "VAUTHENTICATOR_ADMIN"
-
 const val LOG_IN_URL_PAGE = "/login"
 private val WHITE_LIST = arrayOf(
     LOG_IN_URL_PAGE,
@@ -196,7 +194,7 @@ class WebSecurityConfig {
 
     @Bean
     fun failureHandler(): AuthenticationFailureHandler {
-        return SessionSafeFailureHandler("/login?error")
+        return SessionSafeFailureHandler("/login?error", unavailableUrl = "/login?unavailable")
     }
 
 }

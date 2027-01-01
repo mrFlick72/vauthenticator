@@ -10,7 +10,4 @@ class Argon2VAuthenticatorPasswordEncoder(private val passwordEncoder: PasswordE
     override fun encode(password: String): String =
         passwordEncoder.encode(password)
             ?: throw CredentialEncodingException("Unable to encode credential using Argon2VAuthenticatorPasswordEncoder")
-
-    override fun matches(password: String, encodedPassword: String): Boolean =
-        passwordEncoder.matches(password, encodedPassword)
 }

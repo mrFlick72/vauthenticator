@@ -10,8 +10,9 @@ Resend (root `docs/adr/0002`, `docs/adr/0003`).
 1. the `vauthenticator` chart, which runs Kafka (by default) and creates its Secrets, the client secret of
    `vauthenticator-communication-server` included
 2. this chart, in the same namespace
-3. on a new tenant, this server's Tenant Setup, then the authorization server's: the first accounts are sent
-   welcome emails, which need the templates in place
+3. the `identity-server` chart, in the same namespace
+4. on a new tenant, this server's Tenant Setup, then the identity server's, then the authorization server's: the first
+   Administrator is sent a welcome email, which needs the templates in place
 
 ```bash
 helm install communication charts/communication-server \
@@ -45,9 +46,9 @@ kafka:
 The connection is always SASL PLAIN over TLS, trusting `ca.crt`. The names match the `vauthenticator` chart's
 defaults; change them together with its `kafka.*` values, or point them at an external Kafka.
 
-It subscribes to both topics, also where no identity server is installed: on an external Kafka its user needs Read and
+It subscribes to both topics: on an external Kafka its user needs Read and
 Describe on both, Write and Describe on their `-dead-letter` topics, and Read on the `consumerGroup`. A topic it is
-refused is not read until the pods are restarted; the other one is still read.
+refused is logged and asked for again every 10 seconds; the other one is still read.
 
 ## Values
 
@@ -57,10 +58,10 @@ refused is not read until the pods are restarted; the other one is still read.
 | `service.port` | the API port the Service and Ingress expose; the management port (8081, with the Tenant Setup) is never exposed | `8080` |
 | `ingress.*`, `gateway.*`, `httpRoute.*` | public routing for the template API, as in the other charts; `ingress.enabled` and `httpRoute.enabled` are exclusive | Ingress on |
 | `application.authServer.jwkSetUri` | the authorization server's JWKS, inside the cluster: the API accepts only its JWTs | `http://vauthenticator:8080/oauth2/jwks` |
-| `application.authServer.baseUrl` | the authorization server inside the cluster: the Welcome Resend gets a token at `/oauth2/token` and, unless `application.identityServer.baseUrl` is set, reads accounts there | `http://vauthenticator:8080` |
-| `application.identityServer.baseUrl` | where the Welcome Resend reads accounts, inside the cluster. Empty: `application.authServer.baseUrl`, where the accounts are. Keep it empty until the authorization server uses the identity server for its accounts | `""` |
+| `application.authServer.baseUrl` | the authorization server inside the cluster: the Welcome Resend gets a token at `/oauth2/token` | `http://vauthenticator:8080` |
+| `application.identityServer.baseUrl` | where the Welcome Resend reads accounts, inside the cluster: the `identity-server` chart's Service by default | `http://identity-server:8080` |
 | `application.authServer.clientSecret.name` / `.key` | the Secret holding the secret of the client app `vauthenticator-communication-server`: the `vauthenticator` release's by default | `vauthenticator-communication-server-client` / `client-secret` |
-| `application.cors.allowedOrigins` | browser origins allowed to call the template API: the management UI's | `[]` |
+| `application.cors.allowedOrigins` | browser origins allowed to call the template API: the management UI's, and those of every other browser app that calls it. The allowed origins of the client apps do not count here | `[]` |
 | `application.documentRepository.engine` | `s3` or `file-system` | `s3` |
 | `application.documentRepository.bucketName` | required with `s3`: the templates' own bucket, not the authorization server's | `""` |
 | `application.documentRepository.fsBasePath` / `fileSystem.existingClaim` | with `file-system`: an absolute mount path, and a PVC to keep the templates (empty: an `emptyDir`) | `/var/lib/vauthenticator-communication/documents` / `""` |

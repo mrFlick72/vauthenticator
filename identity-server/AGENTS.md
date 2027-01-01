@@ -2,12 +2,11 @@
 
 ## Purpose
 
-The identity server will own accounts, passwords, roles and groups, and be the only server that can say whether a
+The identity server owns accounts, passwords, roles and groups, and is the only server that can say whether a
 password is right. The decision and its trade-offs are in the root `docs/adr/0006`; the vocabulary is in `CONTEXT.md`.
 
-It is being built beside the authorization server, which still owns all of this and does not call it yet (its internal
-API, `/internal/**`, is ready for it). Until the
-cutover a fix in `account`, `password`, `role`, `ticket` or `failedloginlock` goes to both servers.
+The authorization server asks it about accounts through its internal API, `/internal/**`, and keeps the pages, the
+sessions, the tokens and MFA. The management UI and the communication server call `/api/**`.
 
 Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApplication.kt`.
 
@@ -49,6 +48,7 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
     `/api/admin/accounts/**/password/lifecycle` and `InternalPasswordEndPoint`
   - `domain/lifecycle`: `PasswordLifeCycleRules` (what an admin does with the rules), `EvaluatePasswordLifeCycleRules`
     (what the job does) and `PasswordLifeCycleRepository`; `adapter/scheduling` triggers the job
+    (`docs/password-lifecycle.md`)
   - `domain/failedloginlock`: `FailedLoginLock`, its `ConsecutiveFailedLogins` and `FailedLoginLockRepository` ports
     and `FailedLoginLockAppliedEvent`; the release event is in `account`, because an admin unlock publishes it too
   - `adapter/jdbc`, `adapter/redis` (the count of failed logins), `adapter/spring` (bcrypt and Argon2); the two
@@ -80,23 +80,23 @@ paths). It must never be exposed outside the cluster.
 - An endpoint is annotated `@InternalEndPoint`, lives under `/internal`, calls `context.actFor()` before its use case,
   so that events name the browser, and answers types of its own, never `Account`.
 - `src/test/resources/internal-api/*.json` are the contract: `InternalApiContractTest` answers them here and the
-  authorization server's tests will read the same files, so a change to one is a change of both servers.
+  authorization server's tests read the same files, so a change to one is a change of both servers.
 
 ## Configuration
 
 - `identity.authorization-server.jwk-set-uri` (required): the keys that verify the callers' tokens.
 - `identity.front-channel-base-url` (required): where the pages of the verification and reset links are.
 - `identity.cors.allowed-origins`: see below.
-- `tenant-setup.admin-account.*`: the first Administrator, the authorization server's keys and defaults.
+- `tenant-setup.admin-account.*`: the first Administrator.
 - `ticket.ttl.{reset-password,email-verification}`: how long a link works, 15 minutes and 24 hours.
 - `identity.role.protected-from-delete`: the Protected Roles, `ROLE_USER,VAUTHENTICATOR_ADMIN` by default.
 - `identity.cache.role.{enabled,ttl,name}`: the Redis cache of the roles, off by default.
 - `identity.cache.account.{enabled,ttl,name}`: the Redis cache of the accounts, off by default.
-- `password.policy.*`, `password.password-history.*`: the authorization server's keys, with the defaults of its chart.
+- `password.policy.*`, `password.password-history.*`: the password policy and history.
 - `password.password-life-cycle.cron`: when the lifecycle rules are evaluated, hourly by default. A test that starts
   the whole server sets it to `-`, so the job never runs in the middle of another test.
 - `password-encoder.implementation.{bcrypt,argon2}`: see the README.
-- `login.failed-login-lock.{threshold,duration}`: the authorization server's keys and defaults, 5 and 1 minute.
+- `login.failed-login-lock.{threshold,duration}`: the Failed-Login Lock, 5 and 1 minute by default.
 - `event.consumer.enable.logger-event-consumer`: writes every event to the log, off by default.
 - `spring.kafka.*`: the broker. `event.channel`: the events Channel, `identity-server-events` by default.
 
@@ -109,14 +109,14 @@ paths). It must never be exposed outside the cluster.
 - A stored account changes through `AccountRepository.update`, which reads it from the database under a row lock:
   checks on the account belong inside its change, which receives the stored row. Two writes happen outside it:
   `AccountPasswords` writes the password (a completed mandatory change clears the mandatory action with it), and conditional `UPDATE`s
-  (`FailedLoginLockRepository`) apply the Failed-Login Lock and release it when it expires. `update` never writes the
+  (`FailedLoginLockRepository`) apply the Failed-Login Lock and release it when it expires (`docs/failed-login-lock.md`). `update` never writes the
   password.
 - A password is hashed and matched outside any database transaction: both are slow on purpose.
 - The Password Check and the Failed-Login Lock read accounts from `liveAccountRepository`, never the cache: a lock, a
   changed role or a changed password counts at once.
 - Every answer of the Password Check costs one match: the hashing costs the same for an unknown username.
-- The password hashes of both servers must match each other, so the algorithms, their parameters and the property that
-  chooses one change in both or in neither.
+- The accounts copied from the authorization server keep the hashes it made, so a change of an algorithm or of its
+  parameters must still match them.
 - Deleting a role or a group cascades into accounts, so it clears the account cache.
 - Every class that writes accounts (`AccountRepository.update` and `create`, and every method of `AccountPasswords`
   but `hashOf`) or password lifecycle rules (every method of `PasswordLifeCycleRepository` but the finds and
@@ -127,7 +127,7 @@ paths). It must never be exposed outside the cluster.
 - A ticket is read and redeemed for one purpose only. A reset checks the policy and hashes before redeeming, so a
   refused password leaves the link usable.
 - A use case is a plain class in `domain`, named with a verb and run with `execute`; a `@Bean` function creates it.
-- An endpoint that moves here from the authorization server keeps its path, JSON, status codes and scopes.
+- The endpoints that came from the authorization server keep their path, JSON, status codes and scopes.
 - A password, hash, Ticket, link, username or email is never in a URL, log line or span of a new endpoint or client.
   Client-controlled text is logged through `escapedForLog()`.
 - `docs/identity-server-events.md` is the contract of the events Channel, and
@@ -158,6 +158,9 @@ leave `-am` out.
 
 The tests need PostgreSQL on `localhost:5432` (user and password `postgres`) and Redis on `localhost:6379`. They use
 their own database, `identity_test`, and create it when it is missing.
+
+`upgrade/` has the scripts that move an existing installation's accounts here, and `docs/upgrade-0.11.md` the steps.
+`CopyAccountsUpgradeTest` runs them with the `psql` and `pg_dump` of the machine, or with Docker when they are missing.
 
 The image (`application.Dockerfile`, `mrflick72/vauthenticator-identity-k8s`) is built and checked against the JDK floor
 by the root workflow `identity-server-build.yml`, which pushes it to Docker Hub.

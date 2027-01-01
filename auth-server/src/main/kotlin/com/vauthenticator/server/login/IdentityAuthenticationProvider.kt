@@ -4,6 +4,7 @@ import com.vauthenticator.server.account.domain.IdentityServerUnavailableExcepti
 import com.vauthenticator.server.account.domain.PasswordCheck
 import com.vauthenticator.server.account.domain.PasswordChecker
 import com.vauthenticator.server.account.domain.RefusalReason
+import com.vauthenticator.server.account.domain.canBeStored
 import com.vauthenticator.server.extentions.requestedClientAppId
 import com.vauthenticator.server.web.CurrentHttpServletRequestService
 import org.springframework.security.authentication.AccountExpiredException
@@ -43,14 +44,17 @@ class IdentityAuthenticationProvider(
         userDetails: UserDetails, authentication: UsernamePasswordAuthenticationToken
     ) = Unit
 
-    private fun check(username: String, password: String): PasswordCheck =
-        try {
+    private fun check(username: String, password: String): PasswordCheck {
+        if (!username.canBeStored()) throw InternalAuthenticationServiceException("a username no account can have")
+        return try {
             passwordChecker.check(
                 username, password, currentHttpServletRequestService.getServletRequest().requestedClientAppId()
             )
         } catch (e: IdentityServerUnavailableException) {
+            // Spring Security publishes no failure for this class
             throw InternalAuthenticationServiceException(e.message, e)
         }
+    }
 
     private fun exceptionFor(reason: RefusalReason): AuthenticationException = when (reason) {
         RefusalReason.BAD_CREDENTIALS -> BadCredentialsException(message("badCredentials", "Bad credentials"))

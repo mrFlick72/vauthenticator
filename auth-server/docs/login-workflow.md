@@ -5,7 +5,7 @@ After the account holder proves their password, the login workflow decides what 
 1. **MFA challenge**: required by client apps with the `mfa:always` scope. Such an app must also have `mfa:enrollment`, or the MFA page cannot list the account's devices (see [mfa.md](mfa.md)).
 2. **Mandatory password change**: required while the account has the `RESET_PASSWORD` mandatory action.
 
-The password step itself can be refused before the workflow starts: after too many consecutive wrong passwords the account gets a Failed-Login Lock, described in [failed-login-lock.md](failed-login-lock.md).
+The password step itself can be refused before the workflow starts: after too many consecutive wrong passwords the identity server gives the account a Failed-Login Lock.
 
 The vocabulary (Login Workflow, Passed Step, Login-Complete, Second-Factor-Verified Session) is defined in [CONTEXT.md](../CONTEXT.md). The design decisions and the rejected alternatives are in [ADR 0010](adr/0010-login-workflow-checked-at-authorization-request.md). The MFA endpoints are described in [mfa.md](mfa.md).
 
@@ -32,7 +32,7 @@ The engine itself is kept deliberately small for now; its design is to be revisi
 | `MfaLoginWorkflowHandler` | `mfa.domain` | The MFA step (`MFA`). Required when the client app has `mfa:always`; never when no app is asking. Page: `/mfa-challenge/send`. |
 | `ChangePasswordLoginWorkflowHandler` | `password.domain.changepassword` | The password change step (`CHANGE_PASSWORD`). Required while the account has `RESET_PASSWORD`. Page: `/change-password`. |
 | `LoginWorkflowEngine` | `login.workflow` | The ordered steps and `pendingStepFor(userName, clientAppId?, passedSteps)`: the first required step that is not passed, or `null`. Also the form login success handler, and `stepPassed`, which a step page calls once its step is passed: it records the step and resumes the authorization request. |
-| `LoginWorkflowFilter` | `login.workflow` | Runs the workflow on every authorization request in the authorization server security chain. |
+| `LoginWorkflowFilter` | `login.workflow` | Runs the workflow on every authorization request in the authorization server security chain. When the identity server cannot tell whether a password change is pending, the request gets `503` and no code ([identity-server.md](identity-server.md)). |
 | `PassedLoginWorkflowSteps.kt` | `login.workflow` | `HttpSession` extensions that read, add and forget the passed steps. |
 
 ```mermaid

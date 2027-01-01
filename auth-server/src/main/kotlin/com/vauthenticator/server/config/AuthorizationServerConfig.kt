@@ -3,6 +3,7 @@ package com.vauthenticator.server.config
 import com.nimbusds.jose.jwk.source.JWKSource
 import com.nimbusds.jose.proc.SecurityContext
 import com.vauthenticator.server.account.domain.AccountHolders
+import com.vauthenticator.server.account.domain.IdentityServerUnavailableException
 import com.vauthenticator.server.keys.adapter.spring.KeysJWKSource
 import com.vauthenticator.server.keys.domain.KeyDecrypter
 import com.vauthenticator.server.keys.domain.KeyRepository
@@ -15,12 +16,16 @@ import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.AVAILAB
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.OPEN_ID
 import com.vauthenticator.server.oauth2.clientapp.domain.StoreClientApplication
 import com.vauthenticator.server.oauth2.registeredclient.ClientAppRegisteredClientRepository
+import com.vauthenticator.server.oauth2.token.InternalScopeGuard
+import com.vauthenticator.server.oauth2.token.InternalTokenRefusingJwtDecoder
 import com.vauthenticator.server.oauth2.token.OAuth2TokenEnhancer
 import com.vauthenticator.server.oidc.logout.ClearSessionStateLogoutHandler
 import com.vauthenticator.server.oidc.sessionmanagement.SessionManagementFactory
 import com.vauthenticator.server.oidc.sessionmanagement.sendAuthorizationResponse
 import com.vauthenticator.server.oidc.token.IdTokenEnhancer
 import com.vauthenticator.server.oidc.userinfo.UserInfoEnhancer
+import com.vauthenticator.server.oidc.userinfo.UserInfoFailureHandler
+import com.vauthenticator.server.oidc.userinfo.UserInfoUnavailableException
 import com.vauthenticator.server.role.adapter.token.GroupTokenEnhancer
 import com.vauthenticator.server.role.adapter.token.RoleTokenEnhancer
 import org.springframework.beans.factory.annotation.Autowired
@@ -70,9 +75,6 @@ class AuthorizationServerConfig {
     lateinit var oidcIss: String
 
     @Autowired
-    lateinit var accountHolders: AccountHolders
-
-    @Autowired
     lateinit var corsConfigurationSource: CorsConfigurationSource
 
     @Bean
@@ -86,7 +88,7 @@ class AuthorizationServerConfig {
 
     @Bean
     fun jwtDecoder(jwkSource: JWKSource<SecurityContext?>?): JwtDecoder {
-        return OAuth2AuthorizationServerConfiguration.jwtDecoder(jwkSource)
+        return InternalTokenRefusingJwtDecoder(OAuth2AuthorizationServerConfiguration.jwtDecoder(jwkSource))
     }
 
     @Bean
@@ -113,6 +115,9 @@ class AuthorizationServerConfig {
             IdTokenEnhancer(assignedKeys, keyRepository).customize(context)
             LambdaTokenEnhancer(enabled, lambdaName, lambdaFunction, AwsLambdaFunctionContextFactory(accountHolders))
                 .customize(context)
+
+            // last: it reads the claims all the others leave
+            InternalScopeGuard().customize(context)
         }
     }
 
@@ -165,6 +170,7 @@ class AuthorizationServerConfig {
         providerSettings: AuthorizationServerSettings,
         redisTemplate: RedisTemplate<String, String?>,
         loginWorkflowFilter: LoginWorkflowFilter,
+        accountHolders: AccountHolders,
         http: HttpSecurity
     ): SecurityFilterChain {
         http.csrf { it.disable() }.headers { it.frameOptions { it.disable() } }
@@ -199,8 +205,12 @@ class AuthorizationServerConfig {
         authorizationServerConfigurer.oidc { configurer ->
             configurer.userInfoEndpoint { customizer ->
                 customizer.userInfoMapper { context ->
-                    userInfoEnhancer.oidcUserInfoFrom(context)
-                }
+                    try {
+                        userInfoEnhancer.oidcUserInfoFrom(context)
+                    } catch (e: IdentityServerUnavailableException) {
+                        throw UserInfoUnavailableException(e)
+                    }
+                }.errorResponseHandler(UserInfoFailureHandler())
             }.providerConfigurationEndpoint { customizer ->
                 customizer.providerConfigurationCustomizer { providerConfiguration ->
                     AVAILABLE_SCOPES

@@ -1,7 +1,7 @@
 package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.platform.events.SensitivePayload
-import com.vauthenticator.server.account.domain.AccountProfile
+import com.vauthenticator.server.account.domain.AccountHolder
 import java.time.Instant
 
 /**
@@ -10,7 +10,7 @@ import java.time.Instant
  * part of the event; how it reaches the channel is up to the servers that react to it.
  */
 data class IssuedMfaChallenge(
-    val account: AccountProfile,
+    val account: AccountHolder,
     val mfaMethod: MfaMethod,
     val mfaChannel: String,
     val mfaCode: String,

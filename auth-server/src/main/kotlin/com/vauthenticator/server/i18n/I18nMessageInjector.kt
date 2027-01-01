@@ -22,8 +22,11 @@ class I18nMessageInjector(
         val userLang = localeResolver.resolveLocale(httpServletRequest).toLanguageTag()
         val i18nMessages = i18nMessageRepository.getMessagedFor(i18nScope.prefix, userLang)
         model.addAttribute("i18nMessages", objectMapper.writeValueAsString(i18nMessages.messages))
-        model.addAttribute("errors", objectMapper.writeValueAsString(i18nMessages.error))
-        model.addAttribute("hasServerSideErrors", hasBadLoginFrom(httpServletRequest))
+        val unavailable = i18nMessages.error["unavailable"].takeIf { httpServletRequest.parameterMap.contains("unavailable") }
+        // in the place of the login error: the pages a tenant already has show only that one
+        val errors = unavailable?.let { i18nMessages.error + ("feedback" to it) } ?: i18nMessages.error
+        model.addAttribute("errors", objectMapper.writeValueAsString(errors))
+        model.addAttribute("hasServerSideErrors", unavailable != null || hasBadLoginFrom(httpServletRequest))
     }
 
 

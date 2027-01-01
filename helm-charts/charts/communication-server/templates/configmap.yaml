@@ -47,7 +47,7 @@ data:
       authorization-server:
         base-url: {{ .Values.application.authServer.baseUrl }}
       identity-server:
-        base-url: {{ (.Values.application.identityServer).baseUrl | default .Values.application.authServer.baseUrl }}
+        base-url: {{ (.Values.application.identityServer).baseUrl | default "http://identity-server:8080" }}
       cors:
         allowed-origins:
         {{- toYaml .Values.application.cors.allowedOrigins | nindent 10 }}

@@ -28,13 +28,16 @@ export function authorizationUrl(app: ClientApplication) {
  * `page.route` does not see the target of a redirect. Resolves once that navigation is over, so that the next
  * `goto` cannot be interrupted by it.
  */
-export async function codeSentTo(page: Page, app: ClientApplication) {
+export async function codeSentTo(page: Page, app: ClientApplication, options: {timeout?: number} = {}) {
     const redirected = (url: string) => url.startsWith(`${app.webServerRedirectUri}?`);
     const [callback] = await Promise.all([
-        page.waitForRequest(request => redirected(request.url())),
+        page.waitForRequest(request => redirected(request.url()), options),
         // the browser's error page, as nothing answers there; the callback itself if something does
-        page.waitForEvent('framenavigated', frame => frame === page.mainFrame() &&
-            (frame.url().startsWith('chrome-error:') || redirected(frame.url()))),
+        page.waitForEvent('framenavigated', {
+            predicate: frame => frame === page.mainFrame() &&
+                (frame.url().startsWith('chrome-error:') || redirected(frame.url())),
+            ...options,
+        }),
     ]);
     const code = new URL(callback.url()).searchParams.get('code');
     expect(code).toBeTruthy();

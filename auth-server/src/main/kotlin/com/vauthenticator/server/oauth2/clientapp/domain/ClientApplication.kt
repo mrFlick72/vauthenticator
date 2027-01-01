@@ -245,11 +245,6 @@ data class Secret(val content: String)
 data class ClientAppId(val content: String) {
     companion object {
         fun empty(): ClientAppId = ClientAppId("")
-
-        /**
-         * The System Client: the identity server-initiated actions (for example scheduled jobs) are attributed to.
-         */
-        fun system(): ClientAppId = ClientAppId("vauthenticator-system")
     }
 }
 
@@ -315,6 +310,9 @@ data class Scope(val content: String) {
 
         val READ_ACCOUNT = Scope("admin:account-reader")
         val SAVE_ACCOUNT = Scope("admin:account-writer")
+
+        /** Of this server's own token for the identity server (root ADR 0006): not available, no client app has it. */
+        val INTERNAL_IDENTITY = Scope("internal:identity")
 
         val AVAILABLE_SCOPES = listOf(
             OPEN_ID,

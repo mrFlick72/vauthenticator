@@ -103,7 +103,7 @@ service:
 
 Redirects and form submissions, most of a login, cannot carry a `traceparent`: each starts a trace of its own. With
 `visit-domain` set, one id ties them together. The script keeps a random value in the cookie `vauthenticator_visit`, the
-browser sends it to both sites, and the pages and the servers record it as `session.id`. Neither server
+browser sends it to both sites, and the pages and the servers record it as `session.id`. No server
 needs more than its own telemetry on.
 
 To see a whole login or password reset, take the `session.id` from any of its spans and search for it. In Grafana Tempo:

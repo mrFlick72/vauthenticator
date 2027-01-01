@@ -1,5 +1,7 @@
 # Tickets expire on read, with a lifetime per purpose
 
+Status: amended by root ADR 0006 for the reset-password and email-verification tickets, now the identity server's; the rules stand in both servers.
+
 A ticket is the one-time proof behind MFA enrollment, reset-password links and email-verification links: it is deleted when it is redeemed. Its expiry used to depend on `POST /actuator/database-clean-up` deleting the row, which nothing runs on a schedule, so an unredeemed ticket stayed redeemable after its TTL. All tickets also shared one 5-minute TTL, which is too short for links read in an inbox. For issue [#339](https://github.com/mrFlick72/vauthenticator/issues/339) we made expiry part of reading a ticket and gave each purpose its own lifetime.
 
 - **Expired means missing.** `JdbcTicketRepository.loadFor` returns a ticket only while `ttl` (its expiry, in epoch seconds) is not in the past. Every flow already treats a missing ticket as invalid, expired or used, so no flow needed its own check. The clean-up endpoint now only removes rows that can no longer be redeemed.

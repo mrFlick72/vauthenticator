@@ -3,6 +3,8 @@ package com.vauthenticator.server.management.init
 import com.vauthenticator.server.oauth2.clientapp.domain.*
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.ADMIN_FULL_ACCESS
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
+import com.vauthenticator.server.support.AdministrationFixture.anAdministrator
+import com.vauthenticator.server.support.AdministrationFixture.clientApplicationAdministrationFor
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.junit5.MockKExtension
@@ -30,7 +32,7 @@ class ClientApplicationSetUpJobTest {
         )
         val saved = mutableListOf<ClientApplication>()
 
-        ClientApplicationSetUpJob(clientApplicationRepository, passwordEncoder, uris, "a-secret").execute()
+        ClientApplicationSetUpJob(clientApplicationRepository, clientApplicationAdministrationFor(anAdministrator), passwordEncoder, uris, "a-secret").execute()
 
         verify(exactly = 3) { clientApplicationRepository.save(capture(saved)) }
         val managementUi = saved.single { it.clientAppId == ClientAppId("vauthenticator-management-ui") }
@@ -47,7 +49,7 @@ class ClientApplicationSetUpJobTest {
         every { passwordEncoder.encode("a-secret") } returns "encoded-secret"
         val saved = mutableListOf<ClientApplication>()
 
-        ClientApplicationSetUpJob(clientApplicationRepository, passwordEncoder, ManagementUiProperties().toManagementUiUris(), "a-secret").execute()
+        ClientApplicationSetUpJob(clientApplicationRepository, clientApplicationAdministrationFor(anAdministrator), passwordEncoder, ManagementUiProperties().toManagementUiUris(), "a-secret").execute()
 
         verify(exactly = 3) { clientApplicationRepository.save(capture(saved)) }
         val communicationServer = saved.single { it.clientAppId == ClientAppId("vauthenticator-communication-server") }

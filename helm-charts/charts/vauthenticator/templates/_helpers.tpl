@@ -32,31 +32,24 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
-The Secret the tenant setup's admin password is read from: the operator's passwordSecret when named, else the
-chart's own, made from adminAccount.password; empty when neither is set (the server default applies).
-*/}}
-{{- define "vauthenticator.tenantSetup.adminPasswordSecretName" -}}
-{{- $adminAccount := .Values.application.tenantSetup.adminAccount }}
-{{- if $adminAccount.passwordSecret.name }}
-{{- $adminAccount.passwordSecret.name }}
-{{- else if $adminAccount.password }}
-{{- include "vauthenticator.name" . }}-tenant-setup-admin
-{{- end }}
-{{- end }}
-
-{{- define "vauthenticator.tenantSetup.adminPasswordSecretKey" -}}
-{{- $adminAccount := .Values.application.tenantSetup.adminAccount }}
-{{- if $adminAccount.passwordSecret.name }}
-{{- $adminAccount.passwordSecret.key | default "password" }}
-{{- else }}
-{{- print "password" }}
-{{- end }}
-{{- end }}
-
-{{/*
 The Secret holding the secret of the client app vauthenticator-communication-server: the operator's when named,
 else the chart's own. Its default name is a contract with the communication-server chart, which reads it too.
 */}}
 {{- define "vauthenticator.tenantSetup.communicationServerClientSecretName" -}}
 {{- default "vauthenticator-communication-server-client" .Values.application.tenantSetup.communicationServer.clientSecret.name }}
+{{- end }}
+
+{{/*
+Stops with what to do when `helm upgrade --reuse-values` kept the values of a chart that did not have these yet.
+Every template that reads one of them includes this first: Helm promises no order between templates.
+*/}}
+{{- define "vauthenticator.checkValues" -}}
+{{- $app := .Values.application }}
+{{- $missing := list }}
+{{- range $name, $value := dict "kafka" .Values.kafka "in-namespace.kafka" (index .Values "in-namespace").kafka "application.tenantSetup" $app.tenantSetup "application.browserTelemetry" $app.browserTelemetry "application.redis.passwordSecret" $app.redis.passwordSecret }}
+{{- if not $value }}{{- $missing = append $missing $name }}{{- end }}
+{{- end }}
+{{- if $missing }}
+{{- fail (printf "the values of this release are from an older chart and have no %s: upgrade with your values file (helm upgrade -f my-values.yaml) or with --reset-then-reuse-values, not with --reuse-values" (join ", " $missing)) }}
+{{- end }}
 {{- end }}
