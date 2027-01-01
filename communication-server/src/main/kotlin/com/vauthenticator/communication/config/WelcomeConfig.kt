@@ -35,6 +35,7 @@ class WelcomeConfig {
         authorizedClientService: OAuth2AuthorizedClientService,
         @Value("\${communication.identity-server.base-url}") identityServerBaseUrl: String
     ): AccountReader {
+        require(identityServerBaseUrl.isNotBlank()) { "communication.identity-server.base-url is blank: set it to the address of the identity server" }
         val authorizedClientManager =
             AuthorizedClientServiceOAuth2AuthorizedClientManager(clientRegistrationRepository, authorizedClientService)
                 .apply { setAuthorizedClientProvider(OAuth2AuthorizedClientProviderBuilder.builder().clientCredentials().build()) }

@@ -22,7 +22,8 @@ Administrator, and then this one, which creates the client apps (see the chart R
 {{- if $moved }}
 
 WARNING: this release has values this chart no longer reads. Give those you have changed, with the same names, to the
-identity-server chart (see "Values that moved to the identity-server chart" in the chart README):
+identity-server chart (see "Values that moved to the identity-server chart" in the chart README). Do not copy the cache
+names (application.cache.*.name): keep the ones of that chart.
 {{ range $moved }}
   {{ . }}
 {{- end }}

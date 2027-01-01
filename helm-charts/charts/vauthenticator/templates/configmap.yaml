@@ -1,3 +1,4 @@
+{{- include "vauthenticator.checkValues" . }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -66,14 +67,10 @@ data:
     {{- $identityServer := .Values.application.identityServer | default dict }}
     identity-server:
       base-url: {{ $identityServer.baseUrl | default "http://identity-server:8080" | trimSuffix "/" | quote }}
-      {{- with $identityServer.connectTimeout }}
-      connect-timeout: {{ . }}
+      {{- range $key, $value := dict "connect-timeout" $identityServer.connectTimeout "read-timeout" $identityServer.readTimeout "max-concurrent-calls" $identityServer.maxConcurrentCalls }}
+      {{- if not (or (kindIs "invalid" $value) (eq (toString $value) "")) }}
+      {{ $key }}: {{ $value }}
       {{- end }}
-      {{- with $identityServer.readTimeout }}
-      read-timeout: {{ . }}
-      {{- end }}
-      {{- with $identityServer.maxConcurrentCalls }}
-      max-concurrent-calls: {{ . }}
       {{- end }}
 
     ticket:

@@ -396,8 +396,9 @@ When it does not answer, logins show that the service is unavailable: `auth-serv
 
 #### Values that moved to the identity-server chart
 
-This chart no longer reads these values. An old values file, or `helm upgrade --reuse-values`, still renders, and the
-install notes list the ones it finds: give the `identity-server` chart those you have changed, or it uses its defaults.
+This chart no longer reads these values. An old values file still renders. Over a release of the 0.10 chart,
+`helm upgrade --reuse-values` stops and says what to do: pass your values file with `-f`, or use
+`--reset-then-reuse-values`. The install notes list the old values they find: give the `identity-server` chart those you have changed, or it uses its defaults.
 
 | Was here | In the `identity-server` chart |
 | --- | --- |

@@ -38,3 +38,18 @@ else the chart's own. Its default name is a contract with the communication-serv
 {{- define "vauthenticator.tenantSetup.communicationServerClientSecretName" -}}
 {{- default "vauthenticator-communication-server-client" .Values.application.tenantSetup.communicationServer.clientSecret.name }}
 {{- end }}
+
+{{/*
+Stops with what to do when `helm upgrade --reuse-values` kept the values of a chart that did not have these yet.
+Every template that reads one of them includes this first: Helm promises no order between templates.
+*/}}
+{{- define "vauthenticator.checkValues" -}}
+{{- $app := .Values.application }}
+{{- $missing := list }}
+{{- range $name, $value := dict "kafka" .Values.kafka "in-namespace.kafka" (index .Values "in-namespace").kafka "application.tenantSetup" $app.tenantSetup "application.browserTelemetry" $app.browserTelemetry "application.redis.passwordSecret" $app.redis.passwordSecret }}
+{{- if not $value }}{{- $missing = append $missing $name }}{{- end }}
+{{- end }}
+{{- if $missing }}
+{{- fail (printf "the values of this release are from an older chart and have no %s: upgrade with your values file (helm upgrade -f my-values.yaml) or with --reset-then-reuse-values, not with --reuse-values" (join ", " $missing)) }}
+{{- end }}
+{{- end }}

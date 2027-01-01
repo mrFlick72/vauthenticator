@@ -39,6 +39,16 @@ class ServerAddressesTest {
 
     @Test
     fun `it does not start without the identity server's address`() {
+        doesNotStart(runner)
+    }
+
+    @Test
+    fun `it does not start with a blank address of the identity server`() {
+        doesNotStart(runner.withPropertyValues("communication.identity-server.base-url=  "))
+        doesNotStart(runner.withPropertyValues("communication.identity-server.base-url="))
+    }
+
+    private fun doesNotStart(runner: ApplicationContextRunner) {
         runner
             .withConfiguration(
                 AutoConfigurations.of(
