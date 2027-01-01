@@ -55,7 +55,7 @@ sequenceDiagram
     Enrollment->>Issue: issueFor(userName, mfaDeviceId)
     Note right of Issue: see 6. Issue a challenge
     Enrollment->>TicketCreator: createTicketFor(account, clientAppId,<br/>mfa context: mfaDeviceId, mfaMethod, mfaChannel,<br/>purpose = mfaEnrollment)
-    Note right of TicketCreator: lifetime by purpose: ticket.ttl.mfa-enrollment (ADR 0014)
+    Note right of TicketCreator: lifetime: ticket.ttl.mfa-enrollment (ADR 0014)
     TicketCreator->>TicketRepo: store(ticket)
     TicketRepo->>TicketDB: write ticket
     EP-->>Client: 201 Created {ticket}

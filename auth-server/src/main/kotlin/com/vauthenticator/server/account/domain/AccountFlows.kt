@@ -10,7 +10,7 @@ import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 interface AccountFlows {
 
     /**
-     * @throws com.vauthenticator.server.password.domain.PasswordPolicyViolation
+     * @throws PasswordPolicyViolation
      * @throws AccountRegistrationException when the account already exists
      */
     fun signUp(newAccount: NewAccount, clientAppId: ClientAppId)
@@ -20,7 +20,7 @@ interface AccountFlows {
 
     /**
      * @throws com.vauthenticator.server.ticket.domain.InvalidTicketException
-     * @throws com.vauthenticator.server.password.domain.PasswordPolicyViolation
+     * @throws PasswordPolicyViolation
      */
     fun resetPassword(ticket: String, newPassword: String)
 
@@ -30,11 +30,17 @@ interface AccountFlows {
     /**
      * Sets the new password and clears the mandatory action.
      *
-     * @throws com.vauthenticator.server.password.domain.PasswordPolicyViolation
+     * @throws PasswordPolicyViolation
      * @throws AccountNotFoundException
      */
     fun completeMandatoryPasswordChange(username: String, newPassword: String)
 }
+
+class PasswordPolicyViolation(message: String) : RuntimeException(message)
+
+class AccountRegistrationException(message: String) : RuntimeException(message)
+
+class AccountNotFoundException(message: String) : RuntimeException(message)
 
 /**
  * What a sign-up gives: no roles nor groups. A [birthDate], [phone] or [locale] that cannot be read is left out.

@@ -1,25 +1,17 @@
 package com.vauthenticator.server.events
 
-import com.vauthenticator.server.account.domain.profile
-import com.vauthenticator.server.account.domain.signup.SignedUpAccount
-import com.vauthenticator.server.support.AccountTestFixture
-
 import com.vauthenticator.platform.events.RequestContext
-
-import com.vauthenticator.server.account.domain.Email
-import com.vauthenticator.server.password.domain.Password
-import com.vauthenticator.server.support.ClientAppFixture
+import com.vauthenticator.server.events.EventFixture.anMfaChallengeIssuedEvent
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import java.security.MessageDigest
-import java.time.Instant
 
 class RequestContextTest {
 
@@ -70,12 +62,7 @@ class RequestContextTest {
         assertNull(event.requestContext)
     }
 
-    private fun anEvent() = SignUpEvent(
-        Email("anemail@domain.com"),
-        ClientAppFixture.aClientAppId(),
-        Instant.now(),
-        SignedUpAccount(AccountTestFixture.anAccount().profile(), Password("A_PASSWORD"))
-    )
+    private fun anEvent() = anMfaChallengeIssuedEvent()
 
     private fun sha256Hex(value: String) =
         MessageDigest.getInstance("SHA-256").digest(value.toByteArray())

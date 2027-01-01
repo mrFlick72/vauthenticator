@@ -115,7 +115,7 @@ class PermissionValidatorTest {
 
     @Test
     fun `when the authentication is a session user a jwt authentication is required`() {
-        val sessionUser = SecurityFixture.principalFor(EMAIL, listOf(Role.adminRole().name))
+        val sessionUser = SecurityFixture.principalFor(EMAIL, listOf(ADMINISTRATOR_ROLE))
 
         assertThrows(JwtAuthenticationRequiredException::class.java) {
             uut.validate(authentication = sessionUser, scopes = scopes)
@@ -166,7 +166,7 @@ class PermissionValidatorTest {
 
     @Test
     fun `when a jwt authentication is required and the authentication is a session user`() {
-        val sessionUser = SecurityFixture.principalFor(EMAIL, listOf(Role.adminRole().name))
+        val sessionUser = SecurityFixture.principalFor(EMAIL, listOf(ADMINISTRATOR_ROLE))
 
         assertThrows(JwtAuthenticationRequiredException::class.java) {
             uut.jwtAuthenticationOf(sessionUser)
@@ -196,7 +196,7 @@ class PermissionValidatorTest {
     fun `when scopes are not validate on client app scopes for a session user`() {
         every { session.getAttribute("SPRING_SECURITY_SAVED_REQUEST") } returns httpSessionWithClientApp()
         every { clientApplicationRepository.findOne(clientAppId) } returns aClientApp(clientAppId)
-        val sessionUser = SecurityFixture.principalFor(EMAIL, listOf(Role.adminRole().name))
+        val sessionUser = SecurityFixture.principalFor(EMAIL, listOf(ADMINISTRATOR_ROLE))
 
         assertThrows(InsufficientClientApplicationScopeException::class.java) {
             uut.validate(authentication = sessionUser, session = session, scopes = scopes)

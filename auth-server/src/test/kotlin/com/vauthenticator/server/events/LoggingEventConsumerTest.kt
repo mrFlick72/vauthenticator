@@ -1,22 +1,13 @@
 package com.vauthenticator.server.events
 
-import com.vauthenticator.server.account.domain.emailverification.EmailVerificationChallenge
-import com.vauthenticator.server.mfa.domain.IssuedMfaChallenge
-import com.vauthenticator.server.mfa.domain.MfaMethod
-import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordChallenge
-
-import com.vauthenticator.server.account.domain.profile
-import com.vauthenticator.server.account.domain.signup.SignedUpAccount
-import com.vauthenticator.server.support.AccountTestFixture
-
-import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.platform.events.EventConsumerConfig
 import com.vauthenticator.platform.events.LoggingEventConsumer
-
+import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.Email
+import com.vauthenticator.server.events.EventFixture.anMfaChallengeIssuedEvent
 import com.vauthenticator.server.events.EventFixture.vauthenticatorAuthEvent
+import com.vauthenticator.server.mfa.domain.IssuedMfaChallenge
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
-import com.vauthenticator.server.password.domain.Password
 import com.vauthenticator.server.support.A_CLIENT_APP_ID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -25,10 +16,10 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.mock.web.MockHttpSession
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent
-import org.springframework.mock.web.MockHttpSession
 import org.springframework.security.web.authentication.WebAuthenticationDetails
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
@@ -82,53 +73,16 @@ class LoggingEventConsumerTest {
     }
 
     @Test
-    fun `a password carried by an event is never logged`(output: CapturedOutput) {
-        val event = SignUpEvent(
-            Email("anemail@domain.com"),
-            ClientAppId(A_CLIENT_APP_ID),
-            Instant.now(),
-            SignedUpAccount(AccountTestFixture.anAccount().profile(), Password("\$2a\$12\$AN_ENCODED_PASSWORD"))
-        )
-
-        underTest.accept(event)
-
-        assertTrue(output.out.lines().any { it == "event payload: SignedUpAccount(*****)" }, output.out)
-        assertTrue(!output.out.contains("AN_ENCODED_PASSWORD"), output.out)
-    }
-
-    @Test
     fun `the secret of a challenge issued is never logged`(output: CapturedOutput) {
-        val account = AccountTestFixture.anAccount().profile()
-        val validUntil = Instant.now()
-        val email = Email("anemail@domain.com")
-        listOf(
-            EmailVerificationChallengeIssuedEvent(
-                email, ClientAppId.empty(), Instant.now(),
-                EmailVerificationChallenge(account, "https://auth/email-verify/A_SECRET_TICKET", validUntil)
-            ),
-            ResetPasswordChallengeIssuedEvent(
-                email, ClientAppId.empty(), Instant.now(),
-                ResetPasswordChallenge(account, "https://auth/reset-password/A_SECRET_TICKET", validUntil)
-            ),
-            MfaChallengeIssuedEvent(
-                email, ClientAppId.empty(), Instant.now(),
-                IssuedMfaChallenge(account, MfaMethod.SMS_MFA_METHOD, "+39 333 1234567", "987654", validUntil)
-            )
-        ).forEach { underTest.accept(it) }
+        underTest.accept(anMfaChallengeIssuedEvent())
 
-        assertTrue(!output.out.contains("A_SECRET_TICKET"), output.out)
         assertTrue(!output.out.contains("987654"), output.out)
         assertTrue(output.out.lines().any { it == "event payload: IssuedMfaChallenge(*****)" }, output.out)
     }
 
     @Test
     fun `a username cannot forge log lines`(output: CapturedOutput) {
-        val event = SignUpEvent(
-            Email("attacker\r\nThe user admin@domain.com"),
-            ClientAppId(A_CLIENT_APP_ID),
-            Instant.now(),
-            SignedUpAccount(AccountTestFixture.anAccount().profile(), Password("A_PASSWORD"))
-        )
+        val event = anMfaChallengeIssuedEvent(userName = "attacker\r\nThe user admin@domain.com")
 
         underTest.accept(event)
 
@@ -182,12 +136,7 @@ class LoggingEventConsumerTest {
 
     @Test
     fun `a client id cannot forge log lines`(output: CapturedOutput) {
-        val event = SignUpEvent(
-            Email("anemail@domain.com"),
-            ClientAppId("x\nThe user admin@domain.com"),
-            Instant.now(),
-            SignedUpAccount(AccountTestFixture.anAccount().profile(), Password("A_PASSWORD"))
-        )
+        val event = anMfaChallengeIssuedEvent(clientAppId = ClientAppId("x\nThe user admin@domain.com"))
 
         underTest.accept(event)
 
@@ -196,7 +145,7 @@ class LoggingEventConsumerTest {
 
     @Test
     fun `an event without a client app is logged with no client id`(output: CapturedOutput) {
-        val event = SignUpEvent(Email("anemail@domain.com"), ClientAppId.empty(), Instant.now(), SignedUpAccount(AccountTestFixture.anAccount().profile(), Password("A_PASSWORD")))
+        val event = anMfaChallengeIssuedEvent(clientAppId = ClientAppId.empty())
 
         underTest.accept(event)
 
@@ -205,12 +154,7 @@ class LoggingEventConsumerTest {
 
     @Test
     fun `unicode line separators and control characters cannot forge log lines`(output: CapturedOutput) {
-        val event = SignUpEvent(
-            Email("a\u0085b c d\u001B[2Je"),
-            ClientAppId(A_CLIENT_APP_ID),
-            Instant.now(),
-            SignedUpAccount(AccountTestFixture.anAccount().profile(), Password("A_PASSWORD"))
-        )
+        val event = anMfaChallengeIssuedEvent(userName = "a\u0085b c d\u001B[2Je")
 
         underTest.accept(event)
 
@@ -263,7 +207,7 @@ class LoggingEventConsumerTest {
         }
         RequestContextHolder.setRequestAttributes(ServletRequestAttributes(request))
         try {
-            return SignUpEvent(Email("anemail@domain.com"), ClientAppId(A_CLIENT_APP_ID), Instant.now(), SignedUpAccount(AccountTestFixture.anAccount().profile(), Password("A_PASSWORD")))
+            return anMfaChallengeIssuedEvent()
         } finally {
             RequestContextHolder.resetRequestAttributes()
         }

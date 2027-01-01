@@ -2,7 +2,6 @@ package com.vauthenticator.server.ticket
 
 import com.vauthenticator.server.ticket.adapter.jdbc.JdbcTicketRepository
 import com.vauthenticator.server.ticket.domain.TicketCreator
-import com.vauthenticator.server.ticket.domain.TicketFeatures
 import com.vauthenticator.server.ticket.domain.TicketRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
@@ -28,15 +27,13 @@ class TicketConfig {
     fun verificationTicketFactory(
         clock: Clock,
         ticketRepository: TicketRepository,
-        @Value("\${ticket.ttl.mfa-enrollment:5m}") mfaEnrollmentTtl: Duration,
-        @Value("\${ticket.ttl.reset-password:15m}") resetPasswordTtl: Duration,
-        @Value("\${ticket.ttl.email-verification:24h}") emailVerificationTtl: Duration
+        @Value("\${ticket.ttl.mfa-enrollment:5m}") mfaEnrollmentTtl: Duration
     ) =
         TicketCreator(
             { UUID.randomUUID().toString() },
             clock,
             ticketRepository,
-            TicketFeatures(mfaEnrollmentTtl, resetPasswordTtl, emailVerificationTtl)
+            mfaEnrollmentTtl
         )
 
 

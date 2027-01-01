@@ -10,26 +10,11 @@ import org.springframework.data.redis.core.RedisTemplate
 import java.time.Duration
 
 /**
- * The opt-in Redis cache regions. Every write below a cached repository must evict from its region (ADR-0012).
+ * The opt-in Redis cache region of the client apps. Every write below the cached repository must evict from it
+ * (ADR-0012).
  */
 @Configuration(proxyBeanMethods = false)
 class CacheConfig {
-
-    @Bean
-    @ConditionalOnProperty(name = ["vauthenticator.cache.account.enabled"], havingValue = "true")
-    fun accountCacheOperation(
-        redisTemplate: RedisTemplate<*, *>,
-        @Value("\${vauthenticator.cache.account.ttl}") ttl: Duration,
-        @Value("\${vauthenticator.cache.account.name}") cacheRegionName: String,
-    ) = cacheOperationFor(cacheRegionName, ttl, redisTemplate)
-
-    @Bean
-    @ConditionalOnProperty(name = ["vauthenticator.cache.role.enabled"], havingValue = "true")
-    fun roleCacheOperation(
-        redisTemplate: RedisTemplate<*, *>,
-        @Value("\${vauthenticator.cache.role.ttl}") ttl: Duration,
-        @Value("\${vauthenticator.cache.role.name}") cacheRegionName: String,
-    ) = cacheOperationFor(cacheRegionName, ttl, redisTemplate)
 
     @Bean
     @ConditionalOnProperty(name = ["vauthenticator.cache.client-application.enabled"], havingValue = "true")
@@ -37,12 +22,6 @@ class CacheConfig {
         redisTemplate: RedisTemplate<*, *>,
         @Value("\${vauthenticator.cache.client-application.ttl}") ttl: Duration,
         @Value("\${vauthenticator.cache.client-application.name}") cacheRegionName: String,
-    ) = cacheOperationFor(cacheRegionName, ttl, redisTemplate)
-
-    private fun cacheOperationFor(
-        cacheRegionName: String,
-        ttl: Duration,
-        redisTemplate: RedisTemplate<*, *>
     ): CacheOperation<String, String> = RedisCacheOperation(
         cacheName = cacheRegionName,
         ttl = ttl,

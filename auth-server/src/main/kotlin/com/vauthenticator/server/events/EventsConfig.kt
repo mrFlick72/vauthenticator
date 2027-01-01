@@ -11,11 +11,6 @@ import com.vauthenticator.platform.messaging.domain.MessagePublisher
 import com.vauthenticator.server.events.adapter.messaging.ChannelPublishingEventConsumer
 import org.springframework.beans.factory.annotation.Value
 import java.util.UUID
-
-import com.vauthenticator.server.account.domain.emailverification.IssueEmailVerificationChallengeUponSignUpEventConsumer
-import com.vauthenticator.server.account.domain.signup.SignUpEventConsumer
-import com.vauthenticator.server.password.domain.changepassword.ChangePasswordEventConsumer
-import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordEventConsumer
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -54,24 +49,11 @@ class EventsConfig(private val eventConsumerConfig: EventConsumerConfig) {
 
     @Bean
     fun eventsCollector(
-        changePasswordEventConsumer: ChangePasswordEventConsumer,
-        resetPasswordEventConsumer: ResetPasswordEventConsumer,
-        signUpEventConsumer: SignUpEventConsumer,
-        issueEmailVerificationChallengeUponSignUpEventConsumer: IssueEmailVerificationChallengeUponSignUpEventConsumer,
         loggerEventConsumer: EventConsumer<VAuthenticatorEvent>,
         channelPublishingEventConsumer: ChannelPublishingEventConsumer
     ) =
         ConsumingEventsCollector<VAuthenticatorEvent>(
-            listOf(
-                loggerEventConsumer,
-                signUpEventConsumer,
-                resetPasswordEventConsumer,
-                changePasswordEventConsumer,
-                // after the consumers that keep this server's own state, so a publish that fails cannot skip them
-                channelPublishingEventConsumer,
-                // after the publisher: a sign-up is published before the verification challenge it leads to
-                issueEmailVerificationChallengeUponSignUpEventConsumer
-            )
+            listOf(loggerEventConsumer, channelPublishingEventConsumer)
         )
 
     /** The events other servers react to, on this server's events Channel (`docs/authorization-server-events.md`). */

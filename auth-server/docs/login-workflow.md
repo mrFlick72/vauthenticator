@@ -5,7 +5,7 @@ After the account holder proves their password, the login workflow decides what 
 1. **MFA challenge**: required by client apps with the `mfa:always` scope. Such an app must also have `mfa:enrollment`, or the MFA page cannot list the account's devices (see [mfa.md](mfa.md)).
 2. **Mandatory password change**: required while the account has the `RESET_PASSWORD` mandatory action.
 
-The password step itself can be refused before the workflow starts: after too many consecutive wrong passwords the account gets a Failed-Login Lock, described in [failed-login-lock.md](failed-login-lock.md).
+The password step itself can be refused before the workflow starts: after too many consecutive wrong passwords the identity server gives the account a Failed-Login Lock.
 
 The vocabulary (Login Workflow, Passed Step, Login-Complete, Second-Factor-Verified Session) is defined in [CONTEXT.md](../CONTEXT.md). The design decisions and the rejected alternatives are in [ADR 0010](adr/0010-login-workflow-checked-at-authorization-request.md). The MFA endpoints are described in [mfa.md](mfa.md).
 

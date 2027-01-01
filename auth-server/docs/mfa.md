@@ -13,7 +13,7 @@ At login, MFA is a step of the login workflow: a client application with the ```
 
 **A client application with ```mfa:always``` must also have ```mfa:enrollment```.** The login MFA page lists the account's devices with ```GET /api/mfa/enrollment```, authorized by the scopes of the client application in the browser session. Without ```mfa:enrollment``` that call gets ```403```, the page has no device to submit, and every code is rejected as wrong or expired (the server logs ```MfaDeviceNotFoundException```).
 
-The account's main email, that is the user_name too, is a valid MFA channel once it is verified, whether by the verification link or because the account was created that way (the admin account of ```POST /actuator/tenant-setup```). Verifying it changes only the account: every use of the account's devices described below (list, challenge, enrollment, association, login verification, set default, revoke) first associates the verified email, when that was never done, and makes it the default device when the account has none (ADR ```docs/adr/0015-mfa-device-listing-filtered-by-association-and-verified-email-as-default-device.md```).
+The account's main email, that is the user_name too, is a valid MFA channel once it is verified, whether by the verification link or because the account was created that way (the admin account of the identity server's tenant setup). Verifying it changes only the account, on the identity server: every use of the account's devices described below (list, challenge, enrollment, association, login verification, set default, revoke) first associates the verified email, when that was never done, and makes it the default device when the account has none (ADR ```docs/adr/0015-mfa-device-listing-filtered-by-association-and-verified-email-as-default-device.md```).
 It is done once per account and email, recorded in the ```MFA_EMAIL_ASSOCIATION``` table: an email device the account holder revoked does not come back by itself, and can be enrolled again.
 It is possible to register multiple email via api.
 
@@ -79,8 +79,6 @@ ALTER TABLE TICKET ADD COLUMN code_attempts integer NOT NULL DEFAULT 0;
 ```
 
 *Upgrading to 0.11:* the ```MFA_EMAIL_ASSOCIATION``` table is new. The statements that create and fill it, to run before the new version starts, are in the upgrade notes of ```changelog/0.11.md```.
-
-Verification links (```/email-verify/{ticket}```) redeem only email verification tickets: links sent before this change are refused, and the account holder asks for a new verification email.
 
 ### List Enrolled Devices
 

@@ -10,9 +10,6 @@ import org.junit.jupiter.api.extension.ExtendWith
 class TenantSetUpEndPointTest {
 
     @RelaxedMockK
-    lateinit var accountSetUpJob: AccountSetUpJob
-
-    @RelaxedMockK
     lateinit var clientApplicationSetUpJob: ClientApplicationSetUpJob
 
     @RelaxedMockK
@@ -22,14 +19,13 @@ class TenantSetUpEndPointTest {
     lateinit var defaultPageSetUpJob: DefaultPageSetUpJob
 
     @Test
-    fun `tenant setup bootstraps the pages, the first accounts and client apps, and the keys`() {
-        val uut = TenantSetUpEndPoint(accountSetUpJob, clientApplicationSetUpJob, keySetUpJob, defaultPageSetUpJob)
+    fun `tenant setup bootstraps the pages, the first client apps, and the keys`() {
+        val uut = TenantSetUpEndPoint(clientApplicationSetUpJob, keySetUpJob, defaultPageSetUpJob)
 
         uut.tenantInit()
 
         verify {
             defaultPageSetUpJob.execute()
-            accountSetUpJob.execute()
             clientApplicationSetUpJob.execute()
             keySetUpJob.execute()
         }

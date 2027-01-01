@@ -1,12 +1,12 @@
 endSessionWithoutDiscovery: true
-oidcEndSessionUrl: ${vauthenticator.host}/oidc/logout
-auth.oidcIss: ${vauthenticator.host}
+oidcEndSessionUrl: http://local.api.vauthenticator.com:9090/oidc/logout
+auth.oidcIss: http://local.api.vauthenticator.com:9090
 
 event:
   consumer:
     enable:
       logger-event-consumer: true
-  # the events other servers react to, such as the communication server sending emails and SMS
+  # the events other servers react to, such as the communication server sending the MFA codes
   # (docs/authorization-server-events.md)
   channel: authorization-server-events
 
@@ -75,34 +75,14 @@ management:
     health:
       show-details: ALWAYS
 password:
-  password-history:
-    history-evaluation-limit: 1
-    max-history-allowed-size: 3
   generator-criteria:
     upperCaseCharactersSize: 2
     lowerCaseCharactersSize: 2
     specialCharactersSize: 2
     numberCharactersSize: 2
-  policy:
-    minSize: 1
-    minSpecialSymbol: 1
-    enablePasswordReusePrevention: true
 
 vauthenticator:
-  host: http://local.api.vauthenticator.com:9090
-
-  role:
-    protected-from-delete: ROLE_USER,VAUTHENTICATOR_ADMIN
-
   cache:
-    account:
-      enabled: false
-      ttl: 10s
-      name: account
-    role:
-      enabled: false
-      ttl: 1m
-      name: role
     client-application:
       enabled: false
       ttl: 10s

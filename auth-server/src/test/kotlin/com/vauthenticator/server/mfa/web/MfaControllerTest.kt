@@ -4,7 +4,7 @@ import com.vauthenticator.server.i18n.I18nMessageInjector
 import com.vauthenticator.server.i18n.I18nScope
 import com.vauthenticator.server.login.workflow.LoginWorkflowEngine
 import com.vauthenticator.server.mfa.domain.*
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import com.vauthenticator.server.support.SecurityFixture.principalFor
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
@@ -49,7 +49,7 @@ class MfaControllerTest {
     @MockK
     private lateinit var mfaVerifier: MfaVerifier
 
-    private val account = anAccount()
+    private val account = anAccountHolder()
 
     @BeforeEach
     internal fun setUp() {

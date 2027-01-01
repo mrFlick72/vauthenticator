@@ -6,7 +6,6 @@ import com.vauthenticator.server.account.domain.AccountHolder
 import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.account.domain.Email
-import com.vauthenticator.server.account.domain.profile
 import com.vauthenticator.server.events.MfaChallengeIssuedEvent
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import java.time.Clock
@@ -58,7 +57,7 @@ class IssueMfaChallenge(
                 Email(account.email),
                 ClientAppId.empty(),
                 now,
-                IssuedMfaChallenge(account.profile(), mfaMethod, mfaChannel, mfaCode, now.plus(codeTtl))
+                IssuedMfaChallenge(account, mfaMethod, mfaChannel, mfaCode, now.plus(codeTtl))
             )
         )
     }

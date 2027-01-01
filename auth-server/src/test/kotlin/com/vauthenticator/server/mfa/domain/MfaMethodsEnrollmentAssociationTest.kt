@@ -6,7 +6,6 @@ import com.vauthenticator.server.keys.domain.Kid
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.support.AccountTestFixture
 import com.vauthenticator.server.support.TicketFixture
-import com.vauthenticator.server.ticket.domain.Ticket
 import com.vauthenticator.server.ticket.domain.TicketContext
 import com.vauthenticator.server.ticket.domain.TicketId
 import com.vauthenticator.server.ticket.domain.TicketRepository
@@ -262,7 +261,7 @@ class MfaMethodsEnrollmentAssociationTest {
                 ticket.copy(
                     context = TicketFixture.ticketContext(
                         userName,
-                        purpose = Ticket.EMAIL_VERIFICATION_PURPOSE_CONTEXT_VALUE
+                        purpose = "emailVerification"
                     )
                 )
 
@@ -273,7 +272,8 @@ class MfaMethodsEnrollmentAssociationTest {
 
     @Test
     fun `when a reset password ticket is used to associate the association fails`() {
-        every { ticketRepository.loadFor(ticketId) } returns ticket.copy(context = TicketContext.resetPasswordContext())
+        every { ticketRepository.loadFor(ticketId) } returns
+                ticket.copy(context = TicketContext(mapOf("purpose" to "resetPassword")))
 
         assertFailsWith(MfaAssociationFailureReason.INVALID_TICKET) { underTest.associate(userName, RAW_TICKET, CODE) }
 

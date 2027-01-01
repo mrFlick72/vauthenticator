@@ -1,5 +1,6 @@
 package com.vauthenticator.server.mfa.adapter.jdbc
 
+import org.junit.jupiter.api.AfterEach
 import com.vauthenticator.server.keys.domain.KeyRepository
 import com.vauthenticator.server.keys.domain.Kid
 import com.vauthenticator.server.keys.domain.MasterKid
@@ -48,6 +49,18 @@ class EmailAssociationUpgradeTest {
     fun setUp() {
         JdbcUtils.resetDb()
         jdbcClient.sql("DROP TABLE MFA_EMAIL_ASSOCIATION").update()
+        dropAccounts()
+        jdbcClient.sql(
+            """
+            CREATE TABLE ACCOUNT
+            (
+                username       varchar(255) not null primary key,
+                password       varchar(255) not null,
+                email          varchar(255) not null unique,
+                email_verified boolean      not null default false
+            )
+            """
+        ).update()
 
         listOf(MOVED_TO_SMS, WITH_EMAIL_DEVICE, ONLY_ENROLLED).forEach { account(it, emailVerified = true) }
         account(NOT_VERIFIED, emailVerified = false)
@@ -67,6 +80,11 @@ class EmailAssociationUpgradeTest {
         devices.setAsDefault(NOT_VERIFIED, devices.save(NOT_VERIFIED, SMS_MFA_METHOD, PHONE, true).mfaDeviceId)
 
         jdbcClient.sql(upgradeStatements()).update()
+    }
+
+    @AfterEach
+    fun dropAccounts() {
+        jdbcClient.sql("DROP TABLE IF EXISTS ACCOUNT CASCADE").update()
     }
 
     @Test

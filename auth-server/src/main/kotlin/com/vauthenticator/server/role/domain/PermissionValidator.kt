@@ -3,6 +3,7 @@ package com.vauthenticator.server.role.domain
 import com.vauthenticator.server.extentions.clientAppId
 import com.vauthenticator.server.extentions.hasEnoughScopes
 import com.vauthenticator.server.extentions.oauth2ClientId
+import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.InsufficientClientApplicationScopeException
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
@@ -27,7 +28,7 @@ class PermissionValidator(private val clientApplicationRepository: ClientApplica
     ) {
         (authentication as? JwtAuthenticationToken)?.let {
             principalScopesValidation(it, scopes)
-        } ?: clientAppScopesValidation(session, scopes)
+        } ?: validate(session, scopes)
     }
 
     fun validate(
@@ -43,10 +44,11 @@ class PermissionValidator(private val clientApplicationRepository: ClientApplica
         authentication as? JwtAuthenticationToken
             ?: throw JwtAuthenticationRequiredException("a bearer JWT is required for this use case")
 
-    private fun clientAppScopesValidation(
+    /** The client app of the browser's session, which has to have the scopes. */
+    fun validate(
         session: HttpSession,
         scopes: Scopes
-    ) {
+    ): ClientAppId {
         val clientAppId = session.oauth2ClientId()
             ?: throw ClientApplicationNotResolvedException("no client app found in session")
 
@@ -59,6 +61,7 @@ class PermissionValidator(private val clientApplicationRepository: ClientApplica
         if (!clientApplication.hasEnoughScopes(scopes)) {
             throw InsufficientClientApplicationScopeException("The client app ${clientApplication.clientAppId.content} does not support this use case........ consider to add ${scopes.content.map { it.content }} as scope")
         }
+        return clientAppId
     }
 
     private fun principalScopesValidation(

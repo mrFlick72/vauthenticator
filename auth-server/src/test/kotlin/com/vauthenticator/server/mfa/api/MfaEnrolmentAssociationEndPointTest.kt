@@ -72,7 +72,7 @@ class MfaEnrolmentAssociationEndPointTest {
 
     @Test
     fun `when all enrolment are retrieved by a session user`() {
-        val account = AccountTestFixture.anAccount()
+        val account = AccountTestFixture.anAccountHolder()
         val email = account.email
         val clientAppId = aClientAppId()
 
@@ -178,7 +178,7 @@ class MfaEnrolmentAssociationEndPointTest {
 
     @Test
     fun `when a new mfa channel is enrolled`() {
-        val account = AccountTestFixture.anAccount()
+        val account = AccountTestFixture.anAccountHolder()
         val email = account.email
 
         val authentication = principalFor(
@@ -216,7 +216,7 @@ class MfaEnrolmentAssociationEndPointTest {
 
     @Test
     fun `when a new mfa channel is enrolled fails for insufficient scope`() {
-        val account = AccountTestFixture.anAccount()
+        val account = AccountTestFixture.anAccountHolder()
         val email = account.email
 
         val authentication = principalFor(
@@ -247,7 +247,7 @@ class MfaEnrolmentAssociationEndPointTest {
 
     @Test
     fun `when a new enrolled mfa is associated`() {
-        val account = AccountTestFixture.anAccount()
+        val account = AccountTestFixture.anAccountHolder()
         val email = account.email
 
         val authentication = principalFor(
@@ -268,7 +268,7 @@ class MfaEnrolmentAssociationEndPointTest {
 
     @Test
     fun `when a new enrolled mfa is associated fails for insufficient scope`() {
-        val account = AccountTestFixture.anAccount()
+        val account = AccountTestFixture.anAccountHolder()
         val email = account.email
 
         val authentication = principalFor(
@@ -289,7 +289,7 @@ class MfaEnrolmentAssociationEndPointTest {
 
     @Test
     fun `when an enrolled mfa is set as default`() {
-        val account = AccountTestFixture.anAccount()
+        val account = AccountTestFixture.anAccountHolder()
         val email = account.email
 
         val authentication = principalFor(
@@ -310,7 +310,7 @@ class MfaEnrolmentAssociationEndPointTest {
 
     @Test
     fun `when an enrolled mfa is set as default fails for insufficient scope`() {
-        val account = AccountTestFixture.anAccount()
+        val account = AccountTestFixture.anAccountHolder()
         val email = account.email
 
         val authentication = principalFor(

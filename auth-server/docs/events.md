@@ -2,9 +2,10 @@
 
 ## Abstract
 
-VAuthenticator raises in-process events for what happens to accounts: logins (password and MFA checks), signup,
-password change and reset, password lifecycle actions, the Failed-Login Lock and MFA device revocation. Consumers
-react to them inside the auth-server, and the same pipeline is the base for auditing. A **Login Event** is defined in
+The authorization server raises in-process events for what happens in it: logins (password and MFA checks), mandatory
+password changes, MFA codes issued and MFA device revocation. What happens to accounts (signup, password reset and
+lifecycle, the Failed-Login Lock) is raised by the identity server, which has a pipeline of its own. Consumers react to
+the events inside the auth-server, and the same pipeline is the base for auditing. A **Login Event** is defined in
 [CONTEXT.md](../CONTEXT.md); the decisions about the request context are in
 [ADR 0016](adr/0016-events-carry-request-context-captured-centrally-with-a-hashed-session-id.md).
 
@@ -15,8 +16,8 @@ react to them inside the auth-server, and the same pipeline is the base for audi
    `VAuthenticatorAuthEvent` by `SpringEventEventsDispatcher`.
 2. The collector, the platform's `ConsumingEventsCollector` declared in `EventsConfig`, receives every `VAuthenticatorEvent` and passes it to each `EventConsumer` whose
    `handleable` accepts it.
-3. Consumers today: the logger, the password history kept on signup, reset and change, the verification challenge
-   issued on signup, and `ChannelPublishingEventConsumer`, which publishes some events to other servers (below).
+3. Consumers today: the logger, and `ChannelPublishingEventConsumer`, which publishes the MFA codes issued to other
+   servers (below).
 
 The pipeline itself comes from the platform (`com.vauthenticator.platform.events`): the abstract `VAuthenticatorEvent` (principal,
 client id, timestamp, payload, request context), `RequestContext`, the generic dispatcher/collector/consumer contracts,
@@ -29,31 +30,29 @@ principal and client id. It uses the platform contracts directly, as `EventsDisp
 `PublishingEventsDispatcher<VAuthenticatorEvent>` and the event logger the platform's
 `LoggingEventConsumer<VAuthenticatorEvent>`. `SpringEventEventsDispatcher` is not a dispatcher bean: it listens for the
 Spring Security authentication events and hands them to that dispatcher.
-`Password` is a `SensitivePayload`, so the logger never writes it; so are the payloads that carry a secret or the
-account holder's values (`SignedUpAccount`, `EmailVerificationChallenge`, `ResetPasswordChallenge`,
-`IssuedMfaChallenge`), which the logger writes as their type only.
+The payload that carries a code and the account holder's values (`IssuedMfaChallenge`) is a `SensitivePayload`, so the
+logger writes it as its type only.
 
 Everything runs synchronously, on the thread that raised the event.
 
 ## Published events
 
 `ChannelPublishingEventConsumer` publishes the events on its list to the events Channel, `authorization-server-events`
-(`event.channel`), for other servers to react to (root `docs/adr/0003`): `SignUpEvent` as `AccountSignedUp`, and the
-Challenge Issued events `EmailVerificationChallengeIssuedEvent`, `ResetPasswordChallengeIssuedEvent` and
-`MfaChallengeIssuedEvent`. The contract is [authorization-server-events.md](authorization-server-events.md). It runs
-for every event, unlike the consumers switched on by `event.consumer.enable.*`, after the consumers that keep this
-server's own state; a publish the broker refuses fails the use case, so the account holder can ask again. Another
-event joins the list deliberately, with its published payload designed.
+(`event.channel`), for other servers to react to (root `docs/adr/0003`): today only `MfaChallengeIssuedEvent`, as
+`MfaChallengeIssued`. The contract is [authorization-server-events.md](authorization-server-events.md). It runs for
+every event, unlike the consumers switched on by `event.consumer.enable.*`; a publish the broker refuses fails the use
+case, so the account holder can ask again. Another event joins the list deliberately, with its published payload
+designed.
 
 ## What an event carries
 
 | Field | Content |
 |---|---|
 | user | the account's username (for an authentication event, the username that was tried) |
-| client app | the client app the action is for; none (`ClientAppId.empty()`) when a person acts without one; the System Client for actions the server starts itself, such as the password lifecycle job |
+| client app | the client app the action is for; none (`ClientAppId.empty()`) when a person acts without one |
 | timestamp | when the event was created |
 | payload | what happened, per event type |
-| request context | IP address, user agent and session reference of the request the event was created in; empty when there is no request, as for the password lifecycle job |
+| request context | IP address, user agent and session reference of the request the event was created in; empty when there is no request |
 
 - **IP address**: `request.remoteAddr`. Deployments set `server.forward-headers-strategy: framework`, so behind an
   ingress this is the client address taken from `X-Forwarded-For` (its leftmost value). It is only as trustworthy as
@@ -76,10 +75,6 @@ carries two references:
 
 A consumer that groups a sign-in links the password check to the MFA check through
 `InteractiveAuthenticationSuccessEvent`. Failed attempts before it can only be related by user, client app and time.
-
-A wrong password that reaches the Failed-Login Lock threshold gives two events, `FailedLoginLockAppliedEvent` first and
-then `AuthenticationFailureBadCredentialsEvent`: the lock is part of the password check, and Spring publishes the failed
-login once the check has answered.
 
 ## Authentication events forwarded
 
@@ -106,11 +101,10 @@ The platform's `LoggingEventConsumer` writes one log entry per event, including 
   client-controlled. The logger writes them through `escapedForLog()` (the platform `com.vauthenticator.platform.extensions`, `LogExt.kt`): a backslash is doubled
   and control characters (CR, LF, NEL, ESC, ...), Unicode line and paragraph separators and format characters (bidi
   overrides, zero-width characters) are written as escapes. The user agent and the IP address are first truncated to
-  512 characters, never in the middle of a character. `LocalPasswordChecker` logs the typed username the same way.
+  512 characters, never in the middle of a character.
 - An authentication payload is written as its event type, plus the exception type for a failure (for example
   `AuthenticationFailureBadCredentialsEvent(BadCredentialsException)`), never as its text, which holds the typed
   username and the raw session id.
-- The encoded password carried by signup, password change and password reset events is written as `Password(*****)`.
 - A missing client app is written as `none`.
 
 IP address and user agent are personal data: whoever enables the logger, or adds a consumer, owns the retention of

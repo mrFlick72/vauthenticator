@@ -3,8 +3,9 @@
 The authorization server publishes facts about what happened in it on its own Channel, and keeps its contract
 (root `docs/adr/0003`, platform glossary: a Channel's contract is kept by the server that publishes it). Any server
 may subscribe and decide on its own what to do with each event: the communication server sends an email or SMS for
-the ones it knows. JSON examples, which this server's contract test publishes and the communication server's tests
-read, are in `src/test/resources/authorization-server-events/`.
+the ones it knows. What happens to an account (a sign-up, an email verification, a password reset) is published by the
+identity server, on its own Channel (`identity-server/docs/identity-server-events.md`). JSON examples, which this
+server's contract test publishes and the communication server's tests read, are in `src/test/resources/authorization-server-events/`.
 
 ## The Channel
 
@@ -29,7 +30,7 @@ breaking change for every subscriber, with an upgrade note.
 | `principal`  | yes      | the account it happened to (its username, which is its email)                          |
 | `clientId`   | no       | the client app it happened through; absent when there is none                          |
 | `data`       | yes      | the public fact: always the account holder's values under `account`, then the type's   |
-| `secret`     | per type | what must be proven (a code, a link carrying a Ticket)                                 |
+| `secret`     | per type | what must be proven (a code)                                                           |
 
 **The `secret` part is fenced.** A subscriber may only deliver it to the account holder: it never stores it, logs it
 or passes it on. An audit trail keeps the event without it. The Channel is protected as a whole (TLS, SASL, per-server
@@ -41,17 +42,14 @@ and `authorities` (list of strings). A value the account does not have is absent
 
 ## Types
 
-| Type                               | Published when                                    | `data`, besides `account`                                     | `secret`                |
-|------------------------------------|---------------------------------------------------|---------------------------------------------------------------|-------------------------|
-| `AccountSignedUp`                  | an account signs up (the tenant setup's included) | —                                                             | —                       |
-| `EmailVerificationChallengeIssued` | an account with an unverified email is asked to verify it | `validUntil`: the lifetime of its Ticket              | `verificationEMailLink` |
-| `ResetPasswordChallengeIssued`     | a password reset is asked for an existing account | `validUntil`: the lifetime of its Ticket                      | `resetPasswordLink`     |
-| `MfaChallengeIssued`               | an MFA code is issued for a device                | `mfaMethod` (`EMAIL_MFA_METHOD` or `SMS_MFA_METHOD`), `mfaChannel` (the email address or phone number the code is for), `validUntil`: the lifetime of the code | `mfaCode` |
+| Type                 | Published when                     | `data`, besides `account` | `secret`  |
+|----------------------|------------------------------------|---------------------------|-----------|
+| `MfaChallengeIssued` | an MFA code is issued for a device | `mfaMethod` (`EMAIL_MFA_METHOD` or `SMS_MFA_METHOD`), `mfaChannel` (the email address or phone number the code is for), `validUntil`: the lifetime of the code | `mfaCode` |
 
-A challenge is worth acting on only until `validUntil`: past it its link or code no longer works.
+A challenge is worth acting on only until `validUntil`: past it its code no longer works.
 
 ## What the communication server does with them
 
-It maps each type above to one Email or SMS Type in code (`communication-server/README.md`) and ignores any other
-type. It renders the template with `data.account` and the `secret` values; for `MfaChallengeIssued` it sends an email
-or an SMS as `mfaMethod` says, to `mfaChannel`, which its template sees as `email` or `phone`.
+It maps the type above to one Email or SMS Type in code (`communication-server/README.md`) and ignores any other
+type. It renders the template with `data.account` and the `secret` values, and sends an email or an SMS as `mfaMethod`
+says, to `mfaChannel`, which its template sees as `email` or `phone`.

@@ -8,8 +8,8 @@ import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.account.domain.AccountRegistrationException
 import com.vauthenticator.server.account.domain.IdentityServerUnavailableException
 import com.vauthenticator.server.account.domain.NewAccount
+import com.vauthenticator.server.account.domain.PasswordPolicyViolation
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
-import com.vauthenticator.server.password.domain.PasswordPolicyViolation
 import com.vauthenticator.server.ticket.domain.InvalidTicketException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy

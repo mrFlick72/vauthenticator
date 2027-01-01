@@ -8,7 +8,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 /**
- * The administration rules (ADR 0017, ADR 0018) are checked in the use cases, so nothing at runtime stops a writer
+ * The administration rule (ADR 0017) is checked in the use cases, so nothing at runtime stops a writer
  * that forgets the check: this test does, at build time.
  */
 class AdministrationArchitectureTest {
@@ -16,15 +16,6 @@ class AdministrationArchitectureTest {
     private val mainClasses: JavaClasses = ClassFileImporter()
         .withImportOption(ImportOption.DoNotIncludeTests())
         .importPackages("com.vauthenticator.server")
-
-    @Test
-    fun `every class that writes accounts checks administration`() {
-        assertEveryWriterChecks(
-            repository = "com.vauthenticator.server.account.domain.AccountRepository",
-            writes = setOf("save", "create"),
-            check = "com.vauthenticator.server.account.domain.AccountAdministration"
-        )
-    }
 
     @Test
     fun `every class that writes client applications checks administration, each write with its own check`() {
@@ -37,17 +28,6 @@ class AdministrationArchitectureTest {
                 checkMethod = checkMethod
             )
         }
-    }
-
-    @Test
-    fun `every class that writes password lifecycle rules checks who may manage the account`() {
-        assertEveryWriterChecks(
-            repository = "com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleRepository",
-            writes = setOf("store", "delete"),
-            check = "com.vauthenticator.server.account.domain.AccountAdministration",
-            // the job only removes the rules of accounts that no longer exist
-            alsoExempt = setOf("com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleExecutorJob")
-        )
     }
 
     @Test
@@ -66,16 +46,15 @@ class AdministrationArchitectureTest {
         repository: String,
         writes: Set<String>,
         check: String,
-        checkMethod: String? = null,
-        alsoExempt: Set<String> = emptySet()
+        checkMethod: String
     ) {
         val writers = classesCalling { it.owner.isAssignableTo(repository) && it.name in writes }
-            .filterNot { isExempt(it) || it in alsoExempt }
-        val checkers = classesCalling { it.owner.name == check && (checkMethod == null || it.name == checkMethod) }
+            .filterNot { isExempt(it) }
+        val checkers = classesCalling { it.owner.name == check && it.name == checkMethod }
 
         assertThat(writers).describedAs("callers of $writes of $repository").isNotEmpty
         assertThat(writers - checkers)
-            .describedAs("callers of $writes of $repository that do not call ${listOfNotNull(check, checkMethod).joinToString(".")}")
+            .describedAs("callers of $writes of $repository that do not call $check.$checkMethod")
             .isEmpty()
     }
 

@@ -3,7 +3,7 @@ package com.vauthenticator.server.password.web
 import com.vauthenticator.server.account.domain.AccountFlows
 import com.vauthenticator.server.account.domain.IdentityServerUnavailableException
 import com.vauthenticator.server.login.workflow.LoginWorkflowEngine
-import com.vauthenticator.server.password.domain.PasswordPolicyViolation
+import com.vauthenticator.server.account.domain.PasswordPolicyViolation
 import com.vauthenticator.server.password.domain.changepassword.ChangePasswordFailureEvent
 import com.vauthenticator.server.password.domain.changepassword.ChangePasswordLoginWorkflowHandler
 import com.vauthenticator.server.password.domain.changepassword.ChangePasswordSuccessEvent

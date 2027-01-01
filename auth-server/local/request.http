@@ -29,9 +29,9 @@ client_id=admin&client_secret=secret&grant_type=client_credentials&scope=admin:s
     client.global.set("auth_token", response.body.access_token);
 %}
 
-### sign up a new account
+### sign up a new account, on the identity server
 
-POST {{host}}/api/accounts
+POST http://localhost:9097/api/accounts
 Content-Type: application/json
 Authorization: Bearer {{auth_token}}
 
@@ -46,9 +46,9 @@ Authorization: Bearer {{auth_token}}
 }
 
 
-### send a mail verify challenge
+### send a mail verify challenge, on the identity server
 
-PUT {{host}}/api/verify-challenge
+PUT http://localhost:9097/api/verify-challenge
 Content-Type: application/json
 Authorization: Bearer {{auth_token}}
 

@@ -6,7 +6,6 @@ import com.vauthenticator.server.management.init.KeySetUpJob
 import com.vauthenticator.server.oauth2.clientapp.domain.*
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
 import com.vauthenticator.server.support.ClientAppFixture.aClientApp
-import com.vauthenticator.server.support.EMAIL
 import com.vauthenticator.server.support.JdbcUtils
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
@@ -82,13 +81,11 @@ class InternalTokenOnTheServerTest {
     @Test
     @ExtendWith(OutputCaptureExtension::class)
     fun `this server's own APIs refuse it`(output: CapturedOutput) {
-        val name = """{"firstName": "Changed", "lastName": "Changed"}"""
         val requests = listOf(
-            Triple("PUT", "/api/accounts", name),
+            Triple("POST", "/api/accounts", "{}"),
             Triple("GET", "/api/mfa/enrollment", ""),
             Triple("GET", "/userinfo", ""),
-            Triple("GET", "/api/admin/accounts/$EMAIL/email", ""),
-            Triple("GET", "/api/roles", ""),
+            Triple("GET", "/api/keys", ""),
             Triple("GET", "/api/client-applications", ""),
             Triple("DELETE", "/api/client-applications/$CLIENT_ID", "")
         )

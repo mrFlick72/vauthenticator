@@ -6,7 +6,7 @@ import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationReposi
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.role.domain.PermissionValidator
 import com.vauthenticator.server.support.A_CLIENT_APP_ID
-import com.vauthenticator.server.support.AccountTestFixture.anAccount
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolder
 import com.vauthenticator.server.support.SecurityFixture
 import com.vauthenticator.server.web.ExceptionAdviceController
 import io.mockk.every
@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetu
 class MfaChallengeEndPointApiUsageTest {
     lateinit var mokMvc: MockMvc
 
-    private val account = anAccount()
+    private val account = anAccountHolder()
 
     @MockK
     private lateinit var clientApplicationRepository: ClientApplicationRepository

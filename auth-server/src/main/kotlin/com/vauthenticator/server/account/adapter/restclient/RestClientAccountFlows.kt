@@ -4,15 +4,15 @@ import com.vauthenticator.server.account.domain.AccountFlows
 import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.account.domain.AccountRegistrationException
 import com.vauthenticator.server.account.domain.NewAccount
+import com.vauthenticator.server.account.domain.PasswordPolicyViolation
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
-import com.vauthenticator.server.password.domain.PasswordPolicyViolation
 import com.vauthenticator.server.ticket.domain.InvalidTicketException
 import org.springframework.http.HttpStatus
 
 private typealias Refusal = Pair<String, (String) -> RuntimeException>
 
 private val PASSWORD_POLICY: Refusal = "PASSWORD_POLICY" to ::PasswordPolicyViolation
-private val ACCOUNT_EXISTS: Refusal = "ACCOUNT_EXISTS" to { AccountRegistrationException(it) }
+private val ACCOUNT_EXISTS: Refusal = "ACCOUNT_EXISTS" to ::AccountRegistrationException
 private val INVALID_TICKET: Refusal = "INVALID_TICKET" to ::InvalidTicketException
 private val ACCOUNT_NOT_FOUND: Refusal = "ACCOUNT_NOT_FOUND" to ::AccountNotFoundException
 

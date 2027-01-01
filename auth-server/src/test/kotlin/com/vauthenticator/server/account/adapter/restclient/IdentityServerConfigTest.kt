@@ -1,5 +1,6 @@
 package com.vauthenticator.server.account.adapter.restclient
 
+import com.vauthenticator.server.keys.domain.KeyRepository
 import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -7,8 +8,11 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.boot.convert.ApplicationConversionService
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
+import org.springframework.security.oauth2.jwt.JwtEncoder
+import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.ObjectMapper
+import java.time.Clock
 import java.util.function.Supplier
 
 class IdentityServerConfigTest {
@@ -16,7 +20,10 @@ class IdentityServerConfigTest {
     private val runner = ApplicationContextRunner()
         .withInitializer { it.beanFactory.conversionService = ApplicationConversionService() }
         .withBean(RestClient.Builder::class.java, Supplier { RestClient.builder() })
-        .withBean(InternalTokenFactory::class.java, Supplier { mockk() })
+        .withBean(KeyRepository::class.java, Supplier { mockk() })
+        .withBean(JwtEncoder::class.java, Supplier { mockk() })
+        .withBean(AuthorizationServerSettings::class.java, Supplier { AuthorizationServerSettings.builder().build() })
+        .withBean(Clock::class.java, Supplier { Clock.systemUTC() })
         .withBean(ObjectMapper::class.java, Supplier { ObjectMapper() })
         .withUserConfiguration(IdentityServerConfig::class.java)
 

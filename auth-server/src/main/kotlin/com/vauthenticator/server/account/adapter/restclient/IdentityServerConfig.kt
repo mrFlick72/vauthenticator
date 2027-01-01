@@ -5,21 +5,33 @@ import com.vauthenticator.server.account.adapter.ForgettingPasswordChecker
 import com.vauthenticator.server.account.adapter.RequestScopedAccountHolders
 import com.vauthenticator.server.account.domain.AccountFlows
 import com.vauthenticator.server.account.domain.PasswordChecker
+import com.vauthenticator.server.keys.domain.KeyRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder
 import org.springframework.boot.http.client.HttpClientSettings
 import org.springframework.boot.http.client.HttpRedirects
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.security.oauth2.jwt.JwtEncoder
+import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.ObjectMapper
 import java.net.URI
 import java.net.http.HttpClient
+import java.time.Clock
 import java.time.Duration
 
 /** The three ports about accounts, answered by the identity server. Nothing is asked until the first request needs it. */
 @Configuration(proxyBeanMethods = false)
 class IdentityServerConfig {
+
+    @Bean
+    fun internalTokenFactory(
+        keyRepository: KeyRepository,
+        jwtEncoder: JwtEncoder,
+        authorizationServerSettings: AuthorizationServerSettings,
+        clock: Clock
+    ) = InternalTokenFactory(keyRepository, jwtEncoder, authorizationServerSettings.issuer.orEmpty(), clock)
 
     @Bean
     fun identityServerClient(

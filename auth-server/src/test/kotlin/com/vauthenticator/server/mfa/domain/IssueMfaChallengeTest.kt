@@ -4,7 +4,6 @@ import com.vauthenticator.server.account.domain.AccountHolder
 import com.vauthenticator.server.account.domain.AccountHolders
 import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.support.RecordingEventsDispatcher
-import com.vauthenticator.server.account.domain.profile
 import com.vauthenticator.server.events.MfaChallengeIssuedEvent
 import com.vauthenticator.server.support.MfaFixture.account
 import com.vauthenticator.server.support.MfaFixture.accountWithPhone
@@ -146,7 +145,7 @@ class IssueMfaChallengeTest {
         val event = dispatched.single() as MfaChallengeIssuedEvent
         assertEquals(testAccount.email, event.principal)
         assertEquals(
-            IssuedMfaChallenge(testAccount.profile(), mfaMethod, mfaChannel, challenge.content(), now.plusSeconds(600)),
+            IssuedMfaChallenge(testAccount, mfaMethod, mfaChannel, challenge.content(), now.plusSeconds(600)),
             event.payload
         )
     }

@@ -3,7 +3,7 @@ package com.vauthenticator.server.extentions
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
-import com.vauthenticator.server.role.domain.Role
+import com.vauthenticator.server.role.domain.ADMINISTRATOR_ROLE
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
@@ -32,7 +32,7 @@ fun JwtAuthenticationToken.hasEnoughScopes(scopes: Scopes) =
  */
 fun JwtAuthenticationToken.isAdministrator() =
     (this.tokenAttributes["scope"] as List<String>).contains(Scope.ADMIN_FULL_ACCESS.content)
-        .or(this.authorities.contains(SimpleGrantedAuthority(Role.adminRole().name)))
+        .or(this.authorities.contains(SimpleGrantedAuthority(ADMINISTRATOR_ROLE)))
 
 
 fun JwtAuthenticationToken.hasEnoughScopes(scope: Scope) = hasEnoughScopes(Scopes(setOf(scope)))

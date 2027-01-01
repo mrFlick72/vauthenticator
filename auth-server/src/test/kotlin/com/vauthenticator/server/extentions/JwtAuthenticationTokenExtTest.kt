@@ -7,7 +7,7 @@ import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.SAVE_AC
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.SAVE_CLIENT_APPLICATION
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope.Companion.SIGN_UP
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
-import com.vauthenticator.server.role.domain.Role
+import com.vauthenticator.server.role.domain.ADMINISTRATOR_ROLE
 import com.vauthenticator.server.support.SecurityFixture.m2mPrincipalFor
 import com.vauthenticator.server.support.SecurityFixture.principalFor
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -49,7 +49,7 @@ class JwtAuthenticationTokenExtTest {
     fun `when the principal has the admin grant`() {
         val uut = principalFor(
             "A_CLIENT_APP_ID", scopes = listOf(SIGN_UP.content), email = "admin@email.com", authorities = listOf(
-                Role.adminRole().name
+                ADMINISTRATOR_ROLE
             )
         )
         assertTrue { uut.hasEnoughScopes(Scopes(setOf(MFA_ALWAYS))) }
@@ -64,7 +64,7 @@ class JwtAuthenticationTokenExtTest {
     @Test
     fun `an account holder with the administrator role is an administrator`() {
         val uut = principalFor(
-            "A_CLIENT_APP_ID", email = "admin@email.com", authorities = listOf(Role.adminRole().name)
+            "A_CLIENT_APP_ID", email = "admin@email.com", authorities = listOf(ADMINISTRATOR_ROLE)
         )
         assertTrue { uut.isAdministrator() }
     }

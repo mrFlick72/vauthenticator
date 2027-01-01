@@ -1,11 +1,11 @@
 package com.vauthenticator.server.mask
 
-import com.vauthenticator.server.support.AccountTestFixture.anAccountWithPhoneNumber
+import com.vauthenticator.server.support.AccountTestFixture.anAccountHolderWithPhoneNumber
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class SensitivePhoneMaskerTest {
-    private val accountPhone = anAccountWithPhoneNumber().phone?.formattedPhone()
+    private val accountPhone = anAccountHolderWithPhoneNumber().phone
 
     private val uut = SensitivePhoneMasker()
 
