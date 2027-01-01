@@ -24,6 +24,10 @@ class StubIdentityServer : AutoCloseable {
 
     class Asked(val operation: String, val request: JsonNode)
 
+    private class Silence(val operation: String?) {
+        val end = CountDownLatch(1)
+    }
+
     private class Stored(val account: AccountHolder, val password: String, val refusal: RefusalReason?)
 
     private val json = JsonMapper.builder().build()
@@ -35,7 +39,7 @@ class StubIdentityServer : AutoCloseable {
     private lateinit var executor: ExecutorService
 
     @Volatile
-    private var silence: CountDownLatch? = null
+    private var silence: Silence? = null
 
     @Volatile
     private var onlyAnswer: Int? = null
@@ -87,15 +91,15 @@ class StubIdentityServer : AutoCloseable {
         }
     }
 
-    /** While [use] runs, requests are taken and never answered. */
-    fun <T> whileSilent(use: () -> T): T {
-        val end = CountDownLatch(1)
-        silence = end
+    /** While [use] runs, requests are taken and never answered: those of [operation], or all of them. */
+    fun <T> whileSilent(operation: String? = null, use: () -> T): T {
+        val silence = Silence(operation)
+        this.silence = silence
         return try {
             use()
         } finally {
-            silence = null
-            end.countDown()
+            this.silence = null
+            silence.end.countDown()
         }
     }
 
@@ -125,7 +129,7 @@ class StubIdentityServer : AutoCloseable {
         val operation = exchange.requestURI.toString().removePrefix("/internal/")
         val request = json.readTree(exchange.requestBody.readAllBytes())
         asked += Asked(operation, request)
-        silence?.await()
+        silence?.takeIf { it.operation == null || it.operation == operation }?.end?.await()
         onlyAnswer?.let { return exchange.sendResponseHeaders(it, -1) }
         if (exchange.requestHeaders.getFirst("Authorization")?.startsWith("Bearer ey") != true) {
             return exchange.sendResponseHeaders(401, -1)

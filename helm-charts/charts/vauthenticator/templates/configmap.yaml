@@ -67,7 +67,7 @@ data:
     {{- $identityServer := .Values.application.identityServer | default dict }}
     identity-server:
       base-url: {{ $identityServer.baseUrl | default "http://identity-server:8080" | trimSuffix "/" | quote }}
-      {{- range $key, $value := dict "connect-timeout" $identityServer.connectTimeout "read-timeout" $identityServer.readTimeout "max-concurrent-calls" $identityServer.maxConcurrentCalls }}
+      {{- range $key, $value := dict "connect-timeout" $identityServer.connectTimeout "read-timeout" $identityServer.readTimeout "max-concurrent-calls" $identityServer.maxConcurrentCalls "max-concurrent-slow-calls" $identityServer.maxConcurrentSlowCalls }}
       {{- if not (or (kindIs "invalid" $value) (eq (toString $value) "")) }}
       {{ $key }}: {{ $value }}
       {{- end }}

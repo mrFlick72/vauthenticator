@@ -61,6 +61,28 @@ class IdentityServerConfigTest {
             }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["0", "-1", "20", "21"])
+    fun `slow calls that are none, or not fewer than all calls, fail the start`(limit: String) {
+        runner.withPropertyValues(
+            "identity-server.base-url=http://127.0.0.1:1",
+            "identity-server.max-concurrent-calls=20", "identity-server.max-concurrent-slow-calls=$limit"
+        ).run {
+            assertThat(it.startupFailure).rootCause().hasMessage(
+                "identity-server.max-concurrent-slow-calls must be more than zero and less than " +
+                        "identity-server.max-concurrent-calls: they are $limit and 20"
+            )
+        }
+    }
+
+    @Test
+    fun `30 slow calls are the default, so fewer calls in all need fewer slow ones too`() {
+        val calls = runner.withPropertyValues("identity-server.base-url=http://127.0.0.1:1", "identity-server.max-concurrent-calls=30")
+
+        calls.run { assertThat(it.startupFailure).rootCause().hasMessageEndingWith("they are 30 and 30") }
+        calls.withPropertyValues("identity-server.max-concurrent-slow-calls=10").run { assertThat(it).hasNotFailed() }
+    }
+
     @Test
     fun `a wait of nothing fails the start`() {
         listOf("connect", "read").forEach { timeout ->

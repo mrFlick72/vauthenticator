@@ -238,6 +238,8 @@ application:
     connectTimeout: 2s
     readTimeout: 15s
     maxConcurrentCalls: 100
+    # of those, the ones that are not an account lookup, such as a login: less than maxConcurrentCalls
+    maxConcurrentSlowCalls: 30
 
   # Opt-in Redis read-through cache.
   cache:

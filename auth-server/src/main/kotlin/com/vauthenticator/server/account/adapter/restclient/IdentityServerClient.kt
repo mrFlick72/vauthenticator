@@ -10,6 +10,9 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import java.util.concurrent.Semaphore
 
+/** The operation every refresh, `/userinfo`, authorization request and MFA call needs. */
+const val ACCOUNT_LOOKUP = "account-lookup"
+
 /**
  * Calls the internal API of the identity server (root ADR 0006), once: a request is never sent again, because a
  * repeated password check counts twice. Whatever the contract does not name as an answer is an
@@ -20,19 +23,27 @@ import java.util.concurrent.Semaphore
  *
  * @param maxConcurrentCalls how many calls may wait for an answer at once. One more fails without being sent, so that an
  * identity server that is slow to answer does not hold every thread of this server.
+ * @param maxConcurrentSlowCalls how many of them may be other than an [ACCOUNT_LOOKUP]: most of those hash a password or
+ * publish an event, and many logins at once must leave room for the lookups.
  */
 class IdentityServerClient(
     private val restClient: RestClient,
     private val internalTokenFactory: InternalTokenFactory,
     private val objectMapper: ObjectMapper,
-    maxConcurrentCalls: Int
+    maxConcurrentCalls: Int,
+    maxConcurrentSlowCalls: Int
 ) {
 
     init {
         check(maxConcurrentCalls > 0) { "identity-server.max-concurrent-calls must be more than zero" }
+        check(maxConcurrentSlowCalls in 1..<maxConcurrentCalls) {
+            "identity-server.max-concurrent-slow-calls must be more than zero and less than " +
+                    "identity-server.max-concurrent-calls: they are $maxConcurrentSlowCalls and $maxConcurrentCalls"
+        }
     }
 
-    private val permits = Semaphore(maxConcurrentCalls)
+    private val calls = Semaphore(maxConcurrentCalls)
+    private val slowCalls = Semaphore(maxConcurrentSlowCalls)
 
     /** @return what [read] makes of the answer */
     fun <T> ask(operation: String, request: Map<String, Any?>, read: (JsonNode) -> T): T {
@@ -72,14 +83,18 @@ class IdentityServerClient(
     private fun unexpected(operation: String, answer: Answer) =
         IdentityServerUnavailableException("$operation: answered ${answer.status}")
 
-    private fun post(operation: String, request: Map<String, Any?>): Answer {
-        if (!permits.tryAcquire()) {
+    private fun post(operation: String, request: Map<String, Any?>): Answer =
+        if (operation == ACCOUNT_LOOKUP) calls.permit(operation) { send(operation, request) }
+        else slowCalls.permit(operation) { calls.permit(operation) { send(operation, request) } }
+
+    private fun Semaphore.permit(operation: String, call: () -> Answer): Answer {
+        if (!tryAcquire()) {
             throw IdentityServerUnavailableException("$operation: not sent, too many calls are waiting for an answer")
         }
         return try {
-            send(operation, request)
+            call()
         } finally {
-            permits.release()
+            release()
         }
     }
 

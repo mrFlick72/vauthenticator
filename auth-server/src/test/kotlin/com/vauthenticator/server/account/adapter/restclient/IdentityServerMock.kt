@@ -30,7 +30,10 @@ class IdentityServerMock {
     private val server = MockRestServiceServer.bindTo(builder).build()
     private val internalTokenFactory = mockk<InternalTokenFactory> { every { token() } returns INTERNAL_TOKEN }
 
-    val client = IdentityServerClient(builder.build(), internalTokenFactory, JsonMapper.builder().build(), maxConcurrentCalls = 10)
+    val client = IdentityServerClient(
+        builder.build(), internalTokenFactory, JsonMapper.builder().build(),
+        maxConcurrentCalls = 10, maxConcurrentSlowCalls = 5
+    )
 
     fun expect(operation: String, requestExample: String, answer: ResponseCreator) {
         server.expect(requestTo("http://identity-server/internal/$operation"))

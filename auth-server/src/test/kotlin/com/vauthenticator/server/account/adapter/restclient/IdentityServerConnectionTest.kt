@@ -108,8 +108,8 @@ class IdentityServerConnectionTest {
     }
 
     @Test
-    fun `a call over the limit is an outage at once, and neither sent nor given a token`() {
-        val checker = checker(maxConcurrentCalls = 1)
+    fun `a slow call over its limit is an outage at once, and neither sent nor given a token`() {
+        val checker = checker(maxConcurrentSlowCalls = 1)
         // the second call is made while the first one waits for its answer
         lateinit var second: Throwable
         serve { connection ->
@@ -125,8 +125,46 @@ class IdentityServerConnectionTest {
     }
 
     @Test
-    fun `a call gives its place back however it ends`() {
-        val checker = checker(maxConcurrentCalls = 1)
+    fun `an account lookup goes on while the slow calls are at their limit`() {
+        val client = client(maxConcurrentCalls = 2, maxConcurrentSlowCalls = 1)
+        lateinit var lookup: Any
+        serve { connection ->
+            if (requests.get() == 1) {
+                lookup = runCatching { RestClientAccountHolders(client).find("jane") }
+                connection.answer("200 OK", "", "{\"outcome\":\"REFUSED\",\"reason\":\"LOCKED\"}")
+            } else connection.answer("200 OK", "", "{\"account\":null}")
+        }
+
+        assertThat(RestClientPasswordChecker(client).check("jane", PASSWORD, null)).isInstanceOf(PasswordCheck.Refused::class.java)
+
+        assertThat(lookup).isEqualTo(Result.success(null))
+    }
+
+    @Test
+    fun `a slow call over the limit of all calls is not sent, and gives its own place back`() {
+        val client = client(maxConcurrentCalls = 2, maxConcurrentSlowCalls = 1)
+        val holders = RestClientAccountHolders(client)
+        val checker = RestClientPasswordChecker(client)
+        lateinit var refused: Throwable
+        // the second lookup is made while the first one waits, and the password check while both do
+        serve { connection ->
+            if (requests.get() == 1) holders.find("john")
+            else refused = catchThrowable { checker.check("jane", PASSWORD, null) }
+            connection.answer("200 OK", "", "{\"account\":null}")
+        }
+
+        assertThat(holders.find("jane")).isNull()
+
+        assertThat(refused).isInstanceOf(IdentityServerUnavailableException::class.java).hasMessageContaining("not sent")
+        assertThat(requests.get()).isEqualTo(2)
+        serve { it.answer("200 OK", "", "{\"outcome\":\"REFUSED\",\"reason\":\"LOCKED\"}") }
+        assertThat(checker.check("jane", PASSWORD, null)).isInstanceOf(PasswordCheck.Refused::class.java)
+    }
+
+    @Test
+    fun `a call gives its places back however it ends`() {
+        // a place of either limit that is not given back refuses a later call
+        val checker = checker(maxConcurrentCalls = 2, maxConcurrentSlowCalls = 1)
         fun assertFails(message: String) =
             assertThatThrownBy { checker.check("jane", PASSWORD, null) }.hasMessageContaining(message)
 
@@ -149,7 +187,7 @@ class IdentityServerConnectionTest {
     fun `any failure of the client is an outage, named by its class only`() {
         val failing = RestClient.builder().requestFactory { _, _ -> throw IllegalStateException("for jane@example.com") }
         val checker =
-            RestClientPasswordChecker(IdentityServerClient(failing.build(), tokens, JsonMapper.builder().build(), 1))
+            RestClientPasswordChecker(IdentityServerClient(failing.build(), tokens, JsonMapper.builder().build(), 2, 1))
 
         assertThatThrownBy { checker.check("jane@example.com", PASSWORD, null) }
             .isInstanceOf(IdentityServerUnavailableException::class.java)
@@ -174,11 +212,16 @@ class IdentityServerConnectionTest {
             .doesNotContain("jane@example.com", PASSWORD, "an-internal-token")
     }
 
-    private fun checker(maxConcurrentCalls: Int = 10): RestClientPasswordChecker {
+    private fun checker(maxConcurrentCalls: Int = 10, maxConcurrentSlowCalls: Int = 5) =
+        RestClientPasswordChecker(client(maxConcurrentCalls, maxConcurrentSlowCalls))
+
+    private fun client(maxConcurrentCalls: Int, maxConcurrentSlowCalls: Int): IdentityServerClient {
         val client = identityServerRestClient(
             RestClient.builder(), "http://127.0.0.1:${socket.localPort}", Duration.ofMillis(500), Duration.ofMillis(300)
         )
-        return RestClientPasswordChecker(IdentityServerClient(client, tokens, JsonMapper.builder().build(), maxConcurrentCalls))
+        return IdentityServerClient(
+            client, tokens, JsonMapper.builder().build(), maxConcurrentCalls, maxConcurrentSlowCalls
+        )
     }
 
     private fun assertOutage() {

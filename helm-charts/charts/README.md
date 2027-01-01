@@ -383,6 +383,7 @@ application:
     connectTimeout: 2s
     readTimeout: 15s
     maxConcurrentCalls: 100
+    maxConcurrentSlowCalls: 30
 ```
 
 | Name | Description | Default |
@@ -391,6 +392,7 @@ application:
 | `application.identityServer.connectTimeout` | How long to wait for a connection, as a Spring duration. | `2s` |
 | `application.identityServer.readTimeout` | How long to wait for an answer. Keep it above 10 seconds, which a signup or a reset may wait for Kafka. | `15s` |
 | `application.identityServer.maxConcurrentCalls` | How many calls of one replica may wait for an answer at once; one more fails at once. Keep it well below the server's 200 threads. | `100` |
+| `application.identityServer.maxConcurrentSlowCalls` | How many of those may be other than an account lookup: logins, signups and password changes. Many logins at once then leave room for token refreshes. More than zero and less than `maxConcurrentCalls`, or the server does not start. | `30` |
 
 When it does not answer, logins show that the service is unavailable: `auth-server/docs/identity-server.md`.
 

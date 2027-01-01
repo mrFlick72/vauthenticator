@@ -44,12 +44,15 @@ class IdentityServerConfig {
         // reset waits up to its messaging.publish-timeout (10s)
         @Value("\${identity-server.read-timeout:15s}") readTimeout: Duration,
         // half of Tomcat's 200 threads: the others go on with what asks nothing about accounts
-        @Value("\${identity-server.max-concurrent-calls:100}") maxConcurrentCalls: Int
+        @Value("\${identity-server.max-concurrent-calls:100}") maxConcurrentCalls: Int,
+        // the rest of them is for the account lookups
+        @Value("\${identity-server.max-concurrent-slow-calls:30}") maxConcurrentSlowCalls: Int
     ) = IdentityServerClient(
         identityServerRestClient(restClientBuilder, baseUrl, connectTimeout, readTimeout),
         internalTokenFactory,
         objectMapper,
-        maxConcurrentCalls
+        maxConcurrentCalls,
+        maxConcurrentSlowCalls
     )
 
     @Bean
