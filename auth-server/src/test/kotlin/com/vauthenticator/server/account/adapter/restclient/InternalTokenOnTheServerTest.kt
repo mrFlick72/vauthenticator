@@ -17,6 +17,7 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
+import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import java.net.URI
 import java.net.http.HttpClient
@@ -63,17 +64,20 @@ class InternalTokenOnTheServerTest {
     private val internalToken = server.getBean(InternalTokenFactory::class.java).token()
 
     // what `identity-server` checks: the keys of this server's JWKS (WebSecurityConfig), then the claims
-    // (InternalApiSecurityConfig)
+    // (InternalApiSecurityConfig). Its own tests call it with a token made from the same example
     @Test
-    fun `the identity server accepts it`() {
+    fun `it is the example of the identity server, signed with a key of this server`() {
         val token = NimbusJwtDecoder.withJwkSetUri("$address/oauth2/jwks").build().decode(internalToken)
+        val example = ObjectMapper().readTree(IdentityServerMock.example("internal-token"))
+        val (header, claims) = internalToken.split(".").take(2)
+            .map { ObjectMapper().readTree(Base64.getUrlDecoder().decode(it)) }
+        fun lifetimeIn(claims: JsonNode) = claims["exp"].asLong() - claims["iat"].asLong()
 
-        assertThat(token.headers.keys).containsExactlyInAnyOrder("alg", "kid")
-        assertThat(token.audience).contains("vauthenticator-identity-server")
-        assertThat(token.getClaimAsStringList("scope")).contains("internal:identity")
-        assertThat(token.hasClaim("user_name")).isFalse()
-        assertThat(token.claims.keys).containsExactlyInAnyOrder("iss", "aud", "scope", "iat", "exp", "jti")
-        assertThat(token.expiresAt).isEqualTo(token.issuedAt!!.plusSeconds(60))
+        assertThat(header.propertyNames()).containsExactlyInAnyOrderElementsOf(example["header"].propertyNames())
+        assertThat(header["alg"]).isEqualTo(example["header"]["alg"])
+        assertThat(claims.propertyNames()).containsExactlyInAnyOrderElementsOf(example["claims"].propertyNames())
+        listOf("aud", "scope").forEach { assertThat(claims[it]).describedAs(it).isEqualTo(example["claims"][it]) }
+        assertThat(lifetimeIn(claims)).isEqualTo(lifetimeIn(example["claims"]))
         assertThat(token.getClaimAsString("iss"))
             .isEqualTo(SignedJWT.parse(aClientAppToken()).jwtClaimsSet.issuer).isNotBlank()
     }

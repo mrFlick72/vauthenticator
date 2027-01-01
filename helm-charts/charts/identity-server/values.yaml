@@ -132,7 +132,7 @@ application:
   # required: the public address of the authorization server's pages, where the verification and reset links lead
   frontChannelBaseUrl: ""
 
-  # required: the browser origins allowed to call the API, the management UI's
+  # required: the browser origins allowed to call the API: the management UI's, and every other browser app's
   cors:
     allowedOrigins: [ ]
 

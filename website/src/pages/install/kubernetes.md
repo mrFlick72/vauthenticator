@@ -52,6 +52,10 @@ ingress:
 
 `frontChannelBaseUrl` is the public address of the authorization server, where the links in the emails lead. The authorization server finds the identity server at `http://identity-server:8080`; for another address set `application.identityServer.baseUrl` in the `vauthenticator` and `communication-server` charts.
 
+`allowedOrigins` lists every browser application that calls the server's API, not only the management UI: the allowed origins of your client applications count on the authorization server only. The same goes for the communication server's list.
+
+The authorization server sends the identity server the passwords people type, over HTTP by default. Keep that traffic inside a network you trust, or encrypt it with an `https` address or a service mesh, and turn on `networkPolicy.enabled` in the `identity-server` chart, with the sources it may be called from.
+
 To use your own Kafka, turn off `in-namespace.kafka.enabled` and set the connection in the three server charts. The [authorization server chart configuration](https://github.com/mrFlick72/vauthenticator/blob/main/helm-charts/charts/README.md#kafka) lists what the broker must offer.
 
 ## First administrator and management UI addresses
@@ -218,8 +222,8 @@ What changes for you:
 
 - **Identity server:** install the `identity-server` chart, with a database and a public host of its own. Set the same password algorithm as the authorization server's.
 - **Kafka and the communication server:** both are now needed to send emails and SMS. The `vauthenticator` chart runs Kafka by default; install the `communication-server` chart next to it, after copying the `email/` and `sms/` folders from the authorization server's document store to the communication server's.
-- **Chart values:** the password, failed-login lock, link lifetime, protected role and account cache values move from the `vauthenticator` chart to the `identity-server` chart, and the email values to the `communication-server` chart. Pass your values with `-f` or `--reset-then-reuse-values`: `--reuse-values` stops the upgrade. The `management-ui` chart requires `application.communicationBaseUrl` and `application.identityBaseUrl`.
-- **APIs:** those of accounts, roles, groups and password lifecycle rules move to the identity server, and the template APIs and `/api/sign-up/welcome` to the communication server, with the same paths and scopes. Point your integrations at the new addresses.
+- **Chart values:** the password policy and history, password lifecycle schedule (`application.password.lifeCycle.cron`), failed-login lock, link lifetime, protected role, account cache and role cache values move from the `vauthenticator` chart to the `identity-server` chart, and the email values to the `communication-server` chart. `application.password.generatorCriteria` stays in the `vauthenticator` chart. Pass your values with `-f` or `--reset-then-reuse-values`: `--reuse-values` stops the upgrade. The `management-ui` chart requires `application.communicationBaseUrl` and `application.identityBaseUrl`.
+- **APIs:** those of accounts, roles, groups and password lifecycle rules move to the identity server, and the template APIs and `/api/sign-up/welcome` to the communication server, with the same paths and scopes. Point your integrations at the new addresses, and add the origin of every browser application that calls them to `application.cors.allowedOrigins` of the chart that serves them.
 - **Account holders:** everyone signs in once, because sessions are now stored in Redis, and links in emails sent before the upgrade stop working. The session cookie is `SESSION` instead of `JSESSIONID`, so change any ingress or firewall rule that names it.
 - **Redis:** the one the `vauthenticator` chart installs now asks for a password, which the chart generates. With Argo CD, or for a Redis of your own, name a Secret with the password in the chart values.
 - **Welcome emails:** the communication server resends them as the client `vauthenticator-communication-server`, which the tenant setup creates only on a new installation. Register it yourself in the management UI, as the upgrade notes describe, with the secret the `vauthenticator` chart generated.

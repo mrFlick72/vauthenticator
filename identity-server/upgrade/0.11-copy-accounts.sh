@@ -125,14 +125,16 @@ warn_about_sessions() {
 # stops what the target's server would write of the rows to its log, as far as its user may
 QUIET_LOG="
 DO \$do\$
-DECLARE setting text[];
+DECLARE parameter text[];
 BEGIN
-  FOREACH setting SLICE 1 IN ARRAY ARRAY[['log_statement', 'none'], ['log_min_duration_statement', '-1'],
-                                         ['log_min_duration_sample', '-1'], ['log_transaction_sample_rate', '0'],
-                                         ['log_min_error_statement', 'panic'], ['log_min_messages', 'panic']] LOOP
+  FOREACH parameter SLICE 1 IN ARRAY ARRAY[['log_statement', 'none'], ['log_min_duration_statement', '-1'],
+                                           ['log_min_duration_sample', '-1'], ['log_transaction_sample_rate', '0'],
+                                           ['log_min_error_statement', 'panic'], ['log_min_messages', 'panic'],
+                                           ['pgaudit.log', 'none'], ['auto_explain.log_min_duration', '-1']] LOOP
+    CONTINUE WHEN NOT EXISTS (SELECT FROM pg_settings WHERE name = parameter[1]);
     BEGIN
-      PERFORM set_config(setting[1], setting[2], true);
-    EXCEPTION WHEN insufficient_privilege OR undefined_object THEN NULL;
+      PERFORM set_config(parameter[1], parameter[2], true);
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
   END LOOP;
 END \$do\$;"
@@ -321,6 +323,8 @@ WHERE (name = 'log_statement' AND setting IN ('mod', 'all'))
    OR (name = 'log_min_duration_statement' AND setting <> '-1')
    OR (name = 'log_min_duration_sample' AND setting <> '-1' AND current_setting('log_statement_sample_rate')::float > 0)
    OR (name = 'log_transaction_sample_rate' AND setting::float > 0)
+   OR (name = 'pgaudit.log' AND lower(setting) <> 'none')
+   OR (name = 'auto_explain.log_min_duration' AND setting <> '-1')
 ORDER BY name;")"
 [[ -z "$logged" ]] || fail "The target's server can write the statements of the copy to its log, which would then hold the password hashes:
 $logged
@@ -329,6 +333,8 @@ This user cannot turn it off. As an administrator of the server, for the time of
   ALTER ROLE <user> SET log_min_duration_statement = -1;
   ALTER ROLE <user> SET log_min_duration_sample = -1;
   ALTER ROLE <user> SET log_transaction_sample_rate = 0;
+  ALTER ROLE <user> SET pgaudit.log = 'none';
+  ALTER ROLE <user> SET auto_explain.log_min_duration = -1;
 and ALTER ROLE <user> RESET <setting> afterwards."
 
 # --- the copy

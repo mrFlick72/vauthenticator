@@ -113,7 +113,7 @@ identity:
   authorization-server:                   # required: the keys that verify the tokens of the API's callers
     jwk-set-uri: https://auth.example.com/oauth2/jwks
   cors:
-    allowed-origins: https://management.example.com  # the management UI, which calls the API from the browser
+    allowed-origins: https://management.example.com  # the management UI and every other browser app that calls the API
   role:
     protected-from-delete: ROLE_USER,VAUTHENTICATOR_ADMIN  # the default: these roles cannot be deleted
   cache:
@@ -168,6 +168,9 @@ event:
     enable:
       logger-event-consumer: false        # writes every event to the log, with the username it happened to
 ```
+
+The keys of the authorization server are kept for up to 5 minutes. After one is deleted there, tokens signed with it may
+be accepted for that long: restart every replica of this server to stop that at once.
 
 The server starts when the authorization server or the broker cannot be reached. While the broker is down, what
 publishes an event fails after `messaging.publish-timeout`, with what it had already stored: a signup keeps its account,

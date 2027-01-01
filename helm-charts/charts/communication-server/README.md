@@ -61,7 +61,7 @@ refused is logged and asked for again every 10 seconds; the other one is still r
 | `application.authServer.baseUrl` | the authorization server inside the cluster: the Welcome Resend gets a token at `/oauth2/token` | `http://vauthenticator:8080` |
 | `application.identityServer.baseUrl` | where the Welcome Resend reads accounts, inside the cluster: the `identity-server` chart's Service by default | `http://identity-server:8080` |
 | `application.authServer.clientSecret.name` / `.key` | the Secret holding the secret of the client app `vauthenticator-communication-server`: the `vauthenticator` release's by default | `vauthenticator-communication-server-client` / `client-secret` |
-| `application.cors.allowedOrigins` | browser origins allowed to call the template API: the management UI's | `[]` |
+| `application.cors.allowedOrigins` | browser origins allowed to call the template API: the management UI's, and those of every other browser app that calls it. The allowed origins of the client apps do not count here | `[]` |
 | `application.documentRepository.engine` | `s3` or `file-system` | `s3` |
 | `application.documentRepository.bucketName` | required with `s3`: the templates' own bucket, not the authorization server's | `""` |
 | `application.documentRepository.fsBasePath` / `fileSystem.existingClaim` | with `file-system`: an absolute mount path, and a PVC to keep the templates (empty: an `emptyDir`) | `/var/lib/vauthenticator-communication/documents` / `""` |

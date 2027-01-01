@@ -144,6 +144,31 @@ class CopyAccountsUpgradeTest {
     }
 
     @Test
+    fun `a server that may log the plans of the statements is refused when the user cannot turn it off`() {
+        server.sql("CREATE ROLE $ORDINARY_USER LOGIN PASSWORD '$PASSWORD'").update()
+        server.sql("ALTER DATABASE $TARGET OWNER TO $ORDINARY_USER").update()
+        server.sql("ALTER DATABASE $TARGET SET session_preload_libraries = 'auto_explain'").update()
+        server.sql("ALTER DATABASE $TARGET SET auto_explain.log_min_duration = 1000").update()
+        val ordinaryTarget = TARGET_URL.replace("//$USER@", "//$ORDINARY_USER@")
+
+        assertRefused(copyAccounts(target = ordinaryTarget), "  auto_explain.log_min_duration = 1000")
+
+        server.sql("ALTER ROLE $ORDINARY_USER SET auto_explain.log_min_duration = -1").update()
+        val turnedOff = copyAccounts(target = ordinaryTarget)
+        assertThat(turnedOff.exitCode).describedAs(turnedOff.output).isZero()
+    }
+
+    @Test
+    fun `a superuser turns the log of the plans off for the copy`() {
+        server.sql("ALTER DATABASE $TARGET SET session_preload_libraries = 'auto_explain'").update()
+        server.sql("ALTER DATABASE $TARGET SET auto_explain.log_min_duration = 0").update()
+
+        val copy = copyAccounts()
+
+        assertThat(copy.exitCode).describedAs(copy.output).isZero()
+    }
+
+    @Test
     fun `a row the target cannot hold leaves it as it was, and is not shown`() {
         source.sql("ALTER TABLE ACCOUNT ALTER COLUMN first_name TYPE text").update()
         source.sql("UPDATE ACCOUNT SET first_name = repeat('x', 300) WHERE username = 'pending@domain.com'").update()

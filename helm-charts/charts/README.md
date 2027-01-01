@@ -160,7 +160,8 @@ renderer such as Argo CD, which would then generate new ones on every render: th
 **External Kafka:** set `in-namespace.kafka.enabled: false`, `kafka.bootstrapServers`, and point
 `kafka.users.secretName` and `kafka.tls.caSecretName` at Secrets with the same keys. The broker must offer SASL PLAIN
 over TLS on that address and grant the same ACLs; create yourself the `authorization-server-events` topic and its
-dead letter, and `identity-server-events` and its dead letter.
+dead letter, and `identity-server-events` and its dead letter. The communication server reads both events topics from
+their start the first time: let them start empty, or with a short retention.
 
 ## AWS
 
@@ -393,6 +394,10 @@ application:
 | `application.identityServer.readTimeout` | How long to wait for an answer. Keep it above 10 seconds, which a signup or a reset may wait for Kafka. | `15s` |
 | `application.identityServer.maxConcurrentCalls` | How many calls of one replica may wait for an answer at once; one more fails at once. Keep it well below the server's 200 threads. | `100` |
 | `application.identityServer.maxConcurrentSlowCalls` | How many of those may be other than an account lookup: logins, signups and password changes. Many logins at once then leave room for token refreshes. More than zero and less than `maxConcurrentCalls`, or the server does not start. | `30` |
+
+These calls carry the passwords people type. Over `http` they are not encrypted: keep them inside a network you trust, or
+use an `https` `baseUrl` or a service mesh, and turn on the `identity-server` chart's NetworkPolicy
+(`identity-server/README.md`).
 
 When it does not answer, logins show that the service is unavailable: `auth-server/docs/identity-server.md`.
 

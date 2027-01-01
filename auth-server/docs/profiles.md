@@ -21,6 +21,12 @@ key:
         key2 : value2
 ```
 
+### Deleting a signature key
+
+This server stops accepting the tokens signed with a deleted key (`DELETE /api/keys`) at once. The identity server and
+the communication server keep the key set for up to 5 minutes, and may accept those tokens for that long: restart every
+replica of both to stop that at once.
+
 ## Datasource
 
 The PostgreSQL datasource is always required:

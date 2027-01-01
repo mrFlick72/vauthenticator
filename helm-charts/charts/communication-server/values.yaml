@@ -118,7 +118,7 @@ application:
     # where the Welcome Resend reads accounts, inside the cluster: the identity-server chart's Service
     baseUrl: http://identity-server:8080
 
-  # the browser origins allowed to call the template API: the management UI's
+  # the browser origins allowed to call the template API: the management UI's, and every other browser app's
   cors:
     allowedOrigins: [ ]
 

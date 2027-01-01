@@ -74,7 +74,7 @@ communication:
   identity-server:
     base-url: http://identity-server:8080 # required: where the Welcome Resend reads accounts
   cors:
-    allowed-origins: https://management.example.com  # the management UI, which calls the template API from the browser
+    allowed-origins: https://management.example.com  # the management UI and every other browser app that calls the API
 
 document:                                 # where the templates are stored (platform Document storage)
   engine: s3                              # or file-system with fs-base-path
@@ -96,6 +96,9 @@ messaging:                                # retries before an event goes to its 
   retry:
     max-retries: 5
 ```
+
+The keys of the authorization server are kept for up to 5 minutes. After one is deleted there, tokens signed with it may
+be accepted for that long: restart every replica of this server to stop that at once.
 
 AWS credentials use the same switches as the authorization server (`iamUserAwsCredentialsProvider`,
 `iamServiceAccountAwsCredentialsProvider`), falling back to the SDK's default chain; `aws.sns.endpointOverride` and

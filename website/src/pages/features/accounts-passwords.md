@@ -9,7 +9,7 @@ section: Features · Account lifecycle
 
 Account flows include signup, welcome email, email verification, password reset, and password change. A pending password change must be completed before any application accepts the sign-in. It is presented right after the password, after MFA when the application requires it.
 
-The account holder sees the pages of the authorization server. The accounts, the password rules and the settings on this page belong to the [identity server](../../architecture/#identity-server) and its Helm chart.
+The account holder sees the pages of the authorization server. The accounts, the password rules and the settings on this page belong to the [identity server](../../architecture/#identity-server) and its Helm chart, except the audit trail, which is turned on in both servers.
 
 The links these flows send work for a limited time: an email-verification link for 24 hours and a reset-password link for 15 minutes by default. Both are settings of the identity server, also exposed by its Helm chart.
 
@@ -37,7 +37,7 @@ login:
 
 The servers can write an entry to their log for every sign-in step and account event:
 
-- **Authorization server:** each password check and MFA check, passed or failed, each sign-out, and MFA device revocation.
+- **Authorization server:** each password check and MFA check, passed or failed, the outcome of the page that asks for a pending password change, each sign-out, and MFA device revocation.
 - **Identity server:** signup, password change and reset, failed-login locks and their release, and password lifecycle actions.
 
 It is off by default. Turn it on in both servers with the same setting, exposed by both Helm charts as `application.events.enableLoggerConsumer`:

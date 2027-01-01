@@ -13,7 +13,7 @@ The Kotlin and Spring Boot application provides the OAuth2 and OpenID Connect en
 
 A separate Kotlin and Spring Boot application owns accounts, passwords, roles and groups, in a database of its own. It checks passwords, locks accounts after repeated failures, runs the password lifecycle rules, and serves the administration APIs of all of these. It never gives a password hash to another server: at each sign-in the authorization server sends the password the account holder typed, and gets back whether it is right and the account it belongs to.
 
-Nobody can sign in without the identity server. While it does not answer, the sign-in page asks to try again in a moment, and no failed sign-in is counted. Sessions stay open, and applications that use their own credentials still get tokens.
+Nobody can sign in without the identity server. While it does not answer, the sign-in page asks to try again in a few minutes, and no failed sign-in is counted. Sessions stay open, and applications that use their own credentials still get tokens.
 
 The API the authorization server calls accepts only a token that the authorization server signs for itself, and the Helm chart does not route it from outside the cluster.
 

@@ -1,0 +1,14 @@
+{
+  "header": {
+    "alg": "RS256",
+    "kid": "a-signature-key"
+  },
+  "claims": {
+    "iss": "https://auth.example.com",
+    "aud": "vauthenticator-identity-server",
+    "scope": ["internal:identity"],
+    "iat": 1796465400,
+    "exp": 1796465460,
+    "jti": "5f1d7c1e-2b0a-4c53-9d57-3c8f0e6a9b21"
+  }
+}

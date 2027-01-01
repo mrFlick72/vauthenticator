@@ -83,6 +83,10 @@ Give this Ingress, or HTTPRoute, a host of its own: on the authorization server'
 The management port, 8081, has no authentication and is in no Service, Ingress or HTTPRoute. **Never expose it outside
 the cluster.**
 
+The authorization server's calls carry the passwords people type, and the Service speaks plain HTTP: keep them inside a
+network you trust, or encrypt them with a service mesh or an `https` address in the `vauthenticator` chart's
+`application.identityServer.baseUrl`, and turn on the NetworkPolicy below.
+
 ### NetworkPolicy
 
 Off by default. When on, the pod accepts only the sources named, separately for the two ports; a port with no sources
@@ -212,7 +216,7 @@ Redis each server would read what the other cached.
 | `application.redis.passwordSecret.name` / `.key` | the Secret with the Redis password; empty name: none | `vauthenticator-redis` / `redis-password` |
 | `application.authorizationServer.baseUrl` | **required**: the authorization server inside the cluster; `/oauth2/jwks` is read there | `""` |
 | `application.frontChannelBaseUrl` | **required**: the public address of the authorization server's pages, for the verification and reset links | `""` |
-| `application.cors.allowedOrigins` | **required**: browser origins allowed to call the API: the management UI's | `[]` |
+| `application.cors.allowedOrigins` | **required**: browser origins allowed to call the API: the management UI's, and those of every other browser app that calls it. The allowed origins of the client apps do not count here | `[]` |
 | `application.role.protectedFromDelete` | roles that cannot be deleted, comma-separated or a list | `ROLE_USER,VAUTHENTICATOR_ADMIN` |
 | `application.cache.account.enabled` / `.ttl` / `.name` | Redis cache of the accounts, without passwords | `false` / `1h` / `identity_account_cache` |
 | `application.cache.role.enabled` / `.ttl` / `.name` | Redis cache of the roles | `false` / `1h` / `identity_role_cache` |

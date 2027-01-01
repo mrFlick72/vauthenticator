@@ -32,7 +32,7 @@ The first Administrator is created by the identity server's own tenant setup (`i
 | `tenant-setup.management-ui.logout-uri` | `http://local.management.vauthenticator.com:8085/logout` | |
 | `tenant-setup.communication-server.client-secret` | `secret` | the secret of the client app `vauthenticator-communication-server` (client credentials, `admin:account-reader` only), which the communication server reads accounts as for the Welcome Resend; give the communication server the same value |
 
-The email and SMS templates, their Default Templates and the `/api/email-template` and `/api/sms-template` endpoints belong to the communication server (`communication-server/README.md`). Resending an account's welcome email (`PUT /api/sign-up/welcome`) is the communication server's Welcome Resend (root `docs/adr/0003`). Its Default Pages are uploaded to the document store by the operator; refreshing the pages of an existing tenant after an upgrade is tracked in #439.
+The email and SMS templates, their Default Templates and the `/api/email-template` and `/api/sms-template` endpoints belong to the communication server (`communication-server/README.md`). Resending an account's welcome email (`PUT /api/sign-up/welcome`) is the communication server's Welcome Resend (root `docs/adr/0003`). After an upgrade, the operator of an existing tenant replaces the authorization server's pages in the document store with the new Default Pages; a way to refresh them without that is tracked in #439.
 
 *URI:* ```Post /actuator/tenant-setup```
 

@@ -36,6 +36,9 @@ Each replica of this server has its own limits, so the identity server can recei
 
 The identity server does not have to be running when this server starts.
 
+The calls carry the passwords people type. Over `http` they are not encrypted: keep them inside a network you trust, or
+use an `https` `base-url` or a service mesh, and turn on the NetworkPolicy of the `identity-server` chart.
+
 ## How it is asked
 
 - Every request carries the **Internal Token** and, but for a lookup, the browser's IP address, user agent and session

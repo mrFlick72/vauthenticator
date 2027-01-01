@@ -19,8 +19,9 @@ Check itself never reads the cache.
 ### What counts
 
 - Only wrong passwords on the login form count. A wrong MFA code or a failed password change does not.
-- The count is per account (username) and consecutive: a successful login resets it, and so do applying or ending a
-  lock and a period of one lock duration without a failure.
+- The count is per account (username) and consecutive: a successful login resets it, and so do applying the
+  Failed-Login Lock, its expiry, and a period of one lock duration without a failure. Another lock, or an unlock by an
+  admin, does not.
 - Usernames with no account count for nothing.
 - A login refused for the state of the account (locked, disabled, expired) is not counted, whatever the password. Neither
   is the right password of an account whose credentials have expired, which does not reset the count either.
@@ -43,6 +44,8 @@ on its own: neither undoes a lock applied meanwhile.
 
 - **Admin save** (`PUT /api/admin/accounts`): only a change of `accountLocked` is an explicit lock or unlock. Saving
   `accountLocked: true` for an account under a Failed-Login Lock keeps it temporary; saving `false` ends it at once.
+- **Email verification**: following a verification link unlocks the account, so it ends the lock too, without a
+  `FailedLoginLockReleasedEvent`.
 - **Password lifecycle**: the `ACCOUNT_LOCK` action firing on an account under a Failed-Login Lock makes the lock
   lasting ([password-lifecycle.md](password-lifecycle.md)).
 - **Not affected**: sessions and tokens issued before the lock keep working; password reset neither lifts the lock nor
@@ -59,8 +62,8 @@ the event logger writes them when it is on (`event.consumer.enable.logger-event-
 
 - `FailedLoginLockAppliedEvent`: payload (`FailedLoginLockApplied`) is the lock end. Raised when the lock is applied.
 - `FailedLoginLockReleasedEvent`: payload (`FailedLoginLockRelease`) is the reason (`EXPIRED` or `ADMIN_UNLOCK`) and
-  the lock end. Raised when the lock actually ends. An expired lock is released at the next login attempt, so the
-  event time can be later than the lock end, and there is no event if nobody tries to log in again.
+  the lock end. Raised when the lock ends in one of these two ways. An expired lock is released at the next login
+  attempt, so the event time can be later than the lock end, and there is no event if nobody tries to log in again.
 
 A login with no client app (a direct `/login`) raises its events with no client app, not with the **System Client**,
 which stands for actions the server starts itself

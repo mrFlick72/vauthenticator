@@ -15,7 +15,8 @@ steps marked *(charts)*.
 
 ## Before
 
-Only step 2 touches the installation: it restarts the servers, so people log in again.
+Only two steps touch the installation: step 2 restarts the servers, so people log in again, and step 8 may change a
+client application.
 
 **1. Get the files of the release and the tools.** You need `bash`, and `psql` and `pg_dump` of the same version: 14 or
 later, and not older than your PostgreSQL server. Only if you use the Redis caches, `redis-cli` too.
@@ -61,12 +62,16 @@ psql "$SOURCE" -c 'SELECT count(*) FROM ACCOUNT' && psql "$TARGET" -c '\conninfo
 ```
 
 **5. Check that the copy will not end up in a log.** PostgreSQL can log the statements it runs, and those of the copy
-have the password hashes. Expect `none` or `ddl`, `-1`, `-1` and `0`:
+have the password hashes:
 
 ```bash
 psql "$TARGET" -c "SELECT name, setting FROM pg_settings WHERE name IN
-  ('log_statement', 'log_min_duration_statement', 'log_min_duration_sample', 'log_transaction_sample_rate')"
+  ('log_statement', 'log_min_duration_statement', 'log_min_duration_sample', 'log_transaction_sample_rate',
+   'pgaudit.log', 'auto_explain.log_min_duration')"
 ```
+
+Expect `none` or `ddl` for `log_statement`, `0` for `log_transaction_sample_rate`, `none` for `pgaudit.log` and `-1` for
+the others. The last two are listed only where those extensions are loaded.
 
 With other values the copy refuses to start, unless its user is a superuser. An administrator turns each of them off for
 this user only, and back with `RESET` after step 12: `ALTER ROLE identity SET log_min_duration_statement = -1`. Whatever
@@ -88,10 +93,16 @@ everything that is new; what the accounts need is:
   is now `identity.role.protected-from-delete`. Do not copy the names of the caches;
 - **the log of the events**: if it is on, turn it on in the identity server too, for the events that move there
   (`application.events.enableLoggerConsumer`, or `event.consumer.enable.logger-event-consumer`);
+- **the templates**: copy the `email/` and `sms/` folders, as they are, from the authorization server's document store to
+  the communication server's own bucket or directory. This only reads the first one;
+- **the browser apps**: 0.10 let a page of every client application's allowed origins call the account, role, group and
+  template APIs. Now each server has a list of its own: write in both every origin that calls its APIs, not only the
+  management UI's (`application.cors.allowedOrigins`, or `identity.cors.allowed-origins` and
+  `communication.cors.allowed-origins`);
 - **the database**: a Secret with the user and the password of step 3, and the address, in the `identity-server` chart;
 - **Kafka**: with the chart's, nothing. On your own, the topics `authorization-server-events` and
-  `identity-server-events`, their `-dead-letter` topics, and the users and rights of "Kafka" in
-  `helm-charts/charts/README.md`;
+  `identity-server-events`, empty or with a short retention because they are read from their start, their `-dead-letter`
+  topics, and the users and rights of "Kafka" in `helm-charts/charts/README.md`;
 - **the addresses**: the identity server's for the authorization server and the communication server, which the charts
   set, and its public one for the management UI (`application.identityBaseUrl`, or `IDENTITY_BASE_URL`), which has no
   default.
@@ -203,9 +214,8 @@ done
 
 The seven `?` are needed: 0.10 writes seven bytes before the name, so `account_cache_*` finds nothing.
 
-**14. Install 0.11.** First copy the templates for the communication server (upgrade notes). With the charts, in this
-order, because the first one runs Kafka and creates the Secrets the others read; the last command only if you paused
-KEDA:
+**14. Install 0.11.** First copy again the templates that changed after step 6. With the charts, in this order, because the
+first one runs Kafka and creates the Secrets the others read; the last command only if you paused KEDA:
 
 ```bash
 for name in vauthenticator communication-server identity-server management-ui; do
