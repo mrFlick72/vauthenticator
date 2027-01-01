@@ -110,12 +110,21 @@ class CopyAccountsUpgradeTest {
     }
 
     @Test
+    fun `a source without one of its foreign keys is told so`() {
+        source.sql("ALTER TABLE ACCOUNT_ROLE DROP CONSTRAINT account_role_role_name_fkey").update()
+
+        assertThat(copyAccounts().output)
+            .contains("target: account_role FOREIGN KEY (role_name) REFERENCES role(name) ON DELETE CASCADE")
+    }
+
+    @Test
     fun `a row the target cannot hold leaves it as it was, and is not shown`() {
         source.sql("ALTER TABLE ACCOUNT ALTER COLUMN first_name TYPE text").update()
         source.sql("UPDATE ACCOUNT SET first_name = repeat('x', 300) WHERE username = 'pending@domain.com'").update()
 
         val copy = copyAccounts()
         assertRefused(copy, "22001")
+        assertThat(copy.output).contains("source: account.first_name text")
         assertThat(copy.output).contains("The target is as it was").doesNotContain("{hash}", "@domain.com", "xxx")
         assertThat(target.tables()).isEmpty()
     }

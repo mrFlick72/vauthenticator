@@ -93,35 +93,31 @@ ask_target() {
   printf '%s\n' "$SESSION" 'BEGIN;' "$1" 'ROLLBACK;' | on_target "${sql[@]}"
 }
 
-# one line for each column of the tables $2 in the schema whose oid is $1
-columns_of() {
+# one line for each column, key and constraint of the tables $2 in the schema whose oid is $1
+definition_of() {
   echo "
 SELECT format('%s.%s %s%s%s', c.relname, a.attname, format_type(a.atttypid, a.atttypmod),
               CASE WHEN a.attnotnull THEN ' not null' ELSE '' END, ' default ' || pg_get_expr(d.adbin, d.adrelid)) AS line
 FROM pg_class c
 JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
 LEFT JOIN pg_attrdef d ON d.adrelid = c.oid AND d.adnum = a.attnum
-WHERE c.relnamespace = $1 AND c.relname IN ($2) AND c.relkind IN ('r', 'p')"
-}
-
-# the same, and one line for each key and constraint
-definition_of() {
-  columns_of "$1" "$OWNED"
-  echo "
+WHERE c.relnamespace = $1 AND c.relname IN ($2) AND c.relkind IN ('r', 'p')
 UNION ALL
 SELECT c.relname || ' ' || regexp_replace(pg_get_constraintdef(k.oid), '(public|pg_temp_[0-9]+)\\.', '', 'g')
 FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid
-WHERE c.relnamespace = $1 AND c.relname IN ($OWNED) AND k.contype IN ('p', 'u', 'f', 'c')"
+WHERE c.relnamespace = $1 AND c.relname IN ($2) AND k.contype IN ('p', 'u', 'f', 'c')"
 }
 
+# the kind of session is hidden from a user who may not see the others'
 OTHER_SESSIONS="
 SELECT format('  %s, %s: %s', usename, coalesce(nullif(application_name, ''), 'unnamed'), count(*))
 FROM pg_stat_activity
-WHERE datname = current_database() AND pid <> pg_backend_pid() AND backend_type = 'client backend'
+WHERE datname = current_database() AND pid <> pg_backend_pid() AND usename IS NOT NULL
+  AND coalesce(backend_type, 'client backend') = 'client backend'
 GROUP BY usename, application_name ORDER BY 1;"
 
 warn_about_sessions() {
-  [[ -z "$2" ]] || printf 'Warning: others are connected to the %s database. Go on only if none is a VAuthenticator server:\n%s\n' "$1" "$2" >&2
+  [[ -z "$2" ]] || printf 'Warning: others are connected to the %s database. If one is a VAuthenticator server, stop it and copy again into a new database:\n%s\n' "$1" "$2" >&2
 }
 
 # stops what the target's server would write of the rows to its log, as far as its user may
@@ -279,7 +275,7 @@ $1"
 
 if [[ -n "$TARGET_TABLES" ]]; then
   differences="$(expected_definition "
-WITH expected AS ($(definition_of 'pg_my_temp_schema()')), found AS ($(definition_of "'public'::regnamespace"))
+WITH expected AS ($(definition_of 'pg_my_temp_schema()' "$OWNED")), found AS ($(definition_of "'public'::regnamespace" "$OWNED"))
 (SELECT '  missing: ' || line FROM (SELECT line FROM expected EXCEPT SELECT line FROM found) m)
 UNION ALL
 (SELECT '  unexpected: ' || line FROM (SELECT line FROM found EXCEPT SELECT line FROM expected) u)
@@ -289,18 +285,21 @@ $differences
 Drop the database, create it again and run this script again: it loads the schema."
 fi
 
-expected_columns="$(expected_definition "SELECT line FROM ($(columns_of 'pg_my_temp_schema()' "$COPIED")) c ORDER BY line COLLATE \"C\";")"
-source_columns="$(ask_source "SELECT line FROM ($(columns_of "'public'::regnamespace" "$COPIED")) c ORDER BY line COLLATE \"C\";")"
-if [[ "$expected_columns" != "$source_columns" ]]; then
-  only_in_one() { LC_ALL=C comm "$1" <(echo "$expected_columns") <(echo "$source_columns"); }
+expected="$(expected_definition "SELECT line FROM ($(definition_of 'pg_my_temp_schema()' "$COPIED")) c ORDER BY line COLLATE \"C\";")"
+found="$(ask_source "SELECT line FROM ($(definition_of "'public'::regnamespace" "$COPIED")) c ORDER BY line COLLATE \"C\";")"
+if [[ "$expected" != "$found" ]]; then
+  only_in_one() { LC_ALL=C comm "$1" <(echo "$expected") <(echo "$found"); }
+  # the first word of a line is table.column, or the table for a key or constraint
+  column_names() { cut -d' ' -f1 | grep -F . || true; }
   differences="$(only_in_one -23 | sed 's/^/  target: /')
 $(only_in_one -13 | sed 's/^/  source: /')"
-  # the first word of a line is table.column
-  if [[ "$(echo "$expected_columns" | cut -d' ' -f1)" != "$(echo "$source_columns" | cut -d' ' -f1)" ]]; then
+  if [[ "$(echo "$expected" | column_names)" != "$(echo "$found" | column_names)" ]]; then
     fail "The source does not have the tables of version 0.10, in the schema public. Is it the authorization server's database?
 $differences"
   fi
-  printf 'Warning: some columns are not defined in the same way. The copy is checked all the same:\n%s\n' "$differences" >&2
+  printf 'Warning: the tables are not defined in the same way in the two databases. The copy is checked all the same, but
+it can fail, above all when the source lacks a FOREIGN KEY: add the missing ones to the source, then run this again.
+%s\n' "$differences" >&2
 fi
 
 logged="$(ask_target "$QUIET_LOG

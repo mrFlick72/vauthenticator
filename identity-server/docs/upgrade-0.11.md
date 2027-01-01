@@ -4,7 +4,7 @@ In 0.11 the accounts, passwords, roles and groups move from the authorization se
 server, which has its own database. Without it nobody can log in. This page is the whole upgrade, in order. It is for an
 existing installation: a new one runs the Tenant Setups instead (`management.md`).
 
-Nobody can log in from step 4 to step 8. The copy itself takes a few seconds for 10,000 accounts; rehearse it on a
+Nobody can log in from step 5 to step 9. The copy itself takes a few seconds for 10,000 accounts; rehearse it on a
 restored backup to know how long yours takes.
 
 **Do not run any Tenant Setup during this upgrade**, the identity server's least of all: it would create another
@@ -14,8 +14,8 @@ Administrator, and the copy refuses a database that has rows.
 
 Nothing here stops the installation.
 
-**1. Get the files of the release and the tools.** You need `bash`, `psql` and `pg_dump`, version 14 or later, and a
-`pg_dump` that is not older than your PostgreSQL server.
+**1. Get the files of the release and the tools.** You need `bash`, and `psql` and `pg_dump` of the same
+version: 14 or later, and not older than your PostgreSQL server. Only if you use the Redis caches, `redis-cli` too.
 
 ```bash
 git clone --depth 1 --branch vauthenticator-0.11 https://github.com/mrFlick72/vauthenticator.git
@@ -66,25 +66,32 @@ what the accounts need is:
   set, and its public one for the management UI (`application.identityBaseUrl`, or `IDENTITY_BASE_URL`), which has no
   default.
 
+**4. Free the scope `internal:identity`**, which 0.11 reserves: if a client application of yours has a scope with this
+name, remove it now, while 0.10 still runs. Most installations have none:
+
+```bash
+psql "$SOURCE" -c "SELECT client_app_id FROM CLIENT_APPLICATION WHERE scopes LIKE '%internal:identity%'"
+```
+
 Warn the account holders: everybody logs in again, and the reset and verification links not yet used stop working.
 
 ## The upgrade
 
-**4. Stop the authorization server**, every replica. If an identity server already runs, stop it too.
+**5. Stop the authorization server**, every replica. If an identity server already runs, stop it too.
 
 ```bash
 kubectl -n <namespace> scale deploy/vauthenticator --replicas=0
 kubectl -n <namespace> wait --for=delete pod -l app=vauthenticator --timeout=120s
 ```
 
-**5. Back up its database.** The file holds the password hashes: keep it where you keep your secrets.
+**6. Back up its database.** The file holds the password hashes: keep it where you keep your secrets.
 
 ```bash
 (umask 077 && pg_dump --format=custom --file="$HOME/authorization-server-0.10.dump" "$SOURCE")
 ```
 
-**6. Create the new table for MFA** in the authorization server's database. It is filled from `ACCOUNT`, so it must be done
-before step 11.
+**7. Create the new table for MFA** in the authorization server's database. It is filled from `ACCOUNT`, so it must be done
+before step 12.
 
 ```bash
 psql "$SOURCE" -v ON_ERROR_STOP=1 --single-transaction <<'EOF'
@@ -106,22 +113,28 @@ ON CONFLICT DO NOTHING;
 EOF
 ```
 
-**7. Copy the accounts.**
+**8. Copy the accounts.**
 
 ```bash
 upgrade/0.11-copy-accounts.sh "$SOURCE" "$TARGET"
 ```
 
 It ends with `Copied, with equal counts and checksums in the two databases` and the rows of each table. With anything
-else, nothing was copied and the message says why: correct it and run the same command again. It only reads the source.
+else, read the message, correct what it says and run the same command again. If it then answers that the target already
+has rows, the copy was complete. The source is only read.
 
-It warns when others are connected to a database, and does not stop, because a managed PostgreSQL has sessions of its own.
-Go on only if none of them is a VAuthenticator server. It does stop when the source changes during the copy.
+It warns when others are connected to a database, and goes on, because a managed PostgreSQL has sessions of its own. If
+one of them was a VAuthenticator server, stop it, drop the database `identity`, create it as in step 2 and copy again.
+
+If a row cannot be copied, PostgreSQL may write the statement that failed, with password hashes, to the log of the
+target's server.
 
 Then, **only if you had turned on the account or the role cache** (`application.cache.account.enabled`,
-`application.cache.role.enabled`), delete their keys from Redis: cached accounts hold password hashes. Write your own
-names in the first line if you had changed them (`application.cache.account.name`, `application.cache.role.name`), and
-your database after `-n`. Redis goes on answering meanwhile, and no other key is touched:
+`application.cache.role.enabled`; without the charts `vauthenticator.cache.account.enabled`,
+`vauthenticator.cache.role.enabled`), delete their keys from Redis: cached accounts hold password hashes. After `for name
+in` write the names you had given them (the `name` beside `enabled`): below are the chart's. After `-n` goes the Redis
+database. For the chart's Redis, `kubectl -n <namespace> port-forward svc/vauthenticator-redis-master 6379:6379` runs in
+another terminal. Redis goes on answering meanwhile, and no other key is touched:
 
 ```bash
 redis() { redis-cli -h localhost -p 6379 -n 0 "$@"; }
@@ -139,7 +152,7 @@ done
 
 The seven `?` are needed: 0.10 writes seven bytes before the name, so `account_cache_*` finds nothing.
 
-**8. Install 0.11**, in this order. With the charts, all in the same namespace:
+**9. Install 0.11**, in this order. With the charts, all in the same namespace:
 
 1. `vauthenticator`: it runs Kafka, and creates the Secrets the others read
 2. `communication-server`, after copying the templates (upgrade notes)
@@ -149,7 +162,10 @@ The seven `?` are needed: 0.10 writes seven bytes before the name, so `account_c
 Without the charts: Kafka and its topics, the communication server, the identity server, the authorization server, the
 management UI.
 
-**9. Check**, before you let people in:
+Then create the client application `vauthenticator-communication-server`, which an existing tenant does not have: see "The
+communication server's client app" in the upgrade notes. Until then only the resending of a welcome email fails.
+
+**10. Check**, before you let people in:
 
 - an account holder logs in with the password they had;
 - a locked account is refused;
@@ -158,7 +174,7 @@ management UI.
 
 ## After
 
-**10. Tell people what was not copied.** The links in the emails sent before the upgrade do not work any more:
+**11. Tell people what was not copied.** The links in the emails sent before the upgrade do not work any more:
 
 - an account holder who was resetting the password asks for a new link from the login page;
 - for an account whose email is not verified yet, an operator issues a new link with
@@ -166,22 +182,22 @@ management UI.
 - applications with a refresh token of 0.10 go on without a new login. The exception is an account that is in exactly
   one group: its refresh fails, as it did in 0.10, and a new login solves it.
 
-**11. Drop the old tables**, when you are sure that you will not go back: until then the password hashes are still in the
-authorization server's database too. It stops if step 6 was not done.
+**12. Drop the old tables**, when you are sure that you will not go back: until then the password hashes are still in the
+authorization server's database too. It stops if step 7 was not done.
 
 ```bash
 psql "$SOURCE" -f upgrade/0.11-drop-old-tables.sql
 ```
 
-Delete the backup of step 5 when your rules allow it.
+Delete the backup of step 6 when your rules allow it.
 
 ## Going back
 
 | When | What to do | What is lost |
 | --- | --- | --- |
-| up to step 7 | start 0.10 again: it ignores the new table | nothing |
-| from step 8 to step 10 | stop every 0.11 server, install 0.10 with your old values: its tables are as they were at step 4 | what changed on accounts since: signups, new passwords, locks, roles, groups and lifecycle rules |
-| after step 11 | the same, after restoring the backup | everything since step 5, client applications, keys and MFA devices included |
+| up to step 8 | start 0.10 again: it ignores the new table | nothing |
+| from step 9 to step 11 | stop every 0.11 server, install 0.10 with your old values: its tables are as they were at step 5 | what changed on accounts since: signups, new passwords, locks, roles, groups and lifecycle rules |
+| after step 12 | the same, after restoring the backup | everything since step 6, client applications, keys and MFA devices included |
 
 To restore the backup, with every server stopped:
 
@@ -189,5 +205,5 @@ To restore the backup, with every server stopped:
 pg_restore --clean --if-exists --single-transaction --dbname="$SOURCE" "$HOME/authorization-server-0.10.dump"
 ```
 
-To upgrade again after going back, drop the database `identity` and create it as in step 2. In step 6 run only the
+To upgrade again after going back, drop the database `identity` and create it as in step 2. In step 7 run only the
 `INSERT`: the table is still there, also after restoring the backup.
