@@ -1,7 +1,8 @@
 # VAuthenticator Identity Server
 
-Will own the accounts, passwords, roles and groups of a tenant, and answer the authorization server whether a password
-is right. It is being built: nothing calls it yet. Its Helm chart is `helm-charts/charts/identity-server`.
+Owns the accounts, passwords, roles and groups of a tenant, and answers the authorization server whether a password is
+right. The authorization server asks it at every login; the management UI and the communication server call its API. Its
+Helm chart is `helm-charts/charts/identity-server`.
 
 See `CONTEXT.md` for the vocabulary and the root `docs/adr/0006` for why it is a separate server.
 
@@ -122,8 +123,7 @@ identity:
       ttl: 1h
       name: identity_account_cache
 
-# password and login keep the authorization server's names: copy the values of your installation.
-# The password values are the defaults of its chart, the login ones its own defaults
+# password and login were the authorization server's until 0.10, with the same names: copy the values of your installation
 password:
   policy:
     minSize: 1
@@ -136,7 +136,7 @@ password:
     cron: "0 0 * * * *"                   # when the lifecycle rules are evaluated, hourly by default; every replica evaluates them
 
 ticket:
-  ttl:                                    # how long the links work, the authorization server's keys and defaults
+  ttl:                                    # how long the links work
     reset-password: 15m
     email-verification: 24h
 

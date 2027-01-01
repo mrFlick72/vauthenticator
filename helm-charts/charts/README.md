@@ -9,6 +9,9 @@ The chart currently renders:
 - optional PostgreSQL dependency when `in-namespace.db.enabled=true`; PostgreSQL is
   the only persistence, so a datasource is always required
 
+Accounts, passwords, roles and groups are the identity server's, installed by the
+[`charts/identity-server`](identity-server/README.md) chart. Nobody can log in without it.
+
 The management UI is not part of this chart. It is distributed by the separate
 `charts/management-ui` chart — see
 [`charts/management-ui/README.md`](management-ui/README.md).
@@ -87,9 +90,11 @@ application:
 | `application.datasource.password` | Spring datasource password. | `""` |
 
 The chart ships `files/schema.sql`, the SQL schema used to bootstrap a fresh
-PostgreSQL database (roles, groups, group-to-role mappings, etc.). It is rendered
+PostgreSQL database (client apps, keys, MFA devices, tokens, etc.). It is rendered
 into a `vauthenticator-postgres-initdb` ConfigMap and consumed by the PostgreSQL
-subchart's `primary.initdb.scriptsConfigMap` on first startup.
+subchart's `primary.initdb.scriptsConfigMap` on first startup only: a database that
+already exists is never changed by it. The identity server's database, and its schema, are its chart's
+(`identity-server/README.md`, "Database").
 
 ## Kafka
 
@@ -144,7 +149,7 @@ kafka:
 **Install order:** install this chart first, then the `communication-server` chart in the same namespace: it reads
 `vauthenticator-kafka-users` (its password) and `vauthenticator-kafka-tls` (`ca.crt`) and connects to
 `vauthenticator-kafka:9092`. The `identity-server` chart reads the same two Secrets. On a new tenant, run the
-communication server's Tenant Setup before this chart's.
+Tenant Setups in this order: communication server, identity server, authorization server.
 
 **Generated values survive upgrades:** the passwords, the CA and certificate and the Kafka cluster id are generated
 once and read back with `lookup` on every upgrade. `lookup` sees no cluster under `helm template` or a GitOps
@@ -155,8 +160,7 @@ renderer such as Argo CD, which would then generate new ones on every render: th
 **External Kafka:** set `in-namespace.kafka.enabled: false`, `kafka.bootstrapServers`, and point
 `kafka.users.secretName` and `kafka.tls.caSecretName` at Secrets with the same keys. The broker must offer SASL PLAIN
 over TLS on that address and grant the same ACLs; create yourself the `authorization-server-events` topic and its
-dead letter, and `identity-server-events` and its dead letter, which the communication server subscribes to also
-without the identity server.
+dead letter, and `identity-server-events` and its dead letter.
 
 ## AWS
 
@@ -367,6 +371,46 @@ application:
 | `application.redis.host` | Redis host. This host is also used by the current management UI template. | `vauthenticator-redis-master.auth.svc.cluster.local` |
 | `application.redis.passwordSecret.name` / `.key` | The Secret with the password of an external Redis. Empty name: the in-namespace Redis's password, or none when it has none. | `""` / `redis-password` |
 
+### Identity server
+
+This server asks the identity server about the accounts at every login (root `docs/adr/0006`). The
+`identity-server` chart's `application.password.encoder` must be the algorithm this installation already uses.
+
+```yaml
+application:
+  identityServer:
+    baseUrl: http://identity-server:8080
+    connectTimeout: 2s
+    readTimeout: 15s
+    maxConcurrentCalls: 100
+```
+
+| Name | Description | Default |
+| --- | --- | --- |
+| `application.identityServer.baseUrl` | The identity server inside the cluster, never its public address: its internal API is not routed from outside. The default is the `identity-server` chart's Service, in the same namespace. | `http://identity-server:8080` |
+| `application.identityServer.connectTimeout` | How long to wait for a connection, as a Spring duration. | `2s` |
+| `application.identityServer.readTimeout` | How long to wait for an answer. Keep it above 10 seconds, which a signup or a reset may wait for Kafka. | `15s` |
+| `application.identityServer.maxConcurrentCalls` | How many calls of one replica may wait for an answer at once; one more fails at once. Keep it well below the server's 200 threads. | `100` |
+
+When it does not answer, logins show that the service is unavailable: `auth-server/docs/identity-server.md`.
+
+#### Values that moved to the identity-server chart
+
+This chart no longer reads these values. An old values file, or `helm upgrade --reuse-values`, still renders, and the
+install notes list the ones it finds: give the `identity-server` chart those you have changed, or it uses its defaults.
+
+| Was here | In the `identity-server` chart |
+| --- | --- |
+| `application.password.history.*`, `application.password.policy.*`, `application.password.lifeCycle.cron` | same names |
+| `application.login.failedLoginLock.*` | same names |
+| `application.ticket.ttl.resetPassword`, `application.ticket.ttl.emailVerification` | same names |
+| `application.role.protectedFromDelete` | same name |
+| `application.cache.account.*`, `application.cache.role.*` | same names, but not the cache names (`.name`): keep that chart's |
+| `application.tenantSetup.adminAccount.*`, its password Secret included | same names |
+
+`application.password.generatorCriteria`, `application.ticket.ttl.mfaEnrollment` and `application.cache.clientApplication`
+stay here.
+
 ### Application AWS Endpoint Overrides
 
 ```yaml
@@ -399,48 +443,31 @@ application:
 | `application.lambda.aws.functionName` | Lambda function name invoked for token enhancement. | `vauthenticator-token-enhancer` |
 | `application.lambda.aws.functionResultCacheTtl` | Cache TTL for Lambda invocation results, as a Spring duration. | `10s` |
 
-### Password Policy
+### Generated passwords
+
+What `/api/password` generates, used for the client app secrets:
 
 ```yaml
 application:
   password:
-    history:
-      evaluationLimit: 1
-      maxHistoryAllowedSize: 3
     generatorCriteria:
       upperCaseCharactersSize: 2
       lowerCaseCharactersSize: 2
       specialCharactersSize: 2
       numberCharactersSize: 2
-    policy:
-      minSize: 1
-      minSpecialSymbol: 1
-      enablePasswordReusePrevention: true
-    lifeCycle:
-      cron: "0 0 * * * *"
 ```
-
-| Key | Description | Default |
-| --- | --- | --- |
-| `application.password.lifeCycle.cron` | Spring cron expression (six fields, seconds first) for the password lifecycle job. | `"0 0 * * * *"` |
 
 ### Tenant Setup
 
-`POST /actuator/tenant-setup` (management port 8081, not exposed by the Service) creates the first Administrator, the
-management UI client app (`vauthenticator-management-ui`) and the communication server's client app
-(`vauthenticator-communication-server`, which reads accounts for the Welcome Resend). Set them here to fit the installation; an empty value
+`POST /actuator/tenant-setup` (management port 8081, not exposed by the Service) creates the management UI
+client app (`vauthenticator-management-ui`) and the communication server's client app
+(`vauthenticator-communication-server`, which reads accounts for the Welcome Resend). The first Administrator is created by
+the identity server's Tenant Setup (`identity-server/README.md`). Set the addresses and the secret here to fit the installation; an empty value
 is not rendered and the server's local default applies (`auth-server/docs/management.md`).
 
 ```yaml
 application:
   tenantSetup:
-    adminAccount:
-      email: ops@acme.io
-      firstName: Ops
-      lastName: Team
-      passwordSecret:
-        name: vauthenticator-admin
-        key: password
     managementUi:
       redirectUri: https://management.acme.io/callback
       allowedOrigin: https://management.acme.io
@@ -450,15 +477,6 @@ application:
 
 | Key | Description | Default (empty) |
 | --- | --- | --- |
-| `application.tenantSetup.adminAccount.email` | The first Administrator's email, also its username. | `admin@email.com` |
-| `application.tenantSetup.adminAccount.firstName` | First name. | `Admin` |
-| `application.tenantSetup.adminAccount.lastName` | Last name. | empty |
-| `application.tenantSetup.adminAccount.birthDate` | Birth date, `yyyy-MM-dd`. | not set |
-| `application.tenantSetup.adminAccount.phone` | Phone, quoted, e.g. `"+39 333 1234567"`; an unquoted number fails the render. | not set |
-| `application.tenantSetup.adminAccount.locale` | A language tag, e.g. `it-IT`. | not set |
-| `application.tenantSetup.adminAccount.passwordSecret.name` | The Secret holding the password, created before installing; the Deployment passes it as `TENANT_SETUP_ADMIN_ACCOUNT_PASSWORD`, which the ConfigMap sets as `tenant-setup.admin-account.password`. Takes over `password`. | `secret!` |
-| `application.tenantSetup.adminAccount.password` | The password, quoted, used when no Secret is named: the chart keeps it in its own Secret `<chart name>-tenant-setup-admin` (`vauthenticator-tenant-setup-admin`), never in the ConfigMap. It is still stored in the Helm release, like every value. | `secret!` |
-| `application.tenantSetup.adminAccount.passwordSecret.key` | The key of the password in that Secret; empty means `password`. | `password` |
 | `application.tenantSetup.managementUi.redirectUri` | The management UI's OAuth2 callback. | `http://local.management.vauthenticator.com:8085/callback` |
 | `application.tenantSetup.managementUi.allowedOrigin` | The management UI's origin, for CORS. | `http://local.management.vauthenticator.com:8085` |
 | `application.tenantSetup.managementUi.postLogoutRedirectUri` | Where the management UI lands after logout. | `http://local.management.vauthenticator.com:8085/secure/admin/index` |
@@ -466,38 +484,20 @@ application:
 | `application.tenantSetup.communicationServer.clientSecret.name` | The Secret holding the secret of `vauthenticator-communication-server`, created before installing; empty: the chart's own `vauthenticator-communication-server-client`, generated once and kept on upgrade (under `helm template` or Argo CD create it yourself, like the Kafka Secrets). The `communication-server` chart reads the same Secret. | `vauthenticator-communication-server-client` |
 | `application.tenantSetup.communicationServer.clientSecret.key` | Its key in that Secret. | `client-secret` |
 
-Each value falls back on its own default: an email with neither a password Secret nor a `password` creates that
-account with `secret!`, and the install notes warn about it.
-When you name a Secret, create it before installing, or the pod does not start:
+When you name a Secret, create it before installing, or the pod does not start.
 
-```shell
-kubectl -n <namespace> create secret generic vauthenticator-admin --from-literal=password='<password>'
-```
-
-The password policy applies to it, as on signup. Do not use `${` in it: Spring resolves `${...}` in the value as a
-placeholder, so the account would get a different password. A birth date, phone or locale that does not parse stops the server at
-startup, naming the property. Then, on a new tenant, after the communication server's Tenant Setup:
+On a new tenant, after the communication server's and the identity server's Tenant Setups:
 
 ```shell
 kubectl -n <namespace> port-forward deploy/vauthenticator 8081:8081
 curl -X POST http://localhost:8081/actuator/tenant-setup
 ```
 
-### Roles and Caches
+### Cache
 
 ```yaml
 application:
-  role:
-    protectedFromDelete: ROLE_USER,VAUTHENTICATOR_ADMIN
   cache:
-    account:
-      enabled: false
-      ttl: 1h
-      name: account_cache
-    role:
-      enabled: false
-      ttl: 1h
-      name: role_cache
     clientApplication:
       enabled: false
       ttl: 1h
@@ -506,52 +506,24 @@ application:
 
 | Name | Description | Default |
 | --- | --- | --- |
-| `application.role.protectedFromDelete` | Comma-separated roles that cannot be deleted. | `ROLE_USER,VAUTHENTICATOR_ADMIN` |
-| `application.cache.account.enabled` | Read accounts through a Redis cache. Every account write evicts it. | `false` |
-| `application.cache.account.ttl` | Account cache TTL, as a Spring duration. | `1h` |
-| `application.cache.account.name` | Account cache region name. | `account_cache` |
-| `application.cache.role.enabled` | Read roles through a Redis cache. | `false` |
-| `application.cache.role.ttl` | Role cache TTL, as a Spring duration. | `1h` |
-| `application.cache.role.name` | Role cache region name. | `role_cache` |
 | `application.cache.clientApplication.enabled` | Read client applications through a Redis cache. | `false` |
 | `application.cache.clientApplication.ttl` | Client application cache TTL, as a Spring duration. | `1h` |
 | `application.cache.clientApplication.name` | Client application cache region name. | `client_application_cache` |
 
-### Failed-Login Lock
-
-After `threshold` consecutive failed logins an account is locked for `duration`; the lock ends on its own at the next login attempt after that time. The failure count is kept in Redis. A threshold of `0` applies no new locks, but existing ones still expire. See `auth-server/docs/failed-login-lock.md`.
-
-```yaml
-application:
-  login:
-    failedLoginLock:
-      threshold: 5
-      duration: 1m
-```
-
-| Key | Description | Default |
-| --- | --- | --- |
-| `application.login.failedLoginLock.threshold` | Consecutive failed logins that lock the account; `0` turns new locks off. | `5` |
-| `application.login.failedLoginLock.duration` | How long the lock lasts, and how long an idle failure count is kept, as a Spring duration. | `1m` |
-
 ### Tickets
 
-A ticket is the one-time proof behind MFA enrollment, reset-password links and email-verification links. It is deleted when redeemed and cannot be redeemed after its TTL.
+A ticket is the one-time proof behind MFA enrollment. It is deleted when redeemed and cannot be redeemed after its TTL.
 
 ```yaml
 application:
   ticket:
     ttl:
       mfaEnrollment: 5m
-      resetPassword: 15m
-      emailVerification: 24h
 ```
 
 | Key | Description | Default |
 | --- | --- | --- |
 | `application.ticket.ttl.mfaEnrollment` | How long an MFA enrollment ticket can be associated, as a Spring duration. | `5m` |
-| `application.ticket.ttl.resetPassword` | How long a reset-password link works, as a Spring duration. | `15m` |
-| `application.ticket.ttl.emailVerification` | How long an email-verification link works, as a Spring duration. | `24h` |
 
 ### Telemetry
 
@@ -577,7 +549,7 @@ application:
 | `application.telemetry.otlp.authorizationHeader` | the name of that header | `Authorization` |
 | `application.telemetry.tracing.samplingProbability` | the share of requests traced, from `0` to `1`. A request that arrives with a `traceparent` header follows its caller's choice | `1.0` |
 
-Set the same values in the `communication-server` chart, so a trace goes on from a request to the email or SMS it causes, and in the `identity-server` chart if you install it.
+Set the same values in the `communication-server` chart, so a trace goes on from a request to the email or SMS it causes, and in the `identity-server` chart.
 
 An endpoint switches on the OpenTelemetry agent of the image. A pod then takes about twice as long to start, and more memory: the startup probe waits up to 5 minutes. Under the default limits both servers fit, but give them more if they are busy.
 

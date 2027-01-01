@@ -61,7 +61,7 @@ Authentication is handled in `src/auth/Authenticator.ts` using an OAuth2 authori
 
 Logout in this UI is RP-initiated OIDC logout against the authorization server. It is not an OIDC Front-Channel Logout receiver.
 
-Runtime configuration is loaded by `src/config/ConfigLoader.ts` from `GET /config.json`, a static file generated at container start (see "Production Image" below). The response is cached in `window.sessionStorage` under `appConfig` and cleared on logout.
+Runtime configuration is loaded by `src/config/ConfigLoader.ts` from `GET /config.json`, a static file generated at container start (see "Production Image" below). The response is cached in `window.sessionStorage` under `appConfig` and cleared on logout. A cached one without `identityBaseUrl`, from before an upgrade, is read again. Without that address the pages that need it say so and call nothing (`ConfigurationError`), the others work.
 
 OIDC Session Management is implemented in `src/auth/SessionManagement.tsx`. It uses the OP iframe at `${idpBaseUrl}/session/management`, stores the current `SESSION_STATE`, and shows a relogin dialog when the OP reports `changed` or `error` and the silent session check fails.
 
@@ -85,7 +85,8 @@ The UI depends on the VAuthenticator backend for:
 - `/userinfo`
 - `/connect/logout`
 - `/session/management`
-- `/api/...` management endpoints used by repositories under `src/admin`
+- `/api/...` management endpoints used by repositories under `src/admin`: accounts, roles and password lifecycle rules
+  are the identity server's (`getIdentityBaseUrl`), the templates the communication server's (`getCommunicationBaseUrl`)
 
 When changing admin pages, always check the corresponding repository class to confirm the backend contract rather than inferring request and response shapes from UI usage alone.
 
@@ -104,16 +105,16 @@ production and Helm. Values come from `local/.env` (copy `local/.env.example`):
 - `API_BASE_URL`
 - `COMMUNICATION_BASE_URL`: the communication server, which serves the email and SMS template API
   (`/api/email-template`, `/api/sms-template`); it must list the UI's origin in `communication.cors.allowed-origins`
-- `IDENTITY_BASE_URL`: optional, the identity server, asked for accounts, roles and password lifecycle rules (root
-  `docs/adr/0006`); unset or empty, the authorization server is asked. Keep it empty until the authorization server
-  uses the identity server for its accounts. The identity server must list the UI's origin in
-  `identity.cors.allowed-origins`
+- `IDENTITY_BASE_URL`: the identity server, which serves accounts, roles and password lifecycle rules (root
+  `docs/adr/0006`); it must list the UI's origin in `identity.cors.allowed-origins`. Required: the container does not
+  start without it
 
 Local defaults point to:
 
 - management UI: `http://local.management.vauthenticator.com:8085`
 - auth server/API: `http://local.api.vauthenticator.com:9090`
 - communication server (templates): `http://local.api.vauthenticator.com:9095`
+- identity server (accounts, roles, password lifecycle rules): `http://local.api.vauthenticator.com:9097`
 
 ## Production Image
 

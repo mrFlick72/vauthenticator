@@ -63,8 +63,8 @@ From `helm-charts`:
 - `helm dependency update charts/vauthenticator`
 - `helm lint charts/vauthenticator --set ingress.host=localhost --set application.datasource.url=jdbc:postgresql://localhost:5432/`
 - `helm template vauthenticator charts/vauthenticator --set ingress.host=localhost --set application.datasource.url=jdbc:postgresql://localhost:5432/`
-- `helm lint charts/management-ui --set application.idpBaseUrl=http://localhost --set application.clientApplicationId=vauthenticator-management-ui --set application.redirectUri=http://localhost/callback --set application.apiBaseUrl=http://localhost/api`
-- `helm template management-ui charts/management-ui --set application.idpBaseUrl=http://localhost --set application.clientApplicationId=vauthenticator-management-ui --set application.redirectUri=http://localhost/callback --set application.apiBaseUrl=http://localhost/api`
+- `helm lint charts/management-ui --set application.idpBaseUrl=http://localhost --set application.clientApplicationId=vauthenticator-management-ui --set application.redirectUri=http://localhost/callback --set application.apiBaseUrl=http://localhost/api --set application.identityBaseUrl=http://identity.localhost`
+- `helm template management-ui charts/management-ui --set application.idpBaseUrl=http://localhost --set application.clientApplicationId=vauthenticator-management-ui --set application.redirectUri=http://localhost/callback --set application.apiBaseUrl=http://localhost/api --set application.identityBaseUrl=http://identity.localhost`
 - `helm lint charts/communication-server --set application.documentRepository.bucketName=templates`
 - `helm lint charts/identity-server` with its required values (`README.md`)
 
@@ -81,6 +81,10 @@ Lint and template do not exercise TLS, SASL or ACLs: a Kafka change is verified 
   `communication-server` and `identity-server` charts: change them together. `vauthenticator` and `identity-server`
   also set `SPRING_AUTOCONFIGURE_EXCLUDE` for Lettuce, because those servers use Redis and Spring Boot's own Redis
   observation would take the place of the agent's.
+- `application.identityServer.baseUrl` of the `vauthenticator` and `communication-server` charts defaults to the
+  `identity-server` chart's Service, `http://identity-server:8080`: change the three together. Its default is in the
+  templates too, for `helm upgrade --reuse-values`.
+- `charts/vauthenticator/files/schema.sql` is a copy of `auth-server/src/main/resources/data/schema.sql`: change both.
 - `application.browserTelemetry` is the same in the `vauthenticator` and `management-ui` charts: change both together.
 - Generated secrets (Kafka passwords, CA, cluster id, Redis password) are read back with `lookup` so they survive `helm upgrade`; a new
   cluster id would make the broker refuse its data, a new CA would break every client. Keep that when touching them.

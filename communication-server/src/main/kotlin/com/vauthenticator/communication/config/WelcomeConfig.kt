@@ -23,10 +23,10 @@ const val AUTHORIZATION_SERVER_REGISTRATION = "vauthenticator"
 class WelcomeConfig {
 
     /**
-     * Reads accounts from the identity server's address (the authorization server's unless set) for the Welcome
-     * Resend, as the client app `vauthenticator-communication-server` of the authorization server (client
-     * credentials). The token belongs to this server, not to the caller of the resend: every call uses the same
-     * principal, so one token is fetched and reused until it expires.
+     * Reads accounts from the identity server for the Welcome Resend, as the client app
+     * `vauthenticator-communication-server` of the authorization server (client credentials). The token belongs to
+     * this server, not to the caller of the resend: every call uses the same principal, so one token is fetched and
+     * reused until it expires.
      */
     @Bean
     fun accountReader(

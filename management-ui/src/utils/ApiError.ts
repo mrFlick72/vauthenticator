@@ -12,6 +12,17 @@ export class ApiError extends Error {
 }
 
 /**
+ * A call that could not be made because of how the management ui is configured. Its message says why, to the admin.
+ */
+export class ConfigurationError extends Error {
+    constructor(message: string) {
+        super(message)
+        this.name = "ConfigurationError"
+        Object.setPrototypeOf(this, ConfigurationError.prototype)
+    }
+}
+
+/**
  * Throws an ApiError unless the response status is 2xx (200, 201, 204...). It never reads a successful body.
  */
 export async function ensureOk(response: Response): Promise<Response> {
@@ -41,6 +52,9 @@ export type ApiSubject = { managed: string, missing: string }
  * status the api gives a meaning of its own, such as 412 for a protected role.
  */
 export function failureReasonFor(error: unknown, subject: ApiSubject, reasons: Record<number, string> = {}): string {
+    if (error instanceof ConfigurationError) {
+        return error.message
+    }
     if (!(error instanceof ApiError)) {
         return "the server could not be reached"
     }

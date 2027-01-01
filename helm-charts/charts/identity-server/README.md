@@ -1,7 +1,8 @@
 # VAuthenticator Identity Server Chart
 
-Deploys the identity server (`identity-server/` in this repository), which will own the accounts, passwords, roles and
-groups of a tenant (root `docs/adr/0006`). It is being built: nothing uses it yet. See `identity-server/README.md` for
+Deploys the identity server (`identity-server/` in this repository), which owns the accounts, passwords, roles and
+groups of a tenant (root `docs/adr/0006`). The authorization server asks it at every login, the management UI and the
+communication server read accounts from it: an installation needs it. See `identity-server/README.md` for
 its API and `identity-server/docs/management.md` for its management endpoints.
 
 ## What it needs
@@ -112,8 +113,8 @@ networkPolicy:
 ## Tenant Setup
 
 It creates the roles `ROLE_USER` and `VAUTHENTICATOR_ADMIN` and the first Administrator. **Run it on a new tenant only,
-never on a database that already has accounts.** On an existing installation do not run it: its accounts will be
-copied in.
+never on a database that already has accounts.** On an existing installation do not run it: its accounts are copied in
+from the authorization server's database.
 
 ```bash
 kubectl -n <namespace> port-forward deploy/identity-server 8081:8081
@@ -174,9 +175,10 @@ change them together with its `kafka.*` values, or point them at an external Kaf
 
 ## Copying your settings
 
-The keys under `application.password`, `application.login`, `application.ticket` and `application.role` are the
-`vauthenticator` chart's: copy your values. `application.password.encoder` is the exception: that chart has no such
-value, and this one must name the algorithm the authorization server uses. Do not copy the cache names: on a shared
+The keys under `application.password`, `application.login`, `application.ticket`, `application.role` and
+`application.tenantSetup.adminAccount` were the `vauthenticator` chart's: copy your values.
+`application.password.encoder` is the exception: that chart has no such value, and this one must name the algorithm the
+authorization server uses. Do not copy the cache names: on a shared
 Redis each server would read what the other cached.
 
 ## Values

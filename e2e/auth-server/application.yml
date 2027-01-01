@@ -2,8 +2,12 @@
 # Same shape as auth-server/local/application.yml, with infrastructure
 # reached by compose service name instead of localhost.
 endSessionWithoutDiscovery: true
-oidcEndSessionUrl: ${vauthenticator.host}/oidc/logout
-auth.oidcIss: ${vauthenticator.host}
+oidcEndSessionUrl: http://local.api.vauthenticator.com:9090/oidc/logout
+auth.oidcIss: http://local.api.vauthenticator.com:9090
+
+# answers about the accounts
+identity-server:
+  base-url: http://identity-server:9097
 
 event:
   consumer:
@@ -63,34 +67,14 @@ management:
         include: "health,tenant-setup"
 
 password:
-  password-history:
-    history-evaluation-limit: 1
-    max-history-allowed-size: 3
   generator-criteria:
     upperCaseCharactersSize: 2
     lowerCaseCharactersSize: 2
     specialCharactersSize: 2
     numberCharactersSize: 2
-  policy:
-    minSize: 1
-    minSpecialSymbol: 1
-    enablePasswordReusePrevention: true
 
 vauthenticator:
-  host: http://local.api.vauthenticator.com:9090
-
-  role:
-    protected-from-delete: ROLE_USER,VAUTHENTICATOR_ADMIN
-
   cache:
-    account:
-      enabled: false
-      ttl: 10s
-      name: account
-    role:
-      enabled: false
-      ttl: 1m
-      name: role
     client-application:
       enabled: false
       ttl: 10s

@@ -8,7 +8,7 @@ data:
   CLIENT_APPLICATION_ID: {{ required "application.clientApplicationId must be set" .Values.application.clientApplicationId | quote }}
   REDIRECT_URI: {{ required "application.redirectUri must be set" .Values.application.redirectUri | quote }}
   API_BASE_URL: {{ required "application.apiBaseUrl must be set" .Values.application.apiBaseUrl | quote }}
-  IDENTITY_BASE_URL: {{ .Values.application.identityBaseUrl | default "" | quote }}
+  IDENTITY_BASE_URL: {{ required "application.identityBaseUrl must be set: the public address of the identity server" .Values.application.identityBaseUrl | quote }}
   {{- with .Values.application.browserTelemetry }}
   {{- if .collectorUrl }}
   TELEMETRY_COLLECTOR_URL: {{ .collectorUrl | quote }}

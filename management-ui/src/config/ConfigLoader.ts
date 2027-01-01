@@ -1,3 +1,5 @@
+import {ConfigurationError} from "../utils/ApiError"
+
 type ApplicationConfig = {
     scope: string,
     redirectUri: string,
@@ -44,7 +46,9 @@ const loadApplicationConfigFromCache = (): ApplicationConfig | null => {
     }
 
     try {
-        return toApplicationConfig(JSON.parse(cachedConfig) as ApplicationConfigResponse)
+        const config = toApplicationConfig(JSON.parse(cachedConfig) as ApplicationConfigResponse)
+        // kept from before an upgrade, it has no address of the identity server: read it again
+        return config.identityBaseUrl ? config : null
     } catch (e) {
         window.sessionStorage.removeItem(appConfigStorageKey)
         return null
@@ -121,9 +125,11 @@ export async function getCommunicationBaseUrl() {
     return appConfig.communicationBaseUrl;
 }
 
-// accounts, roles and password lifecycle rules are moving to the identity server (docs/adr/0006): without its address
-// they are still the authorization server's
+// accounts, roles and password lifecycle rules are the identity server's (docs/adr/0006)
 export async function getIdentityBaseUrl() {
     const appConfig = await applicationConfigLoader()
-    return appConfig.identityBaseUrl || appConfig.idpBaseUrl;
+    if (!appConfig.identityBaseUrl) {
+        throw new ConfigurationError("the address of the identity server is missing from the configuration")
+    }
+    return appConfig.identityBaseUrl;
 }

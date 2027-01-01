@@ -21,13 +21,15 @@ helm lint charts/management-ui \
   --set application.clientApplicationId=vauthenticator-management-ui \
   --set application.redirectUri=http://localhost:8085/callback \
   --set application.apiBaseUrl=http://localhost:9090/api \
-  --set application.communicationBaseUrl=http://localhost:9095
+  --set application.communicationBaseUrl=http://localhost:9095 \
+  --set application.identityBaseUrl=http://localhost:9097
 helm template management-ui charts/management-ui \
   --set application.idpBaseUrl=http://localhost:9090 \
   --set application.clientApplicationId=vauthenticator-management-ui \
   --set application.redirectUri=http://localhost:8085/callback \
   --set application.apiBaseUrl=http://localhost:9090/api \
-  --set application.communicationBaseUrl=http://localhost:9095
+  --set application.communicationBaseUrl=http://localhost:9095 \
+  --set application.identityBaseUrl=http://localhost:9097
 ```
 
 ## Image, Service, Resources
@@ -133,7 +135,7 @@ application:
   redirectUri: http://management-ui-example-host.com/callback
   apiBaseUrl: http://application-example-host.com/api
   communicationBaseUrl: http://communication-example-host.com
-  identityBaseUrl: ""
+  identityBaseUrl: http://identity-example-host.com
   browserTelemetry:
     collectorUrl: ""
     samplingRate: 1.0
@@ -148,14 +150,14 @@ application:
 | `application.redirectUri` | `REDIRECT_URI` | OAuth2 authorization code redirect URI, must match the client app's registered callback. | placeholder |
 | `application.apiBaseUrl` | `API_BASE_URL` | Base URL the admin SPA calls for management API requests. | placeholder |
 | `application.communicationBaseUrl` | `COMMUNICATION_BASE_URL` | Base URL of the communication server, which serves the email and SMS template API; it must allow the SPA's origin (`communication.cors.allowed-origins`). | placeholder |
-| `application.identityBaseUrl` | `IDENTITY_BASE_URL` | Optional base URL of the identity server, asked for accounts, roles and password lifecycle rules; it must allow the SPA's origin (`application.cors.allowedOrigins` in the `identity-server` chart). Empty: the authorization server. Keep it empty until the authorization server uses the identity server for its accounts. | `""` |
+| `application.identityBaseUrl` | `IDENTITY_BASE_URL` | **Required**: public base URL of the identity server, which serves accounts, roles and password lifecycle rules; it must allow the SPA's origin (`application.cors.allowedOrigins` in the `identity-server` chart). A release from before the identity server has no value for it: set it when you upgrade. | `""` |
 | `application.browserTelemetry.collectorUrl` | `TELEMETRY_COLLECTOR_URL` | Public base address of an OpenTelemetry collector the pages report to from the browser (`platform/docs/telemetry.md`); it must allow the SPA's origin (CORS). Empty: off. | `""` |
 | `application.browserTelemetry.samplingRate` | `TELEMETRY_SAMPLING_RATE` | Share of traces sent, from `0` to `1`. Uncaught errors are always sent. | `1.0` |
 | `application.browserTelemetry.visitDomain` | `TELEMETRY_VISIT_DOMAIN` | Turns on the visit id, which links the steps of a login or a password reset: the domain management-ui and the authorization server share, e.g. `example.com`, the same in both charts. Traces have the id as `session.id`. It sets the cookie `vauthenticator_visit` for 30 minutes; any consent is yours to ask. Needs `collectorUrl`. Empty: off. | `""` |
 | `application.browserTelemetry.ingestKey` | `TELEMETRY_INGEST_KEY` | The Ingest Key, sent to the collector as `Authorization: Bearer <key>`, so that it can refuse other senders. Letters, digits, `-` and `_`; the container does not start with others. Not a secret: anyone who opens a page can read it. Empty: not sent. | `""` |
 
 This chart renders these into a `ConfigMap` (`templates/configmap.yaml`), wired into the
-Deployment via `envFrom`. The first five are required by the ConfigMap template (`required`
+Deployment via `envFrom`. The first six are required by the ConfigMap template (`required`
 fails `helm template`/`helm install` with a clear error instead of deploying a pod that
 serves broken config).
 
