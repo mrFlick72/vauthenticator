@@ -31,12 +31,26 @@ class AccountsAreElsewhereTest {
         "PASSWORD_HISTORY", "PASSWORD_LIFECYCLE_RULES"
     )
 
-    // a table as SQL names it: a whole word, so ACCOUNT is not found in MFA_ACCOUNT_METHODS
+    // a table as SQL names it, with or without its schema, also after the first of a FROM list. A whole word, so
+    // ACCOUNT is not found in MFA_ACCOUNT_METHODS
     private val useOfATableElsewhere = Regex(
-        """\b(?:FROM|JOIN|INTO|UPDATE|TABLE|EXISTS|REFERENCES|ON)\s+"?(?:${tablesElsewhere.joinToString("|")})\b""",
+        """\b(?:FROM(?:\s+[\w".]+(?:\s+(?:AS\s+)?\w+)?\s*,)*|JOIN|INTO|UPDATE|TABLE|EXISTS|REFERENCES|ON)\s+""" +
+            """(?:"?\w+"?\.)?"?(?:${tablesElsewhere.joinToString("|")})\b""",
         RegexOption.IGNORE_CASE
     )
     private val stringLiteral = Regex("\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"")
+
+    @Test
+    fun `a table is found however SQL names it, and only as a whole word`() {
+        listOf(
+            "SELECT * FROM ACCOUNT", "select 1 from public.account a", "FROM \"public\".\"ROLE\"", "FROM KEYS, ACCOUNT",
+            "FROM KEYS k, TICKET AS t, public.ACCOUNT_ROLE", "FROM KEYS\n   , GROUPS", "JOIN auth.GROUPS_ROLE"
+        ).forEach { assertThat(useOfATableElsewhere.containsMatchIn(it)).describedAs(it).isTrue() }
+
+        listOf(
+            "SELECT * FROM MFA_ACCOUNT_METHODS", "SELECT role, account FROM KEYS", "FROM KEYS, MFA_ACCOUNT_METHODS"
+        ).forEach { assertThat(useOfATableElsewhere.containsMatchIn(it)).describedAs(it).isFalse() }
+    }
 
     @Test
     fun `no class names a table of the identity server`() {

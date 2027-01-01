@@ -1,6 +1,5 @@
 package com.vauthenticator.server.mfa.adapter.jdbc
 
-import org.junit.jupiter.api.AfterEach
 import com.vauthenticator.server.keys.domain.KeyRepository
 import com.vauthenticator.server.keys.domain.Kid
 import com.vauthenticator.server.keys.domain.MasterKid
@@ -14,6 +13,7 @@ import com.vauthenticator.server.support.JdbcUtils.jdbcClient
 import io.mockk.every
 import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.jdbc.datasource.DataSourceTransactionManager

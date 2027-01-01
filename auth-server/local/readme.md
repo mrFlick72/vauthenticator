@@ -15,7 +15,7 @@ That's way we provide one docker compose with all the needed infrastructure and 
     - username: admin@email.com
     - password: secret!
     - the new user, created by the identity server's tenant setup, need to be verified, it will make the user usable and its email a valid MFA device, required to login to the management ui
-- the admin user and the management ui URLs above are defaults: the `tenant-setup` properties of the identity server and of the authorization server change them (see [management.md](../docs/management.md))
+- the admin user and the management ui URLs above are defaults: the `tenant-setup` properties of the identity server and of the authorization server change them (see the identity server's [management.md](../../identity-server/docs/management.md) for the admin user and the authorization server's [management.md](../docs/management.md) for the URLs)
 
 The [docker-compose.yml](docker-compose.yml) runs PostgreSQL, LocalStack, Redis, MailHog (http://localhost:8025), Kafka, Grafana (http://localhost:3000), the communication server, configured by [communication-server.yml](communication-server.yml), and the identity server (`identity-server/`, ports 9097 and 9098; the authorization server asks it about accounts), configured by [identity-server.yml](identity-server.yml). The authorization server runs on the host.
 
