@@ -14,6 +14,7 @@ import java.nio.file.Paths
 
 private const val SOURCE = "identity_upgrade_source"
 private const val TARGET = "identity_upgrade_target"
+private const val ORDINARY_USER = "identity_upgrade_user"
 private const val SOURCE_URL = "postgresql://$USER@localhost:5432/$SOURCE"
 private const val TARGET_URL = "postgresql://$USER@localhost:5432/$TARGET"
 
@@ -115,6 +116,31 @@ class CopyAccountsUpgradeTest {
 
         assertThat(copyAccounts().output)
             .contains("target: account_role FOREIGN KEY (role_name) REFERENCES role(name) ON DELETE CASCADE")
+    }
+
+    @Test
+    fun `a source with its tables in another schema is told what to do`() {
+        source.sql("ALTER SCHEMA public RENAME TO auth; CREATE SCHEMA public").update()
+
+        val copy = copyAccounts()
+        assertRefused(copy, "in the schema auth")
+        assertThat(copy.output).doesNotContain("account_non_expired")
+    }
+
+    @Test
+    fun `a server that may log the statements is refused when the user cannot turn it off`() {
+        server.sql("CREATE ROLE $ORDINARY_USER LOGIN PASSWORD '$PASSWORD'").update()
+        server.sql("ALTER DATABASE $TARGET OWNER TO $ORDINARY_USER").update()
+        val ordinaryTarget = TARGET_URL.replace("//$USER@", "//$ORDINARY_USER@")
+
+        listOf("log_statement = 'mod'", "log_min_duration_statement = 1000", "log_min_duration_sample = 1000",
+            "log_transaction_sample_rate = 0.5").forEach {
+            server.sql("ALTER DATABASE $TARGET SET $it").update()
+            assertRefused(copyAccounts(target = ordinaryTarget), "  ${it.replace("'", "")}")
+            server.sql("ALTER DATABASE $TARGET RESET ALL").update()
+        }
+        val copy = copyAccounts(target = ordinaryTarget)
+        assertThat(copy.exitCode).describedAs(copy.output).isZero()
     }
 
     @Test
@@ -247,6 +273,7 @@ class CopyAccountsUpgradeTest {
         @AfterAll
         fun dropDatabases() {
             listOf(SOURCE, TARGET).forEach { server.sql("DROP DATABASE IF EXISTS $it WITH (FORCE)").update() }
+            server.sql("DROP ROLE IF EXISTS $ORDINARY_USER").update()
         }
     }
 }

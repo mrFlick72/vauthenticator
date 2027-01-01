@@ -3,7 +3,7 @@
 # identity server's. See ../docs/upgrade-0.11.md, and --help.
 set -euo pipefail
 
-SCHEMA="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../src/main/resources/data/schema.sql"
+SCHEMA="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../src/main/resources/data/schema.sql"
 COPIED="'role','groups','groups_role','account','account_role','account_group','password_history','password_lifecycle_rules'"
 OWNED="$COPIED,'ticket'"
 
@@ -23,6 +23,7 @@ URLs are like postgresql://user@host:5432/database. Leave the password out of th
 can read a command's arguments, and give it with ~/.pgpass, a service file (postgresql:///?service=name) or
 PGPASSWORD, which is used for both databases.
 
+Connect to PostgreSQL itself, not through a pooler such as PgBouncer.
 Needs psql and pg_dump, 14 or later, pg_dump not older than the source server.
 Exit code: 0 when the accounts are copied, 1 when they are not, 2 for wrong arguments, 130 when stopped.
 HELP
@@ -79,6 +80,7 @@ SESSION="
 SELECT set_config(name, '0', false) FROM pg_settings
 WHERE name IN ('statement_timeout', 'idle_in_transaction_session_timeout', 'transaction_timeout') \\g /dev/null
 SET lock_timeout = '30s';
+SET standard_conforming_strings = on;
 SET client_encoding = 'UTF8';
 SET timezone = 'UTC';
 SET datestyle = 'ISO';
@@ -126,10 +128,11 @@ DO \$do\$
 DECLARE setting text[];
 BEGIN
   FOREACH setting SLICE 1 IN ARRAY ARRAY[['log_statement', 'none'], ['log_min_duration_statement', '-1'],
+                                         ['log_min_duration_sample', '-1'], ['log_transaction_sample_rate', '0'],
                                          ['log_min_error_statement', 'panic'], ['log_min_messages', 'panic']] LOOP
     BEGIN
       PERFORM set_config(setting[1], setting[2], true);
-    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    EXCEPTION WHEN insufficient_privilege OR undefined_object THEN NULL;
     END;
   END LOOP;
 END \$do\$;"
@@ -143,7 +146,9 @@ tables_with_rows() {
   [[ -z "$queries" ]] || ask_target "$queries;"
 }
 
+# ends the copy, for the reason $1, which is told here too: after half a statement PostgreSQL would not repeat it
 raise() {
+  echo "The copy stops: $1." >&2
   printf "DO \$do\$ BEGIN RAISE EXCEPTION '%s'; END \$do\$;\n" "$1"
 }
 
@@ -285,6 +290,14 @@ $differences
 Drop the database, create it again and run this script again: it loads the schema."
 fi
 
+source_schemas="$(ask_source "SELECT DISTINCT n.nspname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE c.relname = 'account' AND c.relkind IN ('r', 'p') ORDER BY 1;")"
+[[ -n "$source_schemas" ]] || fail "The source has no table ACCOUNT: is it the authorization server's database?"
+grep -qx public <<<"$source_schemas" || fail "The source has its tables in the schema ${source_schemas//$'\n'/, }, and this script reads the schema public only.
+Restore a backup of the source in a new database, move the tables there, and copy from it:
+  DROP SCHEMA public CASCADE;
+  ALTER SCHEMA <schema> RENAME TO public;"
+
 expected="$(expected_definition "SELECT line FROM ($(definition_of 'pg_my_temp_schema()' "$COPIED")) c ORDER BY line COLLATE \"C\";")"
 found="$(ask_source "SELECT line FROM ($(definition_of "'public'::regnamespace" "$COPIED")) c ORDER BY line COLLATE \"C\";")"
 if [[ "$expected" != "$found" ]]; then
@@ -303,11 +316,20 @@ it can fail, above all when the source lacks a FOREIGN KEY: add the missing ones
 fi
 
 logged="$(ask_target "$QUIET_LOG
-SELECT current_setting('log_statement') IN ('mod', 'all') OR current_setting('log_min_duration_statement') IN ('0', '0ms');")"
-[[ "$logged" == f ]] || fail "The target's server writes every statement to its log, which would then hold the password hashes, and this user
-cannot turn it off. As an administrator of the server, for the time of the copy:
+SELECT format('  %s = %s', name, setting) FROM pg_settings
+WHERE (name = 'log_statement' AND setting IN ('mod', 'all'))
+   OR (name = 'log_min_duration_statement' AND setting <> '-1')
+   OR (name = 'log_min_duration_sample' AND setting <> '-1' AND current_setting('log_statement_sample_rate')::float > 0)
+   OR (name = 'log_transaction_sample_rate' AND setting::float > 0)
+ORDER BY name;")"
+[[ -z "$logged" ]] || fail "The target's server can write the statements of the copy to its log, which would then hold the password hashes:
+$logged
+This user cannot turn it off. As an administrator of the server, for the time of the copy, those of these that are listed above:
   ALTER ROLE <user> SET log_statement = 'none';
-  ALTER ROLE <user> SET log_min_duration_statement = -1;"
+  ALTER ROLE <user> SET log_min_duration_statement = -1;
+  ALTER ROLE <user> SET log_min_duration_sample = -1;
+  ALTER ROLE <user> SET log_transaction_sample_rate = 0;
+and ALTER ROLE <user> RESET <setting> afterwards."
 
 # --- the copy
 
