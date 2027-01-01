@@ -48,6 +48,7 @@ Main entry point: `src/main/kotlin/com/vauthenticator/identity/IdentityServerApp
     `/api/admin/accounts/**/password/lifecycle` and `InternalPasswordEndPoint`
   - `domain/lifecycle`: `PasswordLifeCycleRules` (what an admin does with the rules), `EvaluatePasswordLifeCycleRules`
     (what the job does) and `PasswordLifeCycleRepository`; `adapter/scheduling` triggers the job
+    (`docs/password-lifecycle.md`)
   - `domain/failedloginlock`: `FailedLoginLock`, its `ConsecutiveFailedLogins` and `FailedLoginLockRepository` ports
     and `FailedLoginLockAppliedEvent`; the release event is in `account`, because an admin unlock publishes it too
   - `adapter/jdbc`, `adapter/redis` (the count of failed logins), `adapter/spring` (bcrypt and Argon2); the two
@@ -108,7 +109,7 @@ paths). It must never be exposed outside the cluster.
 - A stored account changes through `AccountRepository.update`, which reads it from the database under a row lock:
   checks on the account belong inside its change, which receives the stored row. Two writes happen outside it:
   `AccountPasswords` writes the password (a completed mandatory change clears the mandatory action with it), and conditional `UPDATE`s
-  (`FailedLoginLockRepository`) apply the Failed-Login Lock and release it when it expires. `update` never writes the
+  (`FailedLoginLockRepository`) apply the Failed-Login Lock and release it when it expires (`docs/failed-login-lock.md`). `update` never writes the
   password.
 - A password is hashed and matched outside any database transaction: both are slow on purpose.
 - The Password Check and the Failed-Login Lock read accounts from `liveAccountRepository`, never the cache: a lock, a

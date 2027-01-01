@@ -29,8 +29,8 @@ the ticket of the link authorizes. An Administrator token passes every scope che
 | `PUT /api/groups/{groupId}/roles`       | `admin:group-writer`                     |
 | `DELETE /api/groups/{groupId}`          | `admin:group-eraser`                     |
 
-The password lifecycle rules take `admin:password-lifecycle-editor`. Their requests and answers are the authorization
-server's, see `auth-server/docs/password-lifecycle.md`:
+The password lifecycle rules take `admin:password-lifecycle-editor`. Their requests and answers are in
+`docs/password-lifecycle.md`:
 
 - `GET /api/admin/accounts/{userName}/password/lifecycle`
 - `PUT` and `DELETE /api/admin/accounts/{userName}/password/lifecycle/{action}`

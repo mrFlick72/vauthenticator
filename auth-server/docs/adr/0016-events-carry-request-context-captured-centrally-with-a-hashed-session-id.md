@@ -1,5 +1,7 @@
 # Events carry request context captured centrally, with a hashed session id
 
+Status: amended by root ADR 0006 for the events about accounts, now raised by the identity server with the request context the authorization server hands it; the rest stands.
+
 For issue [#215](https://github.com/mrFlick72/vauthenticator/issues/215) login data must reach consumers such as a login history, new sign-in notifications and attack detection, and later all auth-server auditing. These need to know where an attempt came from, which the events did not record: a `VAuthenticatorEvent` carried only the user, the client app, a timestamp and a payload. The existing in-process pipeline (`EventsDispatcher` → `SpringEventsCollector` → `EventConsumer`s) is reused as it is; the issue's Kafka publishing is not part of this change.
 
 - **Every event carries the request context, not a dedicated login event.** `VAuthenticatorEvent` gets an optional request context: the client IP address, the user agent, and a session reference. No new event type is added, so a future audit consumer reads one shape for every event.

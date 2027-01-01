@@ -1,6 +1,6 @@
 # VAuthenticator Management UI
 
-The admin interface through which an administrator manages client applications, keys, roles, accounts and templates on the authorization server.
+The admin interface through which an administrator manages a tenant: client applications and keys on the authorization server, accounts, roles and password lifecycle rules on the identity server, templates on the communication server.
 
 ## Language
 

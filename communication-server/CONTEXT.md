@@ -7,7 +7,7 @@ Renders and sends the emails and SMS the authorization server's and the identity
 ### Events
 
 **Published Event**:
-A fact the authorization server or the identity server published, such as an account signing up or a **Challenge Issued** (`auth-server/CONTEXT.md`). This server reacts to the events it knows by sending one email or SMS, of the **Email Type** or **SMS Type** the event's kind calls for, and ignores every other event: they are published for any server, not for this one. An event carries everything needed to render and deliver its message, so this server needs no account data of its own; its secret part — a code, or a link carrying a one-time proof — may only be delivered, never stored or written anywhere. The publisher never learns whether the message was delivered. An event whose secret has a lifetime is acted on only within it; past that deadline its message is never delivered, so a late code or a dead link never reaches the account holder, whose remedy is to ask again.
+A fact the authorization server or the identity server published, such as an account signing up or a **Challenge Issued** (`auth-server/CONTEXT.md`, `identity-server/CONTEXT.md`). This server reacts to the events it knows by sending one email or SMS, of the **Email Type** or **SMS Type** the event's kind calls for, and ignores every other event: they are published for any server, not for this one. An event carries everything needed to render and deliver its message, so this server needs no account data of its own; its secret part — a code, or a link carrying a one-time proof — may only be delivered, never stored or written anywhere. The publisher never learns whether the message was delivered. An event whose secret has a lifetime is acted on only within it; past that deadline its message is never delivered, so a late code or a dead link never reaches the account holder, whose remedy is to ask again.
 _Avoid_: Authorization Server Event (both servers publish), Communication Request (retired: no server asks this server for a message any more), notification
 
 **Undeliverable Event**:
@@ -15,7 +15,7 @@ A **Published Event** whose message can never be delivered, however often it is 
 _Avoid_: bounced (a delivery report this server never receives), undeliverable request
 
 **Welcome Resend**:
-An authorized client asking this server to send an account's welcome email again, naming the account only by its email. Unlike an event, it does not carry the account's values: this server reads them from the identity server (from the authorization server while accounts are still there), as a client of its own.
+An authorized client asking this server to send an account's welcome email again, naming the account only by its email. Unlike an event, it does not carry the account's values: this server reads them from the identity server, as a client of its own.
 
 ### Templates
 
@@ -43,5 +43,5 @@ _Avoid_: fallback template, built-in template
 ### Tenant
 
 **Tenant Setup**:
-This server's part of the one-time bootstrap of a new tenant: it saves the **Default Template** of every **Email Type** and **SMS Type**. It runs before the authorization server's setup, whose first accounts are sent welcome emails. Run again, it puts the defaults back, replacing an admin's edits.
+This server's part of the one-time bootstrap of a new tenant: it saves the **Default Template** of every **Email Type** and **SMS Type**. It runs before the identity server's setup, whose first administrator account is sent a welcome email. Run again, it puts the defaults back, replacing an admin's edits.
 _Avoid_: tenant init, provisioning

@@ -188,7 +188,7 @@ and reset endpoints; shorten OTP TTL to 30–120s; cap OTP verification attempts
 
 **2026-10-26 update — partially addressed (#211, ADR 0011):** the password step of `/login` now has a per-account
 lockout: after `login.failed-login-lock.threshold` (default 5) consecutive wrong passwords the account gets a
-Failed-Login Lock for `login.failed-login-lock.duration` (default 1m), see `docs/failed-login-lock.md`. Still open:
+Failed-Login Lock for `login.failed-login-lock.duration` (default 1m), see `identity-server/docs/failed-login-lock.md`. Still open:
 per-IP throttling, the MFA OTP (TTL and attempt cap), `/api/mfa/*` and the reset endpoints, so the finding stays open.
 
 **2026-10-30 update — partially addressed (#339, ADR 0013, ADR 0014):** `POST /api/mfa/associate` checks at most five
@@ -470,7 +470,7 @@ the same shape as **VA-SEC-06**.
 account, so the granular scopes can no longer lock, disable or schedule lifecycle rules on one.
 #429 (ADR 0019) keeps the granular `admin:*` scopes out of the rule: `admin:client-app-writer` grants
 them to any client app that is not an Administrator, so it must be given only to trusted client apps. Keep
-`VAUTHENTICATOR_ADMIN` in `vauthenticator.role.protected-from-delete` (the default).
+`VAUTHENTICATOR_ADMIN` in `identity.role.protected-from-delete` of the identity server (the default).
 
 ---
 

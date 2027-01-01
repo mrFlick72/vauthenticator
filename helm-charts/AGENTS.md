@@ -63,8 +63,8 @@ From `helm-charts`:
 - `helm dependency update charts/vauthenticator`
 - `helm lint charts/vauthenticator --set ingress.host=localhost --set application.datasource.url=jdbc:postgresql://localhost:5432/`
 - `helm template vauthenticator charts/vauthenticator --set ingress.host=localhost --set application.datasource.url=jdbc:postgresql://localhost:5432/`
-- `helm lint charts/management-ui --set application.idpBaseUrl=http://localhost --set application.clientApplicationId=vauthenticator-management-ui --set application.redirectUri=http://localhost/callback --set application.apiBaseUrl=http://localhost/api --set application.identityBaseUrl=http://identity.localhost`
-- `helm template management-ui charts/management-ui --set application.idpBaseUrl=http://localhost --set application.clientApplicationId=vauthenticator-management-ui --set application.redirectUri=http://localhost/callback --set application.apiBaseUrl=http://localhost/api --set application.identityBaseUrl=http://identity.localhost`
+- `helm lint charts/management-ui --set application.idpBaseUrl=http://localhost --set application.clientApplicationId=vauthenticator-management-ui --set application.redirectUri=http://localhost/callback --set application.apiBaseUrl=http://localhost/api --set application.communicationBaseUrl=http://communication.localhost --set application.identityBaseUrl=http://identity.localhost`
+- `helm template management-ui charts/management-ui --set application.idpBaseUrl=http://localhost --set application.clientApplicationId=vauthenticator-management-ui --set application.redirectUri=http://localhost/callback --set application.apiBaseUrl=http://localhost/api --set application.communicationBaseUrl=http://communication.localhost --set application.identityBaseUrl=http://identity.localhost`
 - `helm lint charts/communication-server --set application.documentRepository.bucketName=templates`
 - `helm lint charts/identity-server` with its required values (`README.md`)
 

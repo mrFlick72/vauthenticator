@@ -2,25 +2,26 @@
 
 ## Abstract
 
-VAuthenticator lets an administrator attach password lifecycle rules to an account. Each rule has an action and an
-interval. A scheduled job evaluates the rules periodically and, once a rule's interval has elapsed, applies its action
-to the account:
+An administrator can attach password lifecycle rules to an account. Each rule has an action and an interval. A
+scheduled job of the identity server evaluates the rules periodically and, once a rule's interval has elapsed, applies
+its action to the account:
 
-- `PASSWORD_RESET`: sets the account mandatory action to `RESET_PASSWORD`, so the user is forced to reset the
-  password at the next login. It is **recurring**: it fires again every interval.
+- `PASSWORD_RESET`: sets the account mandatory action to `RESET_PASSWORD`, so the account holder has to set a
+  new password at the next login, on a page of the authorization server. It is **recurring**: it fires again every interval.
 - `ACCOUNT_LOCK`: locks the account. It is **one-shot**: after it fires, the rule is deleted.
 
 An account has at most one rule per action. The domain vocabulary is defined in [CONTEXT.md](../CONTEXT.md).
 
-Rules are stored in the
-`PASSWORD_LIFECYCLE_RULES` table, whose primary key is `(user_name, action)`.
+Rules are stored in the `PASSWORD_LIFECYCLE_RULES` table of the identity server's database, whose primary key is
+`(user_name, action)`.
 
 ### The interval is calendar based
 
 The interval is a recurring timer: it is counted from the rule's registration for the first firing, and from the last
 firing afterwards. It is **not** the password's age. A password change, voluntary or forced by the rule itself, does
-not restart it. For example, with a `PASSWORD_RESET` rule of 10 days (`864000` seconds) registered on day 0, a user who changes the
-password on day 9 is still forced to reset it on day 10. See [ADR 0005](adr/0005-password-lifecycle-calendar-interval.md).
+not restart it. For example, with a `PASSWORD_RESET` rule of 10 days (`864000` seconds) registered on day 0, an account holder who
+changes the password on day 9 still has to change it again on day 10. See
+[ADR 0005](../../auth-server/docs/adr/0005-password-lifecycle-calendar-interval.md) of the authorization server.
 
 ## Management UI
 
@@ -32,8 +33,10 @@ can manage them.
 
 ## How to
 
-All the endpoints require the scope ```admin:password-lifecycle-editor```. An Administrator account (one with the
-`VAUTHENTICATOR_ADMIN` role) can be given or relieved of rules only by an Administrator (ADR 0018): the single-account
+The endpoints are on the identity server. They all need an access token of the authorization server with the scope
+```admin:password-lifecycle-editor```. An Administrator account (one with the
+`VAUTHENTICATOR_ADMIN` role) can be given or relieved of rules only by an Administrator
+([ADR 0018](../../auth-server/docs/adr/0018-only-an-administrator-manages-an-administrator-account.md)): the single-account
 `PUT` and `DELETE` return `403 Forbidden` for it, and the bulk calls skip it.
 
 ### Register or replace a rule
@@ -139,18 +142,19 @@ here; the evaluation job removes them.
 
 ### Evaluation
 
-`PasswordLifeCycleExecutorJob` reads all the rules in pages of 100 and runs the strategy that matches each rule's
-action. A rule fires when the current time is after its last evaluation (or its creation date, before the first
+`PasswordLifeCycleJob` runs `EvaluatePasswordLifeCycleRules`, which reads all the rules in pages of 100 and applies
+each one that is due. A rule fires when the current time is after its last evaluation (or its creation date, before the first
 firing) plus its interval. A rule whose interval has not elapsed is left untouched. When a rule fires:
 
 1. The action is applied only if it is not already in effect: an account already locked, or already required to reset
-   its password, is left unchanged.
-2. If the account changed, a `PasswordLifeCycleActionAppliedEvent` is published. Since no client application is
-   involved, the event's client id is the system client `vauthenticator-system`.
+   its password, is left unchanged. A [Failed-Login Lock](failed-login-lock.md) does not count as already locked: the
+   action makes it lasting.
+2. If the account changed, a `PasswordLifeCycleActionAppliedEvent` is raised inside the server; it is not published on
+   Kafka. Since no client application is involved, the event's client id is the System Client, `vauthenticator-system`.
 3. A `PASSWORD_RESET` rule records the firing time as its last evaluation. An `ACCOUNT_LOCK` rule is deleted.
 
 A failing rule does not stop the job: the error is logged and the remaining rules are evaluated. A rule whose account
-no longer exists is deleted.
+does not exist is deleted, also before its interval has elapsed.
 
 The job schedule is a Spring cron expression with six fields
 (`second minute hour day-of-month month day-of-week`). The default is every hour:
@@ -168,7 +172,7 @@ each firing.
 ### Known limitations
 
 - The job has no cluster coordination: with more than one replica, every replica evaluates the rules and a firing
-  can be applied and published more than once.
+  can be applied more than once.
 - Account deletion does not exist yet. When it is introduced, it is expected to publish an account deleted event that
   the password domain consumes to delete the account's rules. Until then, rules of missing accounts are deleted by
   the job.

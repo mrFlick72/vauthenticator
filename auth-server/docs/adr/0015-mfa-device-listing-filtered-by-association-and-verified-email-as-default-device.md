@@ -1,5 +1,7 @@
 # MFA device listing is filtered by association, and a verified email is an associated default device
 
+Status: amended by root ADR 0006 for what associates a verified email; the rest stands.
+
 For issue [#343](https://github.com/mrFlick72/vauthenticator/issues/343) `GET /api/mfa/enrollment` could not tell a device that counts as a second factor from an enrollment whose code was never confirmed: `POST /api/mfa/enrollment` saves the device as enrolled (`associated=false`) before any code is checked, the listing returned every device, and the response had no `associated` field. The listing also returned an empty list whenever the account had no default device.
 
 - **The listing returns associated devices unless asked otherwise.** `GET /api/mfa/enrollment` takes `associated=true|false|all`, default `true`. `true` lists only associated devices, `false` only enrolled ones not associated yet, `all` both; any other value is `400`. Every device in the response carries `associated`. The login MFA page calls the endpoint without the parameter, so it offers only devices it can actually challenge.

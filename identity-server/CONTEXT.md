@@ -30,6 +30,12 @@ _Avoid_: mail sent
 The one-time proof a password-reset or email-verification link carries. It belongs to one **Account** and one purpose, is used up when redeemed, and cannot be redeemed after its lifetime. The authorization server has Tickets of its own, for MFA enrollment.
 _Avoid_: token, link (the ticket is what the link carries)
 
+### Events
+
+**System Client**:
+The client identity that actions this server starts itself, such as the password lifecycle job, are attributed to, since no client app is involved. It is not used when a person acts without a client app, such as logging in directly: that action has no client app.
+_Avoid_: anonymous client, null client
+
 ### Locks
 
 **Account Lock**:

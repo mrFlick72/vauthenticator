@@ -9,7 +9,7 @@ section: Features · Administration
 
 The standalone React and TypeScript management UI provides pages for client applications, accounts, roles, keys, email and SMS templates, and password lifecycle rules.
 
-It signs in through VAuthenticator using OAuth2 with PKCE and calls the server's administration APIs. The email and SMS template pages call the communication server.
+It signs in through VAuthenticator using OAuth2 with PKCE and calls the administration APIs of the three servers: client applications and keys on the authorization server, accounts, roles and password lifecycle rules on the identity server, and email and SMS templates on the communication server.
 
 ## A concrete example
 
@@ -23,10 +23,10 @@ The same goes for managing an administrator's account: only an administrator can
 
 The other management API scopes are not limited this way. A caller with `admin:client-app-writer` can give any of them, such as `admin:account-writer` or `admin:key-editor`, to a client application that is not an administrator, including its own, so give `admin:client-app-writer` only to client applications you trust with that much access.
 
-The initial tenant setup is the only exception: it creates the first administrator account and client application. Administrators who forget their password recover it like any other account holder, through the reset-password link sent to their email.
+The initial tenant setup is the only exception: it creates the first administrator account, on the identity server, and the first administrator client application, on the authorization server. Administrators who forget their password recover it like any other account holder, through the reset-password link sent to their email.
 
 ## Part of the local setup
 
-The management UI runs separately from the authorization server and the communication server, and receives its server and client settings through runtime configuration.
+The management UI runs separately from the servers, and receives its server and client settings through runtime configuration.
 
 [Explore local installation](../../install/local/) or [read the management UI project guide](https://github.com/mrFlick72/vauthenticator/blob/main/management-ui/AGENTS.md).

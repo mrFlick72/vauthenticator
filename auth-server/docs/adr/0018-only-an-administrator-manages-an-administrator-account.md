@@ -1,5 +1,7 @@
 # Only an Administrator manages an Administrator account
 
+Status: amended by root ADR 0006 for its owner, now the identity server; the rule stands.
+
 ADR 0017 makes administration itself (the Administrator Role on an account, the Full-Access Scope on
 a client app) something only an Administrator can change. Other admin operations on an account did
 not look at who the account is: a caller with `admin:account-writer` could lock or disable every

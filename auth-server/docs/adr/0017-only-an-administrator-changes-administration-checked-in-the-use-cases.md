@@ -1,5 +1,7 @@
 # Only an Administrator changes administration, checked in the use cases
 
+Status: amended by root ADR 0006 for the rule on accounts, now checked by the identity server; the rest stands.
+
 `admin:account-writer` could give any account the `VAUTHENTICATOR_ADMIN` role through
 `PUT /api/admin/accounts`, and `admin:client-app-writer` could give any client app the
 `admin:full-access` scope or take over the default `admin` app (VA-SEC-15, issue #365). The rule

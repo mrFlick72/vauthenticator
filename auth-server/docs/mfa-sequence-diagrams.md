@@ -4,6 +4,8 @@ The MFA use cases from the HTTP entry point down to the stores. The endpoints ar
 
 Every adapter appears only as the port it implements (`«interface»`): the JDBC repositories, the KMS and plain-Java key components, and the email and SMS senders are interchangeable behind them (see [profiles.md](profiles.md)). Domain classes appear by name. Stores are marked `(database)`.
 
+Accounts are the identity server's: `AccountHolders` asks it at most once per HTTP request for the same account, so a later `find` in a diagram is answered from memory. When it does not answer, the request ends with `503` ([identity-server.md](identity-server.md)).
+
 The diagrams are Mermaid, so GitHub renders them in place.
 
 ## 1. Enrol an MFA Device
@@ -24,7 +26,7 @@ sequenceDiagram
     participant Issue as IssueMfaChallenge
     participant TicketCreator
     participant TicketRepo as «interface»<br/>TicketRepository
-    participant AccountDB as Account store<br/>(database)
+    participant Identity as Identity server<br/>(HTTP)
     participant MfaDB as MFA device store<br/>(database)
     participant KeyDB as Key store<br/>(database)
     participant TicketDB as Ticket store<br/>(database)
@@ -33,7 +35,7 @@ sequenceDiagram
     Note right of PV: JWT only (ADR 0007):<br/>no JWT → 401, missing scope → 403
     EP->>Enrollment: enroll(userName, mfaMethod, mfaChannel, clientAppId)
     Enrollment->>Accounts: find(userName)
-    Accounts->>AccountDB: read account
+    Accounts->>Identity: POST /internal/account-lookup
     Note right of Enrollment: associates the account's verified email:<br/>see 8. Associate the verified email
     Enrollment->>MfaRepo: findBy(userName, mfaMethod, mfaChannel)
     MfaRepo->>MfaDB: read device
@@ -77,7 +79,7 @@ sequenceDiagram
     participant Accounts as «interface»<br/>AccountHolders
     participant OtpMfa as «interface»<br/>OtpMfa
     participant TicketDB as Ticket store<br/>(database)
-    participant AccountDB as Account store<br/>(database)
+    participant Identity as Identity server<br/>(HTTP)
     participant MfaDB as MFA device store<br/>(database)
     Client->>EP: POST /api/mfa/associate<br/>{ticket, code}<br/>Bearer JWT
     EP->>PV: validate(authentication, mfa:enrollment)
@@ -88,7 +90,7 @@ sequenceDiagram
         Association-->>EP: INVALID_TICKET (the ticket is left in place)
     end
     Association->>Accounts: find(userName)
-    Accounts->>AccountDB: read account
+    Accounts->>Identity: POST /internal/account-lookup
     Note right of Association: associates the account's verified email:<br/>see 8. Associate the verified email
     Association->>MfaRepo: findBy(userName, mfaMethod, mfaChannel) from the ticket
     MfaRepo->>MfaDB: read device
@@ -111,7 +113,7 @@ sequenceDiagram
     Verifier->>MfaRepo: findBy(mfaDeviceId)
     Note right of Verifier: missing or another account's device<br/>→ MfaDeviceNotFoundException
     Verifier->>Accounts: find(userName)
-    Accounts->>AccountDB: read account
+    Note right of Accounts: asked already in this request
     Verifier->>OtpMfa: verify(account, mfaMethod, mfaChannel, code)
     Note right of OtpMfa: secret lookup: see 6. Issue a challenge
     alt wrong code (WrongMfaCodeException), below the fifth
@@ -150,7 +152,7 @@ sequenceDiagram
     participant Accounts as «interface»<br/>AccountHolders
     participant Masker as SensitiveDataMaskerResolver
     participant ClientAppDB as Client application store<br/>(database)
-    participant AccountDB as Account store<br/>(database)
+    participant Identity as Identity server<br/>(HTTP)
     participant MfaDB as MFA device store<br/>(database)
     Client->>EP: GET /api/mfa/enrollment<br/>Bearer JWT or browser session
     EP->>PV: validate(authentication, session, mfa:enrollment)
@@ -166,7 +168,7 @@ sequenceDiagram
     end
     EP->>Enrollment: getEnrollmentsFor(userName, association filter, masked = true)
     Enrollment->>Accounts: find(userName)
-    Accounts->>AccountDB: read account
+    Accounts->>Identity: POST /internal/account-lookup
     Note right of Enrollment: associates the account's verified email:<br/>see 8. Associate the verified email
     Enrollment->>MfaRepo: getDefaultDevice(userName)
     MfaRepo->>MfaDB: read default
@@ -265,7 +267,7 @@ sequenceDiagram
     participant KeyStorage as «interface»<br/>KeyStorage
     participant KeyDecrypter as «interface»<br/>KeyDecrypter
     participant Events as «interface»<br/>EventsDispatcher
-    participant AccountDB as Account store<br/>(database)
+    participant Identity as Identity server<br/>(HTTP)
     participant MfaDB as MFA device store<br/>(database)
     participant KeyDB as Key store<br/>(database)
     Client->>EP: PUT /api/mfa/challenge[?mfa-device-id]<br/>or GET /mfa-challenge/send
@@ -274,7 +276,7 @@ sequenceDiagram
     end
     EP->>Issue: issueFor(userName[, mfaDeviceId])
     Issue->>Accounts: find(userName)
-    Accounts->>AccountDB: read account
+    Accounts->>Identity: POST /internal/account-lookup
     Note right of Issue: associates the account's verified email:<br/>see 8. Associate the verified email
     alt mfa-device-id given
         Issue->>MfaRepo: findBy(mfaDeviceId)
@@ -294,7 +296,7 @@ sequenceDiagram
     OtpMfa->>KeyDecrypter: decryptKey(encrypted data key)
     Issue->>OtpMfa: getTOTPCode(secret)
     Issue->>Events: dispatch(MfaChallengeIssuedEvent: account, mfaMethod, mfaChannel, mfaCode, validUntil)
-    Note right of Events: published as MfaChallengeIssued on Kafka, the code in its secret part;<br/>the communication server sends it by email or SMS, as mfaMethod says, later
+    Note right of Events: published as MfaChallengeIssued on Kafka, the code in its secret part,<br/>the communication server sends it by email or SMS, as mfaMethod says, later
     EP-->>Client: 200 OK, or redirect to /mfa-challenge
 ```
 
@@ -312,12 +314,12 @@ sequenceDiagram
     participant OtpMfa as «interface»<br/>OtpMfa
     participant Publisher as «interface»<br/>ApplicationEventPublisher
     participant Handlers as «interface»<br/>AuthenticationSuccessHandler /<br/>AuthenticationFailureHandler
-    participant AccountDB as Account store<br/>(database)
+    participant Identity as Identity server<br/>(HTTP)
     participant MfaDB as MFA device store<br/>(database)
     Browser->>Controller: POST /mfa-challenge<br/>mfa-code[, mfa-device-id]<br/>browser session
     Controller->>Verifier: verifyAssociatedMfaChallengeFor(userName[, mfaDeviceId], code)
     Verifier->>Accounts: find(userName)
-    Accounts->>AccountDB: read account
+    Accounts->>Identity: POST /internal/account-lookup
     Note right of Verifier: associates the account's verified email:<br/>see 8. Associate the verified email
     opt no mfa-device-id: Default Device
         Verifier->>MfaRepo: getDefaultDevice(userName)
