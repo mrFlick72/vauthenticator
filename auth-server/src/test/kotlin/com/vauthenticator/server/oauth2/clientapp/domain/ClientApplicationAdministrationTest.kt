@@ -96,8 +96,14 @@ class ClientApplicationAdministrationTest {
     }
 
     @ParameterizedTest
-    // the scopes of a client app are stored as one text, separated by commas, and trimmed when read
-    @ValueSource(strings = ["internal:identity", " internal:identity", "openid,internal:identity", "openid, internal:identity "])
+    // the scopes of a client app are stored as one text, separated by commas, and trimmed when read, no-break spaces
+    // included; a token separates them by spaces
+    @ValueSource(
+        strings = [
+            "internal:identity", " internal:identity", "\u00a0internal:identity", "openid,internal:identity",
+            "openid, internal:identity ", "openid internal:identity"
+        ]
+    )
     fun `nobody saves a client app with the internal scope`(scope: String) {
         val requested = aClientApp.copy(scopes = Scopes(aClientApp.scopes.content + Scope(scope)))
 

@@ -27,12 +27,16 @@ class AdministrationArchitectureTest {
     }
 
     @Test
-    fun `every class that writes client applications checks administration`() {
-        assertEveryWriterChecks(
-            repository = "com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository",
-            writes = setOf("save", "delete"),
-            check = "com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationAdministration"
-        )
+    fun `every class that writes client applications checks administration, each write with its own check`() {
+        // only checkSave looks at the scopes the client app is about to have
+        mapOf("save" to "checkSave", "delete" to "checkDelete").forEach { (write, checkMethod) ->
+            assertEveryWriterChecks(
+                repository = "com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository",
+                writes = setOf(write),
+                check = "com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationAdministration",
+                checkMethod = checkMethod
+            )
+        }
     }
 
     @Test
@@ -62,14 +66,17 @@ class AdministrationArchitectureTest {
         repository: String,
         writes: Set<String>,
         check: String,
+        checkMethod: String? = null,
         alsoExempt: Set<String> = emptySet()
     ) {
         val writers = classesCalling { it.owner.isAssignableTo(repository) && it.name in writes }
             .filterNot { isExempt(it) || it in alsoExempt }
-        val checkers = classesCalling { it.owner.name == check }
+        val checkers = classesCalling { it.owner.name == check && (checkMethod == null || it.name == checkMethod) }
 
-        assertThat(writers).describedAs("writers of $repository").isNotEmpty
-        assertThat(writers - checkers).describedAs("writers of $repository that do not call $check").isEmpty()
+        assertThat(writers).describedAs("callers of $writes of $repository").isNotEmpty
+        assertThat(writers - checkers)
+            .describedAs("callers of $writes of $repository that do not call ${listOfNotNull(check, checkMethod).joinToString(".")}")
+            .isEmpty()
     }
 
     // a lambda or a nested class belongs to the class it is written in
