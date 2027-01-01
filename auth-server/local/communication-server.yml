@@ -27,6 +27,9 @@ communication:
     allowed-origins: http://local.management.vauthenticator.com:8085
   authorization-server:
     base-url: http://host.docker.internal:9090
+  identity-server:
+    # where the Welcome Resend reads accounts
+    base-url: http://identity-server:9097
 
 document:
   engine: file-system
