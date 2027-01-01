@@ -45,7 +45,6 @@ on its own: neither undoes a lock applied meanwhile.
   `accountLocked: true` for an account under a Failed-Login Lock keeps it temporary; saving `false` ends it at once.
 - **Password lifecycle**: the `ACCOUNT_LOCK` action firing on an account under a Failed-Login Lock makes the lock
   lasting ([password-lifecycle.md](password-lifecycle.md)).
-- **Email verification**: following the link unlocks the account, whatever its lock.
 - **Not affected**: sessions and tokens issued before the lock keep working; password reset neither lifts the lock nor
   is blocked by it.
 
