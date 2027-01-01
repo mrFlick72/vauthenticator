@@ -19,7 +19,7 @@ class TicketConfig {
     fun ticketRepository(jdbcClient: JdbcClient, clock: Clock): TicketRepository =
         JdbcTicketRepository(jdbcClient, clock)
 
-    // the authorization server's keys and defaults
+    // the keys and defaults the authorization server had, so an installation copies its own values
     @Bean
     fun ticketCreator(
         clock: Clock,

@@ -33,7 +33,7 @@ AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local AWS_REGION=eu-central-1 \
   java -jar target/vauthenticator.jar --spring.config.additional-location=file:local/application.yml
 ```
 
-The identity and communication servers run in containers and read the keys of the authorization server at `host.docker.internal:9090`. If the accounts, roles or templates answer `500`, check that the firewall of the host lets the containers reach that port.
+The identity and communication servers run in containers and read the keys of the authorization server at `host.docker.internal:9090`. The firewall of the host has to let the containers reach that port: if it does not, every login says that the service is not available, and the accounts, roles and templates answer `500`. With `ufw`, for Docker's default networks: `sudo ufw allow from 172.16.0.0/12 to any port 9090 proto tcp`.
 
 Then provision a default local tenant, the communication server first: creating the admin user sends a welcome email, which needs its template in place.
 
