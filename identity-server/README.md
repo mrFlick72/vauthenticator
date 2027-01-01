@@ -89,9 +89,12 @@ outside the cluster.
 
 Apply `src/main/resources/data/schema.sql` to the database first: the server does not create its tables.
 
-Then run the Tenant Setup: it creates the role `ROLE_USER`, which must exist before the first signup, and the first
-Administrator. Each server has its own, run in this order: communication server, identity server, authorization server.
-See `docs/management.md`, also for the clean-up of expired Tickets.
+An installation that upgrades from 0.10 copies its accounts instead, and runs no Tenant Setup: see
+`docs/upgrade-0.11.md`.
+
+On a new one, then run the Tenant Setup: it creates the role `ROLE_USER`, which must exist before the first signup, and
+the first Administrator. Each server has its own, run in this order: communication server, identity server,
+authorization server. See `docs/management.md`, also for the clean-up of expired Tickets.
 
 ```yaml
 spring:

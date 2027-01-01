@@ -23,6 +23,9 @@ its API and `identity-server/docs/management.md` for its management endpoints.
 
 ## Database
 
+To upgrade from 0.10 follow `identity-server/docs/upgrade-0.11.md`: it creates the database, but leaves the schema to the
+copy of the accounts.
+
 Create a database named `identity`, owned by the user of this server, and load into it, as that user, the schema of the
 release you install, `identity-server/src/main/resources/data/schema.sql`: the server does not create its tables.
 
@@ -114,7 +117,7 @@ networkPolicy:
 
 It creates the roles `ROLE_USER` and `VAUTHENTICATOR_ADMIN` and the first Administrator. **Run it on a new tenant only,
 never on a database that already has accounts.** On an existing installation do not run it: its accounts are copied in
-from the authorization server's database.
+from the authorization server's database, see `identity-server/docs/upgrade-0.11.md`.
 
 ```bash
 kubectl -n <namespace> port-forward deploy/identity-server 8081:8081

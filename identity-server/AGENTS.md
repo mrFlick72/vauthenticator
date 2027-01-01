@@ -158,5 +158,8 @@ leave `-am` out.
 The tests need PostgreSQL on `localhost:5432` (user and password `postgres`) and Redis on `localhost:6379`. They use
 their own database, `identity_test`, and create it when it is missing.
 
+`upgrade/` has the scripts that move an existing installation's accounts here, and `docs/upgrade-0.11.md` the steps.
+`CopyAccountsUpgradeTest` runs them with the `psql` and `pg_dump` of the machine, or with Docker when they are missing.
+
 The image (`application.Dockerfile`, `mrflick72/vauthenticator-identity-k8s`) is built and checked against the JDK floor
 by the root workflow `identity-server-build.yml`, which pushes it to Docker Hub.
