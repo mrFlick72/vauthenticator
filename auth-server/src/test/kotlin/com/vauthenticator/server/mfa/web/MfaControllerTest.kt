@@ -23,6 +23,10 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.view
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.assertThrows
+import org.springframework.security.core.AuthenticationException
+import jakarta.servlet.ServletException
 
 @ExtendWith(MockKExtension::class)
 class MfaControllerTest {
@@ -217,5 +221,20 @@ class MfaControllerTest {
         }
         verify { publisher.publishEvent(mfaFailureEvent) }
         verify { failureHandler.onAuthenticationFailure(any(), any(), mfaException) }
+    }
+
+    // Spring Security sends the account holder back to the login page only for an AuthenticationException
+    @Test
+    internal fun `when the secret of the default mfa device is not found the account holder logs in again`() {
+        every { issueMfaChallenge.issueFor(account.email) } throws MfaException("No secret key found")
+
+        val failure = assertThrows<ServletException> {
+            mokMvc.perform(
+                get("/mfa-challenge/send")
+                    .principal(principalFor(account.email))
+            )
+        }
+
+        assertInstanceOf(AuthenticationException::class.java, failure.cause)
     }
 }

@@ -23,6 +23,11 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.assertThrows
+import org.springframework.security.core.AuthenticationException
+import jakarta.servlet.ServletException
+import com.vauthenticator.server.mfa.domain.MfaException
 
 
 @ExtendWith(MockKExtension::class)
@@ -91,5 +96,40 @@ class MfaChallengeEndPointWebUsageTest {
                 .param("mfa-device-id", "A_WELL_DEFINED_MFA_DEVICE_ID")
                 .principal(principal)
         ).andExpect(status().isForbidden)
+    }
+
+    // Spring Security answers that the caller is not authenticated only for an AuthenticationException
+    @Test
+    fun `when the secret of the default mfa device is not found`() {
+        every { clientApplicationRepository.findOne(clientAppId) } returns aClientApp
+        every { issueMfaChallenge.issueFor(account.email) } throws MfaException("No secret key found")
+
+        val failure = assertThrows<ServletException> {
+            mokMvc.perform(
+                put("/api/mfa/challenge")
+                    .sessionAttr("clientId", clientAppId.content)
+                    .principal(principal)
+            )
+        }
+
+        assertInstanceOf(AuthenticationException::class.java, failure.cause)
+    }
+
+    @Test
+    fun `when the secret of a specific mfa device is not found`() {
+        val mfaDeviceId = MfaDeviceId("A_WELL_DEFINED_MFA_DEVICE_ID")
+        every { clientApplicationRepository.findOne(clientAppId) } returns aClientApp
+        every { issueMfaChallenge.issueFor(account.email, mfaDeviceId) } throws MfaException("No secret key found")
+
+        val failure = assertThrows<ServletException> {
+            mokMvc.perform(
+                put("/api/mfa/challenge")
+                    .sessionAttr("clientId", clientAppId.content)
+                    .param("mfa-device-id", "A_WELL_DEFINED_MFA_DEVICE_ID")
+                    .principal(principal)
+            )
+        }
+
+        assertInstanceOf(AuthenticationException::class.java, failure.cause)
     }
 }
