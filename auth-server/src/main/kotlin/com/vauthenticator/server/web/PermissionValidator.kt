@@ -1,4 +1,4 @@
-package com.vauthenticator.server.role.domain
+package com.vauthenticator.server.web
 
 import com.vauthenticator.server.extentions.clientAppId
 import com.vauthenticator.server.extentions.hasEnoughScopes

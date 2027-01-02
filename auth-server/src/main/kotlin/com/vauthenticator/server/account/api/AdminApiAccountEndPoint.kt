@@ -4,7 +4,7 @@ import com.vauthenticator.server.account.domain.*
 import com.vauthenticator.server.extentions.clientAppId
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
-import com.vauthenticator.server.role.domain.PermissionValidator
+import com.vauthenticator.server.web.PermissionValidator
 import org.springframework.http.ResponseEntity.noContent
 import org.springframework.http.ResponseEntity.ok
 import org.springframework.security.core.Authentication

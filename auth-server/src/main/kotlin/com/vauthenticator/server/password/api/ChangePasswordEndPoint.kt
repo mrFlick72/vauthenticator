@@ -6,7 +6,7 @@ import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
 import com.vauthenticator.server.password.domain.PasswordPolicyViolation
 import com.vauthenticator.server.password.domain.changepassword.ChangePassword
 import com.vauthenticator.server.password.domain.changepassword.ChangePasswordRequest
-import com.vauthenticator.server.role.domain.PermissionValidator
+import com.vauthenticator.server.web.PermissionValidator
 import org.springframework.http.ResponseEntity
 import org.springframework.http.ResponseEntity.internalServerError
 import org.springframework.http.ResponseEntity.noContent

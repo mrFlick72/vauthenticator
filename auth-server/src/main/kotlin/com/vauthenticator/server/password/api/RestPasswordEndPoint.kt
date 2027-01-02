@@ -5,8 +5,8 @@ import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
 import com.vauthenticator.server.password.domain.resetpassword.ResetAccountPassword
 import com.vauthenticator.server.password.domain.resetpassword.IssueResetPasswordChallenge
 import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordRequest
-import com.vauthenticator.server.role.domain.PermissionValidator
 import com.vauthenticator.server.ticket.domain.TicketId
+import com.vauthenticator.server.web.PermissionValidator
 import jakarta.servlet.http.HttpSession
 import org.springframework.http.ResponseEntity
 import org.springframework.http.ResponseEntity.noContent

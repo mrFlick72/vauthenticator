@@ -2,10 +2,10 @@ package com.vauthenticator.server.role.api
 
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
-import com.vauthenticator.server.role.domain.PermissionValidator
 import com.vauthenticator.server.role.domain.ProtectedRoleFromDeletionException
 import com.vauthenticator.server.role.domain.Role
 import com.vauthenticator.server.role.domain.RoleRepository
+import com.vauthenticator.server.web.PermissionValidator
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.ResponseEntity.noContent

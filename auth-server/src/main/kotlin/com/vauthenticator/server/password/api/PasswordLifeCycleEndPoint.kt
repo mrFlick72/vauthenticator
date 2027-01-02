@@ -13,7 +13,7 @@ import com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleActi
 import com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleBulkOutcome
 import com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleRule
 import com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleRules
-import com.vauthenticator.server.role.domain.PermissionValidator
+import com.vauthenticator.server.web.PermissionValidator
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
