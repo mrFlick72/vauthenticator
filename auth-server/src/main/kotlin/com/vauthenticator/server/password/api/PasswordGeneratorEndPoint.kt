@@ -3,7 +3,7 @@ package com.vauthenticator.server.password.api
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
 import com.vauthenticator.server.password.domain.PasswordGenerator
-import com.vauthenticator.server.role.domain.PermissionValidator
+import com.vauthenticator.server.web.PermissionValidator
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.PostMapping

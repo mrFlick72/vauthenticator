@@ -8,7 +8,6 @@ import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
-import com.vauthenticator.server.role.domain.PermissionValidator
 import com.vauthenticator.server.support.A_CLIENT_APP_ID
 import com.vauthenticator.server.support.AccountTestFixture
 import com.vauthenticator.server.support.ClientAppFixture.aClientApp
@@ -19,6 +18,7 @@ import com.vauthenticator.server.support.SecurityFixture.principalFor
 import com.vauthenticator.server.support.VAUTHENTICATOR_ADMIN
 import com.vauthenticator.server.ticket.domain.TicketId
 import com.vauthenticator.server.web.ExceptionAdviceController
+import com.vauthenticator.server.web.PermissionValidator
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
@@ -36,6 +36,10 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.assertThrows
+import org.springframework.security.core.AuthenticationException
+import jakarta.servlet.ServletException
 
 @ExtendWith(MockKExtension::class)
 class MfaEnrolmentAssociationEndPointTest {
@@ -491,5 +495,30 @@ class MfaEnrolmentAssociationEndPointTest {
         )
             .andExpect(status().`is`(expectedStatus))
             .andExpect(content().json("""{"reason":"${reason.name}"}"""))
+    }
+
+    // Spring Security answers that the caller is not authenticated only for an AuthenticationException
+    @Test
+    fun `when the secret of the mfa device being enrolled is not found`() {
+        val authentication = principalFor(
+            clientAppId = A_CLIENT_APP_ID,
+            email = EMAIL,
+            authorities = listOf("USER"),
+            scopes = listOf(Scope.MFA_ENROLLMENT.content)
+        )
+        every {
+            mfaMethodsEnrollment.enroll(EMAIL, EMAIL_MFA_METHOD, EMAIL, ClientAppId(A_CLIENT_APP_ID), true)
+        } throws MfaException("No secret key found")
+
+        val failure = assertThrows<ServletException> {
+            mokMvc.perform(
+                post("/api/mfa/enrollment")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(MfaEnrollmentRequest(EMAIL, EMAIL_MFA_METHOD)))
+                    .principal(authentication)
+            )
+        }
+
+        assertInstanceOf(AuthenticationException::class.java, failure.cause)
     }
 }

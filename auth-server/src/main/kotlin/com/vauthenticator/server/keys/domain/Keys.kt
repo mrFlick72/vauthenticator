@@ -1,11 +1,8 @@
 package com.vauthenticator.server.keys.domain
 
-import com.nimbusds.jose.jwk.RSAKey
 import com.vauthenticator.platform.extensions.decoder
 import com.vauthenticator.platform.extensions.encoder
 import java.security.KeyPair
-import java.security.interfaces.RSAPrivateKey
-import java.security.interfaces.RSAPublicKey
 import kotlin.random.Random
 
 @JvmInline
@@ -24,18 +21,6 @@ class KeyNotFoundException(message: String) : RuntimeException(message)
 enum class KeyType { SYMMETRIC, ASYMMETRIC }
 enum class KeyPurpose { SIGNATURE, MFA }
 data class Keys(val keys: List<Key>) {
-
-    fun generateRsas(keyDecrypter: KeyDecrypter) = this.keys
-        .filter { it.type == KeyType.ASYMMETRIC }
-        .map { mapOf("kid" to it.kid, "keyPair" to it.dataKey.keyPairWith(keyDecrypter)) }
-        .map {
-            val keyPair = it["keyPair"] as KeyPair
-            val kid = it["kid"] as Kid
-            RSAKey.Builder(keyPair.public as RSAPublicKey)
-                .privateKey(keyPair.private as RSAPrivateKey)
-                .keyID(kid.content())
-                .build()
-        }
 
     fun validKeys(): Keys = Keys(this.keys.filter { it.enabled })
     fun peekOneAtRandomWithout(notAvailableKeys: MutableSet<Kid>): Key {

@@ -1,6 +1,4 @@
-package com.vauthenticator.server.oauth2.clientapp.ext
-
-import com.vauthenticator.server.oauth2.clientapp.domain.*
+package com.vauthenticator.server.oauth2.clientapp.domain
 
 fun ClientApplication.hasEnoughScopes(scopes: Scopes): Boolean {
     return scopes.content.stream().allMatch { this.scopes.content.contains(it) }

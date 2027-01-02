@@ -5,11 +5,11 @@ import com.vauthenticator.server.login.SessionSafeFailureHandler
 import com.vauthenticator.server.login.failedloginlock.FailedLoginLock
 import com.vauthenticator.server.login.userdetails.AccountUserDetailsService
 import com.vauthenticator.server.login.workflow.LoginWorkflowEngine
-import com.vauthenticator.server.mfa.domain.MfaLoginWorkflowHandler
+import com.vauthenticator.server.mfa.web.MfaLoginWorkflowHandler
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.password.adapter.spring.BcryptVAuthenticatorPasswordEncoder
-import com.vauthenticator.server.password.domain.changepassword.ChangePasswordLoginWorkflowHandler
+import com.vauthenticator.server.password.web.ChangePasswordLoginWorkflowHandler
 import com.vauthenticator.server.web.CurrentHttpServletRequestService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory

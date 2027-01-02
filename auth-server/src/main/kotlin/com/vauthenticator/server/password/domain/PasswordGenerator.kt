@@ -1,9 +1,7 @@
 package com.vauthenticator.server.password.domain
 
-import org.springframework.boot.context.properties.ConfigurationProperties
 import kotlin.random.Random
 
-@ConfigurationProperties(prefix = "password.generator-criteria")
 data class PasswordGeneratorCriteria(
     val upperCaseCharactersSize: Int,
     val lowerCaseCharactersSize: Int,

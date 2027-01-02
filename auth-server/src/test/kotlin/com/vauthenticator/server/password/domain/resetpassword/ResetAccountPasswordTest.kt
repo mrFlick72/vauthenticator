@@ -8,8 +8,6 @@ import io.mockk.verify
 import com.vauthenticator.server.ticket.domain.TicketContext
 import com.vauthenticator.server.ticket.domain.Ticket
 import com.vauthenticator.server.account.domain.AccountRepository
-import com.vauthenticator.server.events.ResetPasswordEvent
-import com.vauthenticator.server.password.api.ResetPasswordRequest
 import com.vauthenticator.server.password.domain.PasswordPolicy
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
 import com.vauthenticator.server.support.AccountTestFixture.anAccount

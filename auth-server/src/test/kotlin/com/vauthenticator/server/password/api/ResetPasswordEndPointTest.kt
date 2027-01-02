@@ -1,5 +1,6 @@
 package com.vauthenticator.server.password.api
 
+import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordRequest
 import com.vauthenticator.server.web.ExceptionAdviceController
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
@@ -7,13 +8,13 @@ import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationReposi
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.password.domain.resetpassword.ResetAccountPassword
 import com.vauthenticator.server.password.domain.resetpassword.IssueResetPasswordChallenge
-import com.vauthenticator.server.role.domain.PermissionValidator
 import com.vauthenticator.server.support.A_CLIENT_APP_ID
 import com.vauthenticator.server.support.ClientAppFixture.aClientApp
 import com.vauthenticator.server.support.EMAIL
 import com.vauthenticator.server.support.SecurityFixture.principalFor
 import com.vauthenticator.server.support.VAUTHENTICATOR_ADMIN
 import com.vauthenticator.server.ticket.domain.TicketId
+import com.vauthenticator.server.web.PermissionValidator
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
@@ -108,7 +109,7 @@ class ResetPasswordEndPointTest {
         mokMvc.perform(
             put("/api/reset-password/{ticket}", ticket)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsBytes(request))
+                .content(objectMapper.writeValueAsBytes(mapOf("newPassword" to "A_NEW_PSWD")))
         )
             .andExpect(status().isNoContent)
     }

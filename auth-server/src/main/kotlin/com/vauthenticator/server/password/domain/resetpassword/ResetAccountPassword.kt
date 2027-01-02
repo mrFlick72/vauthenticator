@@ -5,9 +5,7 @@ import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.AccountAdministration
 import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.account.domain.Email
-import com.vauthenticator.server.events.ResetPasswordEvent
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
-import com.vauthenticator.server.password.api.ResetPasswordRequest
 import com.vauthenticator.server.password.domain.Password
 import com.vauthenticator.server.password.domain.PasswordPolicy
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
@@ -52,3 +50,5 @@ class ResetAccountPassword(
     }
 
 }
+
+data class ResetPasswordRequest(val newPassword: String)

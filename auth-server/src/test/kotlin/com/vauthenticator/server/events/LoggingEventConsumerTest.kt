@@ -1,12 +1,16 @@
 package com.vauthenticator.server.events
 
 import com.vauthenticator.server.account.domain.emailverification.EmailVerificationChallenge
+import com.vauthenticator.server.account.domain.emailverification.EmailVerificationChallengeIssuedEvent
+import com.vauthenticator.server.account.domain.signup.SignUpEvent
 import com.vauthenticator.server.mfa.domain.IssuedMfaChallenge
+import com.vauthenticator.server.mfa.domain.MfaChallengeIssuedEvent
 import com.vauthenticator.server.mfa.domain.MfaMethod
 import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordChallenge
 
 import com.vauthenticator.server.account.domain.profile
 import com.vauthenticator.server.account.domain.signup.SignedUpAccount
+import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordChallengeIssuedEvent
 import com.vauthenticator.server.support.AccountTestFixture
 
 import com.vauthenticator.platform.events.VAuthenticatorEvent

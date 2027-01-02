@@ -2,9 +2,10 @@ package com.vauthenticator.server.mfa.api
 
 import com.vauthenticator.server.mfa.domain.IssueMfaChallenge
 import com.vauthenticator.server.mfa.domain.MfaDeviceId
+import com.vauthenticator.server.mfa.web.orNotAuthenticated
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
-import com.vauthenticator.server.role.domain.PermissionValidator
+import com.vauthenticator.server.web.PermissionValidator
 import jakarta.servlet.http.HttpSession
 import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.PutMapping
@@ -26,10 +27,12 @@ class MfaChallengeEndPoint(
     ) {
         permissionValidator.validate(authentication, httpSession, Scopes.from(Scope.MFA_ALWAYS))
 
-        mfaDeviceId.ifPresentOrElse(
-            { issueMfaChallenge.issueFor(authentication.name, MfaDeviceId(it)) },
-            { issueMfaChallenge.issueFor(authentication.name) }
-        )
+        orNotAuthenticated {
+            mfaDeviceId.ifPresentOrElse(
+                { issueMfaChallenge.issueFor(authentication.name, MfaDeviceId(it)) },
+                { issueMfaChallenge.issueFor(authentication.name) }
+            )
+        }
     }
 
 }

@@ -1,4 +1,4 @@
-package com.vauthenticator.server.password.domain.changepassword
+package com.vauthenticator.server.password.web
 
 import com.vauthenticator.server.account.domain.AccountMandatoryAction
 import com.vauthenticator.server.account.domain.AccountRepository

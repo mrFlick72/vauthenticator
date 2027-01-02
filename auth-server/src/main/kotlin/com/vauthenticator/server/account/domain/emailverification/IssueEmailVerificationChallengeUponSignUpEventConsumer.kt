@@ -1,8 +1,8 @@
 package com.vauthenticator.server.account.domain.emailverification
 
 import com.vauthenticator.platform.events.EventConsumer
-import com.vauthenticator.server.events.SignUpEvent
 import com.vauthenticator.platform.events.VAuthenticatorEvent
+import com.vauthenticator.server.account.domain.signup.SignUpEvent
 
 class IssueEmailVerificationChallengeUponSignUpEventConsumer(
     private val issueEmailVerificationChallenge: IssueEmailVerificationChallenge

@@ -2,8 +2,6 @@ package com.vauthenticator.server.web
 
 import com.vauthenticator.server.oauth2.clientapp.domain.InsufficientClientApplicationScopeException
 import com.vauthenticator.server.role.domain.AdministrationRequiredException
-import com.vauthenticator.server.role.domain.JwtAuthenticationRequiredException
-import com.vauthenticator.server.role.domain.ClientApplicationNotResolvedException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity

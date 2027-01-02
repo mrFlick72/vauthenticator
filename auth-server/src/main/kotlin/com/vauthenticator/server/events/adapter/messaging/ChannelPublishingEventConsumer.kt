@@ -5,13 +5,13 @@ import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.platform.messaging.domain.MessagePublisher
 import com.vauthenticator.server.account.domain.AccountProfile
 import com.vauthenticator.server.account.domain.emailverification.EmailVerificationChallenge
+import com.vauthenticator.server.account.domain.emailverification.EmailVerificationChallengeIssuedEvent
+import com.vauthenticator.server.account.domain.signup.SignUpEvent
 import com.vauthenticator.server.account.domain.signup.SignedUpAccount
-import com.vauthenticator.server.events.EmailVerificationChallengeIssuedEvent
-import com.vauthenticator.server.events.MfaChallengeIssuedEvent
-import com.vauthenticator.server.events.ResetPasswordChallengeIssuedEvent
-import com.vauthenticator.server.events.SignUpEvent
 import com.vauthenticator.server.mfa.domain.IssuedMfaChallenge
+import com.vauthenticator.server.mfa.domain.MfaChallengeIssuedEvent
 import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordChallenge
+import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordChallengeIssuedEvent
 import tools.jackson.databind.json.JsonMapper
 
 /**

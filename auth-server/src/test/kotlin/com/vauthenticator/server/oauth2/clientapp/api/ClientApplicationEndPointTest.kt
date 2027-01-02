@@ -3,7 +3,6 @@ package com.vauthenticator.server.oauth2.clientapp.api
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.vauthenticator.server.oauth2.clientapp.domain.*
 import com.vauthenticator.server.role.domain.AdministrationRequiredException
-import com.vauthenticator.server.role.domain.PermissionValidator
 import com.vauthenticator.server.support.A_CLIENT_APP_ID
 import com.vauthenticator.server.support.ClientAppFixture.aClientApp
 import com.vauthenticator.server.support.ClientAppFixture.aClientAppId
@@ -12,6 +11,7 @@ import com.vauthenticator.server.support.SecurityFixture.m2mPrincipalFor
 import com.vauthenticator.server.support.SecurityFixture.principalFor
 import com.vauthenticator.server.support.VAUTHENTICATOR_ADMIN
 import com.vauthenticator.server.web.ExceptionAdviceController
+import com.vauthenticator.server.web.PermissionValidator
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension

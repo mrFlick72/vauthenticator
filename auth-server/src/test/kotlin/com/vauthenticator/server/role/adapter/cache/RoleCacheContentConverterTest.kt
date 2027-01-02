@@ -1,7 +1,6 @@
-package com.vauthenticator.server.role.adapter
+package com.vauthenticator.server.role.adapter.cache
 
 import com.vauthenticator.server.role.domain.Role
-import com.vauthenticator.server.role.domain.RoleCacheContentConverter
 import com.vauthenticator.server.support.JsonUtils.prettifyInOneLineJsonFrom
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test

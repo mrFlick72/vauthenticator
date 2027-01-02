@@ -1,4 +1,4 @@
-package com.vauthenticator.server.role.domain
+package com.vauthenticator.server.web
 
 import com.vauthenticator.server.extentions.clientAppId
 import com.vauthenticator.server.extentions.hasEnoughScopes
@@ -6,7 +6,7 @@ import com.vauthenticator.server.extentions.oauth2ClientId
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.InsufficientClientApplicationScopeException
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
-import com.vauthenticator.server.oauth2.clientapp.ext.hasEnoughScopes
+import com.vauthenticator.server.oauth2.clientapp.domain.hasEnoughScopes
 import jakarta.servlet.http.HttpSession
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory

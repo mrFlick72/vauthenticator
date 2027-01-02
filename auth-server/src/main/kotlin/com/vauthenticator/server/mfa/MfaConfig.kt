@@ -7,11 +7,12 @@ import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.keys.domain.KeyDecrypter
 import com.vauthenticator.server.keys.domain.KeyRepository
 import com.vauthenticator.server.keys.domain.MasterKid
-import com.vauthenticator.server.mask.SensitiveDataMaskerResolver
-import com.vauthenticator.server.mask.SensitiveEmailMasker
-import com.vauthenticator.server.mask.SensitivePhoneMasker
 import com.vauthenticator.server.mfa.adapter.jdbc.JdbcMfaAccountMethodsRepository
+import com.vauthenticator.server.mfa.adapter.totp.TaimosOtpMfa
 import com.vauthenticator.server.mfa.domain.*
+import com.vauthenticator.server.mfa.domain.SensitiveDataMaskerResolver
+import com.vauthenticator.server.mfa.domain.SensitiveEmailMasker
+import com.vauthenticator.server.mfa.domain.SensitivePhoneMasker
 import com.vauthenticator.server.ticket.domain.TicketCreator
 import com.vauthenticator.server.ticket.domain.TicketRepository
 import java.time.Clock
@@ -97,7 +98,8 @@ class MfaConfig {
         keyDecrypter,
         keyRepository,
         mfaAccountMethodsRepository,
-        otpConfigurationProperties
+        otpConfigurationProperties.length,
+        otpConfigurationProperties.timeToLiveInSeconds
     )
 
     @Bean

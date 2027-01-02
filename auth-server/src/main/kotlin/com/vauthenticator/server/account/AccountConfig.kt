@@ -5,19 +5,21 @@ import com.vauthenticator.platform.document.domain.DocumentRepository
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.adapter.CachedAccountRepository
+import com.vauthenticator.server.account.adapter.cache.AccountCacheContentConverter
 import com.vauthenticator.server.account.adapter.jdbc.JdbcAccountRepository
 import com.vauthenticator.server.account.domain.AccountAdministration
-import com.vauthenticator.server.account.domain.AccountCacheContentConverter
 import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.account.domain.AccountUpdateAdminAction
 import com.vauthenticator.server.account.domain.SaveAccount
 import com.vauthenticator.server.account.domain.emailverification.IssueEmailVerificationChallenge
 import com.vauthenticator.server.account.domain.emailverification.IssueEmailVerificationChallengeUponSignUpEventConsumer
 import com.vauthenticator.server.account.domain.emailverification.VerifyEMailChallenge
+import com.vauthenticator.server.account.domain.signup.SignUpEventConsumer
 import com.vauthenticator.server.account.domain.signup.SignUpUse
 import com.vauthenticator.server.mfa.domain.MfaMethodsEnrollment
 import com.vauthenticator.server.mfa.domain.MfaMethodsEnrollmentAssociation
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
+import com.vauthenticator.server.password.domain.PasswordHistoryRepository
 import com.vauthenticator.server.password.domain.PasswordPolicy
 import com.vauthenticator.server.password.domain.VAuthenticatorPasswordEncoder
 import com.vauthenticator.server.role.domain.Administration
@@ -115,6 +117,10 @@ class EMailVerificationConfig {
 
 @Configuration(proxyBeanMethods = false)
 class SingUpConfig {
+
+    @Bean
+    fun signUpEventConsumer(passwordHistoryRepository: PasswordHistoryRepository) =
+        SignUpEventConsumer(passwordHistoryRepository)
 
     @Bean
     fun signUpUseCase(

@@ -2,7 +2,7 @@ package com.vauthenticator.server.oauth2.clientapp.ext
 
 import com.vauthenticator.server.oauth2.clientapp.domain.InvalidAppDataException
 import com.vauthenticator.server.oauth2.clientapp.domain.Secret
-import com.vauthenticator.server.web.ValidationResult
+import com.vauthenticator.server.oauth2.clientapp.domain.ValidationResult
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient
 import kotlin.jvm.Throws

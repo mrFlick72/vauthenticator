@@ -1,8 +1,15 @@
-package com.vauthenticator.server.mfa.domain
+package com.vauthenticator.server.mfa.adapter.totp
 
 import com.vauthenticator.platform.extensions.decoder
 import com.vauthenticator.server.keys.domain.*
-import com.vauthenticator.server.mfa.OtpConfigurationProperties
+import com.vauthenticator.server.mfa.domain.MfaAccountMethod
+import com.vauthenticator.server.mfa.domain.MfaAccountMethodsRepository
+import com.vauthenticator.server.mfa.domain.MfaChallenge
+import com.vauthenticator.server.mfa.domain.MfaDeviceId
+import com.vauthenticator.server.mfa.domain.MfaException
+import com.vauthenticator.server.mfa.domain.MfaMethod
+import com.vauthenticator.server.mfa.domain.MfaSecret
+import com.vauthenticator.server.mfa.domain.WrongMfaCodeException
 import com.vauthenticator.server.support.AccountTestFixture.anAccount
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
@@ -32,7 +39,7 @@ class TaimosOtpMfaTest {
     private val kid = Kid("A_KID")
 
     private fun underTest() =
-        TaimosOtpMfa(keyDecrypter, keyRepository, mfaAccountMethodsRepository, OtpConfigurationProperties(6, 60))
+        TaimosOtpMfa(keyDecrypter, keyRepository, mfaAccountMethodsRepository, 6, 60)
 
     private fun givenTheDeviceSecretKey() {
         val key = Key(

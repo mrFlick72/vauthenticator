@@ -9,13 +9,13 @@ import com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleActi
 import com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleBulkOutcome
 import com.vauthenticator.server.password.domain.lifecycle.PasswordLifeCycleRules
 import com.vauthenticator.server.role.domain.AdministrationRequiredException
-import com.vauthenticator.server.role.domain.PermissionValidator
 import com.vauthenticator.server.support.EMAIL
 import com.vauthenticator.server.support.SecurityFixture.m2mPrincipalFor
 import com.vauthenticator.server.support.SecurityFixture.principalFor
 import com.vauthenticator.server.support.VAUTHENTICATOR_ADMIN
 import com.vauthenticator.server.support.passwordLifeCycleRule
 import com.vauthenticator.server.web.ExceptionAdviceController
+import com.vauthenticator.server.web.PermissionValidator
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
