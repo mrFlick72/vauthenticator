@@ -33,7 +33,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
 
-@EnableConfigurationProperties(PasswordGeneratorCriteria::class, PasswordPolicyConfigProp::class)
+@EnableConfigurationProperties(PasswordGeneratorConfigProp::class, PasswordPolicyConfigProp::class)
 @Configuration(proxyBeanMethods = false)
 class PasswordConfig {
 
@@ -95,9 +95,24 @@ class PasswordConfig {
         ChangePassword(eventsDispatcher, passwordPolicy, passwordEncoder, accountRepository, accountAdministration)
 
     @Bean
-    fun passwordGenerator(passwordGeneratorCriteria: PasswordGeneratorCriteria) =
-        PasswordGenerator(passwordGeneratorCriteria)
+    fun passwordGenerator(passwordGeneratorConfigProp: PasswordGeneratorConfigProp) =
+        PasswordGenerator(
+            PasswordGeneratorCriteria(
+                upperCaseCharactersSize = passwordGeneratorConfigProp.upperCaseCharactersSize,
+                lowerCaseCharactersSize = passwordGeneratorConfigProp.lowerCaseCharactersSize,
+                specialCharactersSize = passwordGeneratorConfigProp.specialCharactersSize,
+                numberCharactersSize = passwordGeneratorConfigProp.numberCharactersSize
+            )
+        )
 }
+
+@ConfigurationProperties(prefix = "password.generator-criteria")
+data class PasswordGeneratorConfigProp(
+    val upperCaseCharactersSize: Int,
+    val lowerCaseCharactersSize: Int,
+    val specialCharactersSize: Int,
+    val numberCharactersSize: Int
+)
 
 @ConfigurationProperties(prefix = "password.policy")
 data class PasswordPolicyConfigProp(

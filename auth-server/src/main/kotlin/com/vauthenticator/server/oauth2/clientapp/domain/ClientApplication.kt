@@ -1,7 +1,5 @@
 package com.vauthenticator.server.oauth2.clientapp.domain
 
-import com.vauthenticator.server.web.ValidationResult
-import com.vauthenticator.server.web.ValidationResults
 import org.slf4j.LoggerFactory
 import kotlin.collections.plusAssign
 

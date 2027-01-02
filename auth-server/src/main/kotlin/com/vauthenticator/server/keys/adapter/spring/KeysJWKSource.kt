@@ -8,6 +8,12 @@ import com.nimbusds.jose.jwk.source.JWKSource
 import com.nimbusds.jose.proc.SecurityContext
 import com.vauthenticator.server.keys.domain.KeyDecrypter
 import com.vauthenticator.server.keys.domain.KeyRepository
+import com.vauthenticator.server.keys.domain.KeyType
+import com.vauthenticator.server.keys.domain.Keys
+import com.vauthenticator.server.keys.domain.Kid
+import java.security.KeyPair
+import java.security.interfaces.RSAPrivateKey
+import java.security.interfaces.RSAPublicKey
 
 class KeysJWKSource(
     private val keyDecrypter: KeyDecrypter,
@@ -19,3 +25,15 @@ class KeysJWKSource(
         return jwkSelector.select(jwkSet)
     }
 }
+
+private fun Keys.generateRsas(keyDecrypter: KeyDecrypter) = this.keys
+    .filter { it.type == KeyType.ASYMMETRIC }
+    .map { mapOf("kid" to it.kid, "keyPair" to it.dataKey.keyPairWith(keyDecrypter)) }
+    .map {
+        val keyPair = it["keyPair"] as KeyPair
+        val kid = it["kid"] as Kid
+        RSAKey.Builder(keyPair.public as RSAPublicKey)
+            .privateKey(keyPair.private as RSAPrivateKey)
+            .keyID(kid.content())
+            .build()
+    }

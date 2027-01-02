@@ -1,4 +1,4 @@
-package com.vauthenticator.server.web
+package com.vauthenticator.server.oauth2.clientapp.domain
 
 typealias ValidationResults = MutableMap<String, ValidationResult>
 

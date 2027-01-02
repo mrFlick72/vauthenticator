@@ -1,8 +1,8 @@
 package com.vauthenticator.server.oauth2.clientapp.api
 
 import com.vauthenticator.server.oauth2.clientapp.domain.*
+import com.vauthenticator.server.oauth2.clientapp.domain.ValidationResults
 import com.vauthenticator.server.role.domain.PermissionValidator
-import com.vauthenticator.server.web.ValidationResults
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.*

@@ -4,7 +4,7 @@ import com.vauthenticator.server.login.workflow.LoginWorkflowHandler
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
-import com.vauthenticator.server.oauth2.clientapp.ext.hasEnoughScopes
+import com.vauthenticator.server.oauth2.clientapp.domain.hasEnoughScopes
 
 /**
  * The MFA challenge step of the login workflow. It is required by client apps with the `mfa:always` scope and
