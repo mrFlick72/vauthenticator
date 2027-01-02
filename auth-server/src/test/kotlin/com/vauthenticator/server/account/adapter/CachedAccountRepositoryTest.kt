@@ -1,6 +1,6 @@
 package com.vauthenticator.server.account.adapter
 
-import com.vauthenticator.server.account.domain.AccountCacheContentConverter
+import com.vauthenticator.server.account.adapter.cache.AccountCacheContentConverter
 import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.platform.cache.CacheOperation
 import com.vauthenticator.server.support.AccountTestFixture.anAccount

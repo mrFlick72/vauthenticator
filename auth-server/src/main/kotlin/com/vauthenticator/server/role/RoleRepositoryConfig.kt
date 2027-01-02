@@ -5,13 +5,13 @@ import com.vauthenticator.server.oauth2.clientapp.domain.ClientApplicationReposi
 import com.vauthenticator.server.role.adapter.CachedRoleRepository
 import com.vauthenticator.server.role.adapter.cache.AccountCacheEvictingGroupRepository
 import com.vauthenticator.server.role.adapter.cache.AccountCacheEvictingRoleRepository
+import com.vauthenticator.server.role.adapter.cache.RoleCacheContentConverter
 import com.vauthenticator.server.role.adapter.jdbc.JdbcGroupRepository
 import com.vauthenticator.server.role.adapter.jdbc.JdbcRoleRepository
 import com.vauthenticator.server.role.adapter.security.SecurityContextAdministration
 import com.vauthenticator.server.role.domain.Administration
 import com.vauthenticator.server.role.domain.GroupRepository
 import com.vauthenticator.server.role.domain.PermissionValidator
-import com.vauthenticator.server.role.domain.RoleCacheContentConverter
 import com.vauthenticator.server.role.domain.RoleRepository
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Qualifier

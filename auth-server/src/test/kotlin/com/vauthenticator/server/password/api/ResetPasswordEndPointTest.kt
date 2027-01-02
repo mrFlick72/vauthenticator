@@ -1,5 +1,6 @@
 package com.vauthenticator.server.password.api
 
+import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordRequest
 import com.vauthenticator.server.web.ExceptionAdviceController
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
@@ -108,7 +109,7 @@ class ResetPasswordEndPointTest {
         mokMvc.perform(
             put("/api/reset-password/{ticket}", ticket)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsBytes(request))
+                .content(objectMapper.writeValueAsBytes(mapOf("newPassword" to "A_NEW_PSWD")))
         )
             .andExpect(status().isNoContent)
     }

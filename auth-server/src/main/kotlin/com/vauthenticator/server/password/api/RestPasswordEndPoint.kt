@@ -4,6 +4,7 @@ import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
 import com.vauthenticator.server.password.domain.resetpassword.ResetAccountPassword
 import com.vauthenticator.server.password.domain.resetpassword.IssueResetPasswordChallenge
+import com.vauthenticator.server.password.domain.resetpassword.ResetPasswordRequest
 import com.vauthenticator.server.role.domain.PermissionValidator
 import com.vauthenticator.server.ticket.domain.TicketId
 import jakarta.servlet.http.HttpSession
@@ -32,12 +33,12 @@ class ResetPasswordEndPoint(
     }
 
     @PutMapping("/api/reset-password/{ticket}")
-    fun resetPassword(@PathVariable ticket: String, @RequestBody request: ResetPasswordRequest): ResponseEntity<Unit> {
-        resetAccountPassword.resetPasswordFromMailChallenge(TicketId(ticket), request)
+    fun resetPassword(@PathVariable ticket: String, @RequestBody request: ResetPasswordRequestRepresentation): ResponseEntity<Unit> {
+        resetAccountPassword.resetPasswordFromMailChallenge(TicketId(ticket), ResetPasswordRequest(request.newPassword))
         return noContent().build()
     }
 
 }
 
-data class ResetPasswordRequest(val newPassword: String)
+data class ResetPasswordRequestRepresentation(val newPassword: String)
 data class ResetPasswordSendVerifyMailRequest(val email: String)

@@ -1,6 +1,5 @@
-package com.vauthenticator.server.account.adapter
+package com.vauthenticator.server.account.adapter.cache
 
-import com.vauthenticator.server.account.domain.AccountCacheContentConverter
 import com.vauthenticator.server.account.domain.Date
 import com.vauthenticator.server.account.domain.Phone
 import com.vauthenticator.server.account.domain.UserLocale

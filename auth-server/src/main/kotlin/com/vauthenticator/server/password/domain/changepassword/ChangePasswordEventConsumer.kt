@@ -4,7 +4,6 @@ import com.vauthenticator.platform.events.EventConsumer
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.password.domain.Password
 import com.vauthenticator.server.password.domain.PasswordHistoryRepository
-import org.springframework.stereotype.Service
 
 class ChangePasswordEventConsumer(
     private val passwordHistoryRepository: PasswordHistoryRepository
