@@ -160,7 +160,7 @@ class MfaControllerTest {
     internal fun `when an mfa challenge is verified via default mfa device fail`() {
         val userName = account.email
         val mfaAuthentication = principalFor(userName)
-        val mfaException = MfaException("Invalid mfa code")
+        val mfaException = MfaAuthenticationException("Invalid mfa code")
         val mfaFailureEvent = MfaFailureEvent(mfaAuthentication, mfaException)
 
         every {
@@ -168,7 +168,7 @@ class MfaControllerTest {
                 userName,
                 MfaChallenge("AN_MFA_CHALLENGE_CODE")
             )
-        } throws mfaException
+        } throws MfaException("wrong code")
         every { publisher.publishEvent(mfaFailureEvent) } just runs
         every { failureHandler.onAuthenticationFailure(any(), any(), mfaException) } just runs
 
@@ -192,7 +192,7 @@ class MfaControllerTest {
     internal fun `when an mfa challenge is verified with a specific mfa device fail`() {
         val userName = account.email
         val mfaAuthentication = principalFor(userName)
-        val mfaException = MfaException("Invalid mfa code")
+        val mfaException = MfaAuthenticationException("Invalid mfa code")
         val mfaFailureEvent = MfaFailureEvent(mfaAuthentication, mfaException)
 
         every {
@@ -201,7 +201,7 @@ class MfaControllerTest {
                 MfaDeviceId("A_MFA_DEVICE_ID"),
                 MfaChallenge("AN_MFA_CHALLENGE_CODE")
             )
-        } throws mfaException
+        } throws MfaException("wrong code")
         every { publisher.publishEvent(mfaFailureEvent) } just runs
         every { failureHandler.onAuthenticationFailure(any(), any(), mfaException) } just runs
 

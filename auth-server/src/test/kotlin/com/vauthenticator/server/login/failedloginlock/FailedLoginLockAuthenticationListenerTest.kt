@@ -1,7 +1,7 @@
 package com.vauthenticator.server.login.failedloginlock
 
-import com.vauthenticator.server.mfa.domain.MfaException
-import com.vauthenticator.server.mfa.domain.MfaFailureEvent
+import com.vauthenticator.server.mfa.web.MfaAuthenticationException
+import com.vauthenticator.server.mfa.web.MfaFailureEvent
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.web.CurrentHttpServletRequestService
 import io.mockk.every
@@ -63,7 +63,7 @@ class FailedLoginLockAuthenticationListenerTest {
 
     @Test
     fun `when a wrong mfa code is given it is not a failed login`() {
-        uut.onFailure(MfaFailureEvent(passwordLogin, MfaException("bad code")))
+        uut.onFailure(MfaFailureEvent(passwordLogin, MfaAuthenticationException("bad code")))
 
         verify(exactly = 0) { failedLoginLock.failedLogin(any(), any()) }
     }

@@ -1,4 +1,4 @@
-package com.vauthenticator.server.mask
+package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.server.support.AccountTestFixture.anAccountWithPhoneNumber
 import org.junit.jupiter.api.Assertions.assertEquals

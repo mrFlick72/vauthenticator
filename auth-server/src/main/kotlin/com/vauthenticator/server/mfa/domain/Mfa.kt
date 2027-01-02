@@ -1,10 +1,6 @@
 package com.vauthenticator.server.mfa.domain
 
 import com.vauthenticator.server.keys.domain.Kid
-import org.springframework.security.authentication.event.AbstractAuthenticationEvent
-import org.springframework.security.authentication.event.AbstractAuthenticationFailureEvent
-import org.springframework.security.core.Authentication
-import org.springframework.security.core.AuthenticationException
 
 data class MfaDevice(
     val userName: String,
@@ -31,31 +27,6 @@ enum class MfaDeviceAssociationFilter {
     }
 }
 
-class MfaFailureEvent(authentication: Authentication, exception: AuthenticationException) :
-    AbstractAuthenticationFailureEvent(authentication, exception) {
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (javaClass != other?.javaClass) return false
-        return true
-    }
-
-    override fun hashCode(): Int {
-        return javaClass.hashCode()
-    }
-}
-
-class MfaSuccessEvent(authentication: Authentication) : AbstractAuthenticationEvent(authentication) {
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (javaClass != other?.javaClass) return false
-        return true
-    }
-
-    override fun hashCode(): Int {
-        return javaClass.hashCode()
-    }
-}
-
 @JvmInline
 value class MfaSecret(private val content: String) {
     fun content() = content
@@ -76,22 +47,12 @@ data class MfaAccountMethod(
     val associated: Boolean
 )
 
-open class MfaException(message: String) : AuthenticationException(message) {
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (javaClass != other?.javaClass) return false
-        return true
-    }
-
-    override fun hashCode(): Int {
-        return javaClass.hashCode()
-    }
-}
+open class MfaException(message: String) : RuntimeException(message)
 
 /** The code given does not match the one expected for the device; every other [MfaException] is not about the code. */
 class WrongMfaCodeException(message: String) : MfaException(message)
 
-class MfaDeviceNotFoundException(message: String) : AuthenticationException(message)
+class MfaDeviceNotFoundException(message: String) : RuntimeException(message)
 enum class MfaDeviceRevocationRefusal { LAST_ASSOCIATED_DEVICE, DEFAULT_DEVICE }
 
 class MfaDeviceRevocationException(val refusal: MfaDeviceRevocationRefusal) :
@@ -108,8 +69,8 @@ typealias MfaDeviceRevocationCheck = (MfaDeviceRevocationCandidate) -> Unit
 
 data class MfaDeviceRevoked(val mfaDeviceId: MfaDeviceId, val mfaMethod: MfaMethod)
 
-class UnAssociatedMfaVerificationException(message: String) : AuthenticationException(message)
-class AssociatedMfaVerificationException(message: String) : AuthenticationException(message)
+class UnAssociatedMfaVerificationException(message: String) : RuntimeException(message)
+class AssociatedMfaVerificationException(message: String) : RuntimeException(message)
 
 /** Why confirming an enrolled device did not make it associated (see CONTEXT.md, Association Failure). */
 enum class MfaAssociationFailureReason { WRONG_CODE, INVALID_TICKET, ALREADY_ASSOCIATED }

@@ -1,6 +1,5 @@
-package com.vauthenticator.server.mask
+package com.vauthenticator.server.mfa.domain
 
-import com.vauthenticator.server.mfa.domain.MfaMethod
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import org.junit.jupiter.api.Assertions.assertTrue

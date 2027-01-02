@@ -2,6 +2,7 @@ package com.vauthenticator.server.mfa.api
 
 import com.vauthenticator.server.mfa.domain.IssueMfaChallenge
 import com.vauthenticator.server.mfa.domain.MfaDeviceId
+import com.vauthenticator.server.mfa.web.orNotAuthenticated
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
 import com.vauthenticator.server.role.domain.PermissionValidator
@@ -26,10 +27,12 @@ class MfaChallengeEndPoint(
     ) {
         permissionValidator.validate(authentication, httpSession, Scopes.from(Scope.MFA_ALWAYS))
 
-        mfaDeviceId.ifPresentOrElse(
-            { issueMfaChallenge.issueFor(authentication.name, MfaDeviceId(it)) },
-            { issueMfaChallenge.issueFor(authentication.name) }
-        )
+        orNotAuthenticated {
+            mfaDeviceId.ifPresentOrElse(
+                { issueMfaChallenge.issueFor(authentication.name, MfaDeviceId(it)) },
+                { issueMfaChallenge.issueFor(authentication.name) }
+            )
+        }
     }
 
 }

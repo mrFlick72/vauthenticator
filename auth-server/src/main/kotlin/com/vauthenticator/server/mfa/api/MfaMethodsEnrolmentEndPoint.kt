@@ -2,6 +2,7 @@ package com.vauthenticator.server.mfa.api
 
 import com.vauthenticator.server.extentions.clientAppId
 import com.vauthenticator.server.mfa.domain.*
+import com.vauthenticator.server.mfa.web.orNotAuthenticated
 import com.vauthenticator.server.oauth2.clientapp.domain.Scope
 import com.vauthenticator.server.oauth2.clientapp.domain.Scopes
 import com.vauthenticator.server.role.domain.PermissionValidator
@@ -81,13 +82,15 @@ class MfaEnrolmentAssociationEndPoint(
         @RequestBody enrolling: MfaEnrollmentRequest
     ): ResponseEntity<MfaEnrollmentResponse> {
         val principal = permissionValidator.validate(authentication, Scopes.from(Scope.MFA_ENROLLMENT))
-        val ticketId = mfaMethodsEnrollment.enroll(
-            principal.name,
-            enrolling.mfaMethod,
-            enrolling.mfaChannel,
-            principal.clientAppId(),
-            true
-        )
+        val ticketId = orNotAuthenticated {
+            mfaMethodsEnrollment.enroll(
+                principal.name,
+                enrolling.mfaMethod,
+                enrolling.mfaChannel,
+                principal.clientAppId(),
+                true
+            )
+        }
         return status(HttpStatus.CREATED).body(MfaEnrollmentResponse(ticketId.content))
     }
 

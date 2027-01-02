@@ -1,4 +1,4 @@
-package com.vauthenticator.server.mfa.domain
+package com.vauthenticator.server.mfa.web
 
 import com.vauthenticator.server.login.workflow.LoginWorkflowHandler
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId

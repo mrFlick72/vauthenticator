@@ -1,6 +1,5 @@
-package com.vauthenticator.server.mask
+package com.vauthenticator.server.mfa.domain
 
-import com.vauthenticator.server.mfa.domain.MfaMethod
 
 interface SensitiveDataMasker {
 
