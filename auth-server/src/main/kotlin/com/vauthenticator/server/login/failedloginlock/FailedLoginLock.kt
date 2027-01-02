@@ -8,7 +8,6 @@ import com.vauthenticator.server.account.domain.Email
 import com.vauthenticator.server.account.domain.FailedLoginLockRelease
 import com.vauthenticator.server.account.domain.FailedLoginLockReleaseReason
 import com.vauthenticator.server.account.domain.FailedLoginLockReleasedEvent
-import com.vauthenticator.server.events.FailedLoginLockAppliedEvent
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import org.springframework.boot.context.properties.ConfigurationProperties
 import java.time.Clock

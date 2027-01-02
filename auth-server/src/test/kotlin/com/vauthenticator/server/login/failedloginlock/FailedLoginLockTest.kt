@@ -5,7 +5,6 @@ import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.account.domain.FailedLoginLockRelease
 import com.vauthenticator.server.account.domain.FailedLoginLockReleaseReason
 import com.vauthenticator.server.account.domain.FailedLoginLockReleasedEvent
-import com.vauthenticator.server.events.FailedLoginLockAppliedEvent
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import com.vauthenticator.server.support.AccountTestFixture.anAccount
