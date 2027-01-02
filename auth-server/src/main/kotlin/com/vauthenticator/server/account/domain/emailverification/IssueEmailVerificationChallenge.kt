@@ -6,7 +6,6 @@ import com.vauthenticator.server.account.domain.AccountNotFoundException
 import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.account.domain.Email
 import com.vauthenticator.server.account.domain.profile
-import com.vauthenticator.server.events.EmailVerificationChallengeIssuedEvent
 import com.vauthenticator.server.mfa.domain.MfaMethodsEnrollment
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import org.slf4j.LoggerFactory

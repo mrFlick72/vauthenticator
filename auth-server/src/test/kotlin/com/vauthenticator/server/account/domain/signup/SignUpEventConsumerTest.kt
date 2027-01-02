@@ -6,7 +6,6 @@ import com.vauthenticator.server.support.AccountTestFixture
 
 import com.vauthenticator.server.account.domain.Email
 import com.vauthenticator.server.account.domain.signup.SignUpEventConsumer
-import com.vauthenticator.server.events.SignUpEvent
 import com.vauthenticator.server.password.domain.Password
 import com.vauthenticator.server.password.domain.PasswordHistoryRepository
 import com.vauthenticator.server.support.ClientAppFixture

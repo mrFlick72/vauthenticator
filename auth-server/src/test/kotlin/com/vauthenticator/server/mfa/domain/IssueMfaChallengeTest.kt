@@ -4,7 +4,6 @@ import com.vauthenticator.server.account.domain.Account
 import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.support.RecordingEventsDispatcher
 import com.vauthenticator.server.account.domain.profile
-import com.vauthenticator.server.events.MfaChallengeIssuedEvent
 import com.vauthenticator.server.support.MfaFixture.account
 import com.vauthenticator.server.support.MfaFixture.accountWithPhone
 import com.vauthenticator.server.support.MfaFixture.associatedMfaAccountMethod

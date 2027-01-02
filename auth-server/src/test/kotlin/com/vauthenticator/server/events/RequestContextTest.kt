@@ -1,6 +1,7 @@
 package com.vauthenticator.server.events
 
 import com.vauthenticator.server.account.domain.profile
+import com.vauthenticator.server.account.domain.signup.SignUpEvent
 import com.vauthenticator.server.account.domain.signup.SignedUpAccount
 import com.vauthenticator.server.support.AccountTestFixture
 

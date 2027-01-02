@@ -5,8 +5,10 @@ import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.Account
 import com.vauthenticator.server.account.domain.AccountRepository
 import com.vauthenticator.server.account.domain.Email
+import com.vauthenticator.server.account.domain.FailedLoginLockRelease
+import com.vauthenticator.server.account.domain.FailedLoginLockReleaseReason
+import com.vauthenticator.server.account.domain.FailedLoginLockReleasedEvent
 import com.vauthenticator.server.events.FailedLoginLockAppliedEvent
-import com.vauthenticator.server.events.FailedLoginLockReleasedEvent
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
 import org.springframework.boot.context.properties.ConfigurationProperties
 import java.time.Clock
@@ -20,11 +22,7 @@ data class FailedLoginLockConfig(
     val duration: Duration = Duration.ofMinutes(1)
 )
 
-enum class FailedLoginLockReleaseReason { EXPIRED, ADMIN_UNLOCK }
-
 data class FailedLoginLockApplied(val lockedUntil: Instant)
-
-data class FailedLoginLockRelease(val reason: FailedLoginLockReleaseReason, val lockedUntil: Instant)
 
 interface ConsecutiveFailedLogins {
     fun increment(userName: String, window: Duration): Long

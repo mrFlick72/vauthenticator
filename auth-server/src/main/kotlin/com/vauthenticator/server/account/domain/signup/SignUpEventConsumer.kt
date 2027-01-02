@@ -1,7 +1,6 @@
 package com.vauthenticator.server.account.domain.signup
 
 import com.vauthenticator.platform.events.EventConsumer
-import com.vauthenticator.server.events.SignUpEvent
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.password.domain.PasswordHistoryRepository
 import org.springframework.stereotype.Service

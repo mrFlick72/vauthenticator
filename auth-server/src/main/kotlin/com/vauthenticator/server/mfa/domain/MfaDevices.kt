@@ -3,7 +3,6 @@ package com.vauthenticator.server.mfa.domain
 import com.vauthenticator.platform.events.EventsDispatcher
 import com.vauthenticator.platform.events.VAuthenticatorEvent
 import com.vauthenticator.server.account.domain.Email
-import com.vauthenticator.server.events.MfaDeviceRevokedEvent
 import com.vauthenticator.server.keys.domain.KeyPurpose
 import com.vauthenticator.server.keys.domain.KeyRepository
 import com.vauthenticator.server.oauth2.clientapp.domain.ClientAppId
