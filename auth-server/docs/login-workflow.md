@@ -29,8 +29,8 @@ The engine itself is kept deliberately small for now; its design is to be revisi
 | Component | Package | Role |
 |---|---|---|
 | `LoginWorkflowHandler` | `login.workflow` | A step: its `id`, its page (`view`) and `isRequiredFor(userName, clientAppId?)`. |
-| `MfaLoginWorkflowHandler` | `mfa.domain` | The MFA step (`MFA`). Required when the client app has `mfa:always`; never when no app is asking. Page: `/mfa-challenge/send`. |
-| `ChangePasswordLoginWorkflowHandler` | `password.domain.changepassword` | The password change step (`CHANGE_PASSWORD`). Required while the account has `RESET_PASSWORD`. Page: `/change-password`. |
+| `MfaLoginWorkflowHandler` | `mfa.web` | The MFA step (`MFA`). Required when the client app has `mfa:always`; never when no app is asking. Page: `/mfa-challenge/send`. |
+| `ChangePasswordLoginWorkflowHandler` | `password.web` | The password change step (`CHANGE_PASSWORD`). Required while the account has `RESET_PASSWORD`. Page: `/change-password`. |
 | `LoginWorkflowEngine` | `login.workflow` | The ordered steps and `pendingStepFor(userName, clientAppId?, passedSteps)`: the first required step that is not passed, or `null`. Also the form login success handler, and `stepPassed`, which a step page calls once its step is passed: it records the step and resumes the authorization request. |
 | `LoginWorkflowFilter` | `login.workflow` | Runs the workflow on every authorization request in the authorization server security chain. |
 | `PassedLoginWorkflowSteps.kt` | `login.workflow` | `HttpSession` extensions that read, add and forget the passed steps. |
@@ -243,7 +243,7 @@ sequenceDiagram
 
 ## Adding a step
 
-1. Implement `LoginWorkflowHandler` in the domain package that owns the step: a stable `id`, the page, and `isRequiredFor`. Return `false` when the step depends on the client app and `clientAppId` is `null`.
+1. Implement `LoginWorkflowHandler` in the `web` package of the domain that owns the step, next to the controller of its page: a stable `id`, the page, and `isRequiredFor`. Return `false` when the step depends on the client app and `clientAppId` is `null`.
 2. Declare it as a bean and add it to the list in `loginWorkflowEngine`, at the position it must be presented in.
 3. From the step page, once the step is passed, call `LoginWorkflowEngine.stepPassed` with the step.
 4. Make the step page reachable by an authenticated session that is not login-complete (`WebSecurityConfig`), and keep anything it calls from accepting a session for more than the step needs.
