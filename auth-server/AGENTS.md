@@ -51,7 +51,7 @@ The backend is organized by domain-oriented packages. The important ones are:
 - `keys`: signing/encryption key generation, storage, and rotation
 - `login`: login page, Spring Security user details, the login workflow (`login/workflow`, see `docs/login-workflow.md`), and the Failed-Login Lock (`login/failedloginlock`, see `docs/failed-login-lock.md`)
 - `management`: actuator-style setup and cleanup endpoints, including tenant bootstrap
-- `mfa`: MFA enrollment, challenge, association, and login workflow integration. The domain throws plain exceptions: `mfa/web` has the Spring Security events and `orNotAuthenticated`, which the endpoints that issue a challenge wrap it in, so an `MfaException` is still answered as a caller that is not authenticated; `TaimosOtpMfa` (`adapter/totp`) makes and checks the codes
+- `mfa`: MFA enrollment, challenge, association, and login workflow integration. The domain throws plain exceptions. The Spring Security events are in `mfa/web`, with `orNotAuthenticated`: an endpoint that issues a challenge calls the domain inside it, so an `MfaException` is answered as a caller that is not authenticated; `TaimosOtpMfa` (`adapter/totp`) makes and checks the codes
 - `oauth2`: authorization storage, registered client adaptation, and token enhancement
 - `oidc`: RP-initiated logout, OIDC Session Management, userinfo, and ID token enrichment
 - `password`: password reset, change, generation, policy/history logic, and password lifecycle rules (`domain/lifecycle`) evaluated by a scheduled job
